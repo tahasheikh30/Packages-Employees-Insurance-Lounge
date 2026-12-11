@@ -2,6 +2,9 @@ import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { SsoCallback } from "../shared/auth/SsoCallback";
 import { setToken } from "../shared/session";
+import { Catalogue } from "./pages/Catalogue";
+import { Claims } from "./pages/Claims";
+import { Policies } from "./pages/Policies";
 import "../shell.css";
 
 function Home() {
@@ -21,11 +24,17 @@ function Shell() {
         <strong>Insurance Lounge</strong>
         <nav aria-label="Main">
           <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/catalogue">Catalogue</NavLink>
+          <NavLink to="/policies">My policies</NavLink>
+          <NavLink to="/claims">My claims</NavLink>
         </nav>
         <button className="linkish" onClick={signOut}>Sign out</button>
       </header>
       <main>
         <Routes>
+          <Route path="/catalogue" element={<Catalogue />} />
+          <Route path="/policies" element={<Policies />} />
+          <Route path="/claims" element={<Claims />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
