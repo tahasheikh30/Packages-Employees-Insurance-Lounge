@@ -1,0 +1,104 @@
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { api, ApiError } from "../../shared/api";
+import { day, words } from "../../shared/format";
+import { useLoad } from "../../shared/useLoad";
+import { ErrorBox, Field } from "../../shared/ui";
+import type { Policy } from "./Policies";
+
+type Claim = {
+  id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
+  review_note: string | null; policy: { policy_number: string; product: string; plan: string }; provider: string;
+};
+
+function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: () => void; onCancel: () => void }) {
+  const [policyId, setPolicyId] = useState("");
+  const [type, setType] = useState("");
+  const [date, setDate] = useState("");
+  const [what, setWhat] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const key = useRef(crypto.randomUUID()); // a double click or retry is the same claim
+  const chosen = policies.find((p) => p.id === policyId);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("/api/claims", {
+        method: "POST", idempotent: key.current,
+        body: { policy_id: policyId, claim_type: type, incident_date: date, description: what.trim() || null },
+      });
+      onDone();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="card" onSubmit={submit} aria-label="New claim">
+      <h2>New claim</h2>
+      <ErrorBox>{error}</ErrorBox>
+      <div className="field">
+        <label htmlFor="cl-policy">Policy</label>
+        <select id="cl-policy" value={policyId} onChange={(e) => { setPolicyId(e.target.value); setType(""); }} required>
+          <option value="">Choose a policy</option>
+          {policies.filter((p) => p.status === "active").map((p) => (
+            <option key={p.id} value={p.id}>{p.product} ({p.policy_number})</option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="cl-type">Type of claim</label>
+        <select id="cl-type" value={type} onChange={(e) => setType(e.target.value)} required disabled={!chosen}>
+          <option value="">Choose a type</option>
+          {chosen?.claim_types.map((t) => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+      <Field label="Date of incident" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+      <div className="field">
+        <label htmlFor="cl-what">What happened</label>
+        <textarea id="cl-what" rows={4} maxLength={2000} value={what} onChange={(e) => setWhat(e.target.value)} />
+        <span className="hint">Do not include ID or bank details here.</span>
+      </div>
+      <div className="row">
+        <button className="btn" disabled={busy}>Submit claim</button>
+        <button type="button" className="linkish" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+export function Claims() {
+  const claims = useLoad<Claim[]>("/api/claims");
+  const policies = useLoad<Policy[]>("/api/policies");
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <div className="row"><h1>My claims</h1>{!open && <button className="btn" onClick={() => setOpen(true)}>New claim</button>}</div>
+      <ErrorBox>{claims.error || policies.error}</ErrorBox>
+      {open && policies.data && (
+        <NewClaim policies={policies.data} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); claims.reload(); }} />
+      )}
+      {claims.data && claims.data.length === 0 && !open && <p>You have not made any claims.</p>}
+      <div className="grid" style={{ marginTop: 16 }}>
+        {claims.data?.map((c) => (
+          <article key={c.id} className="card" aria-label={c.reference}>
+            <div className="row"><h2>{c.reference}</h2><span className="pill">{words(c.status)}</span></div>
+            <p>{c.claim_type} · {c.policy.product}</p>
+            <dl className="facts">
+              <dt>Incident</dt><dd>{day(c.incident_date)}</dd>
+              <dt>Policy</dt><dd>{c.policy.policy_number}</dd>
+              <dt>Handled by</dt><dd>{c.provider}</dd>
+            </dl>
+            {c.review_note && <p className="hint">Note from the insurer: {c.review_note}</p>}
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}
