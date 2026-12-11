@@ -66,6 +66,25 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   return (await res.json()) as T;
 }
 
+/** Sends one file as multipart form data. The browser sets the boundary, so no Content-Type here. */
+export async function upload<T = unknown>(path: string, file: File): Promise<T> {
+  const token = getToken();
+  const form = new FormData();
+  form.append("file", file);
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+  } catch {
+    throw new ApiError(0, "No connection. Check your internet and try again.", "network");
+  }
+  if (res.status === 401 && token) {
+    setToken(null);
+    onUnauthorized?.();
+  }
+  if (!res.ok) throw await failure(res);
+  return (await res.json()) as T;
+}
+
 /** Downloads a protected file: the sign-in token cannot ride on a plain link. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
   const token = getToken();

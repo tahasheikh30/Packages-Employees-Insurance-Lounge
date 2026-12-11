@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, ApiError, upload } from "../../shared/api";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
@@ -9,7 +9,46 @@ import type { Policy } from "./Policies";
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
   review_note: string | null; policy: { policy_number: string; product: string; plan: string }; provider: string;
+  documents?: { id: string; filename: string }[];
 };
+
+const OPEN = ["intimated", "documents_requested", "under_review"];
+const TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const MAX = 10 * 1024 * 1024;
+
+function Documents({ c, reload }: { c: Claim; reload: () => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    if (!TYPES.includes(file.type)) return setError("Please choose a PDF, JPEG or PNG file.");
+    if (file.size > MAX) return setError("That file is larger than 10 MB.");
+    setBusy(true);
+    try {
+      await upload(`/api/claims/${c.id}/documents`, file);
+      reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div>
+      <ErrorBox>{error}</ErrorBox>
+      {(c.documents?.length ?? 0) > 0 && <ul>{c.documents!.map((d) => <li key={d.id}>{d.filename}</li>)}</ul>}
+      {OPEN.includes(c.status) && (
+        <div className="field">
+          <label htmlFor={`doc-${c.id}`}>Add a document to {c.reference}</label>
+          <input id={`doc-${c.id}`} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={busy}
+            onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+          <span className="hint">PDF, JPEG or PNG, up to 10 MB.</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: () => void; onCancel: () => void }) {
   const [policyId, setPolicyId] = useState("");
@@ -96,6 +135,7 @@ export function Claims() {
               <dt>Handled by</dt><dd>{c.provider}</dd>
             </dl>
             {c.review_note && <p className="hint">Note from the insurer: {c.review_note}</p>}
+            <Documents c={c} reload={claims.reload} />
           </article>
         ))}
       </div>

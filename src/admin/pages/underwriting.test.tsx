@@ -200,3 +200,20 @@ describe("ClaimsDesk", () => {
     expect(calls.find((c) => c.key.endsWith("/status"))?.body).toEqual({ status: "documents_requested", note: "Send the police report" });
   });
 });
+
+describe("ClaimsDesk documents", () => {
+  const q = "GET /api/underwriting/claims?limit=50&offset=0";
+  it("downloads a document with the signed-in request", async () => {
+    const got: string[][] = [];
+    const doc = { id: "d1", filename: "bill.pdf", mime_type: "application/pdf", size_bytes: 1000 };
+    setToken("T");
+    mockApi({
+      "GET /api/me": () => ({ body: { id: "u", username: "uw", email: "x@x.pk", kind: "staff", must_change_password: false, privileges: [g("claim.read")] } }),
+      [q]: () => ({ body: { total: 1, items: [claim({ documents: [doc] })] } }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AuthGate staff><ClaimsDesk onDownload={(p, n) => { got.push([p, n]); }} /></AuthGate></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /download bill\.pdf/i }));
+    expect(got).toEqual([["/api/underwriting/claims/c1/documents/d1", "bill.pdf"]]);
+  });
+});

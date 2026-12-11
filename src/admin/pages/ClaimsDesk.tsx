@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, ApiError, downloadFile } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -9,7 +9,9 @@ type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null; review_note: string | null;
   policy_number: string; product: string; plan: string; employee_name: string; employee_no: string; employee_mobile: string | null;
   company: string; documents_count: number;
+  documents?: { id: string; filename: string }[];
 };
+type Download = (path: string, name: string) => Promise<void> | void;
 
 /** Same moves the server allows; the server still decides. */
 const NEXT: Record<string, string[]> = {
@@ -23,7 +25,7 @@ const NEXT: Record<string, string[]> = {
 };
 const NEEDS_NOTE = ["documents_requested", "rejected"];
 
-function Card({ c, reload, canProcess }: { c: Claim; reload: () => void; canProcess: boolean }) {
+function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => void; canProcess: boolean; onDownload: Download }) {
   const [target, setTarget] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
@@ -45,6 +47,18 @@ function Card({ c, reload, canProcess }: { c: Claim; reload: () => void; canProc
       <p>{c.employee_name} ({c.employee_no}), {c.company}{c.employee_mobile && ` · ${c.employee_mobile}`}</p>
       <p className="hint">Incident {day(c.incident_date)} · {c.documents_count} {c.documents_count === 1 ? "document" : "documents"}</p>
       {c.description && <p>{c.description}</p>}
+      {(c.documents?.length ?? 0) > 0 && (
+        <ul style={{ listStyle: "none", padding: 0 }}>
+          {c.documents!.map((d) => (
+            <li key={d.id}>
+              <button className="linkish" aria-label={`Download ${d.filename}`}
+                onClick={() => { setProblem(""); Promise.resolve(onDownload(`/api/underwriting/claims/${c.id}/documents/${d.id}`, d.filename)).catch((e) => setProblem(e instanceof ApiError ? e.message : "The download failed.")); }}>
+                {d.filename}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {c.review_note && <p className="hint">Last note: {c.review_note}</p>}
       <ErrorBox>{problem}</ErrorBox>
       {canProcess && target ? (
@@ -65,7 +79,7 @@ function Card({ c, reload, canProcess }: { c: Claim; reload: () => void; canProc
   );
 }
 
-export function ClaimsDesk() {
+export function ClaimsDesk({ onDownload = downloadFile }: { onDownload?: Download } = {}) {
   const { can } = useSession();
   const { data, error, reload } = useLoad<{ total: number; items: Claim[] }>("/api/underwriting/claims?limit=50&offset=0");
   return (
@@ -73,7 +87,7 @@ export function ClaimsDesk() {
       <h1>Claims</h1>
       <ErrorBox>{error}</ErrorBox>
       {data?.items.length === 0 && <p>No claims are waiting.</p>}
-      <div className="grid">{data?.items.map((c) => <Card key={c.id} c={c} reload={reload} canProcess={can("claim.process")} />)}</div>
+      <div className="grid">{data?.items.map((c) => <Card key={c.id} c={c} reload={reload} canProcess={can("claim.process")} onDownload={onDownload} />)}</div>
     </>
   );
 }
