@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError, setUnauthorizedHandler } from "./api";
+import { api, ApiError, downloadFile, setUnauthorizedHandler } from "./api";
 import { getToken, setToken } from "./session";
 
 const reply = (status: number, body?: unknown) =>
@@ -115,5 +115,21 @@ describe("session", () => {
     expect(localStorage.length).toBe(0);
     setToken(null);
     expect(getToken()).toBeNull();
+  });
+});
+
+describe("downloadFile", () => {
+  it("sends the token, saves the file under the given name, and reports failures", async () => {
+    setToken("tok");
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    fetchMock.mockImplementation(async () => new Response("a,b", { status: 200 }));
+    await downloadFile("/api/f", "f.csv");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok");
+    expect(click).toHaveBeenCalledOnce();
+    fetchMock.mockImplementation(async () => reply(403, { detail: "Not allowed", code: "forbidden" }));
+    await expect(downloadFile("/api/f", "f.csv")).rejects.toThrow("Not allowed");
+    click.mockRestore();
   });
 });
