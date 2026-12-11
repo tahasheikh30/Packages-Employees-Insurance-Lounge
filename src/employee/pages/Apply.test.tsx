@@ -1,0 +1,191 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { axe } from "vitest-axe";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Apply } from "./Apply";
+import { Applications } from "./Applications";
+import { Dependents } from "./Dependents";
+import { mockApi } from "../../shared/testing";
+
+const travel = {
+  id: "pr1", code: "travel", name: "Travel Insurance", category: "general", provider: "igi-general", discount_percent: "10.00",
+  plans: [{
+    id: "pl1", code: "t1", name: "Europe Plus", description: null, sum_insured: null, period: "trip", benefits: [], exclusions: [],
+    inputs: { pricing_keys: ["trip", "duration_days"], input_options: { trip: ["single", "annual"] }, detail_keys: { destination: "text" } },
+  }],
+};
+const quoteReply = {
+  plan_id: "pl1", plan: "Europe Plus", product: "Travel Insurance", period: "trip", gross: "5000.00", discount_percent: "10.00", net: "4500.00",
+  lines: [{ label: "Premium", amount: "5000.00" }],
+  payroll_options: [{ frequency: "annual", count: 1, first_amount: "4500.00", total: "4500.00" }],
+};
+type Dep = { id: string; relation: string; full_name: string; date_of_birth: string; id_number_masked: string | null };
+const deps: Dep[] = [{ id: "d1", relation: "spouse", full_name: "Sana", date_of_birth: "1990-01-01", id_number_masked: "*****1234" }];
+
+function renderApply() {
+  return render(
+    <MemoryRouter initialEntries={["/apply/pl1"]}>
+      <Routes>
+        <Route path="/apply/:planId" element={<Apply />} />
+        <Route path="/applications" element={<h1>My requests</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("Apply", () => {
+  it("prices a plan from the plan's own questions and members", async () => {
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: deps }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    const { container } = renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await user.click(screen.getByRole("checkbox", { name: /sana/i }));
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    expect(await screen.findByText(/you pay/i)).toBeInTheDocument();
+    expect(screen.getByText(/you pay/i).nextElementSibling).toHaveTextContent(/4,500/);
+    expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
+      plan_id: "pl1", inputs: { trip: "single", duration_days: 10, destination: "Paris" }, member_ids: ["d1"],
+    });
+  });
+
+  it("submits the request with the chosen payroll frequency and goes to my requests", async () => {
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+      "POST /api/applications": () => ({ status: 201, body: { id: "a1" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "annual");
+    await user.type(screen.getByLabelText(/duration days/i), "365");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(await screen.findByRole("radio", { name: /1 payment/i }));
+    await user.click(screen.getByRole("button", { name: /send request/i }));
+    expect(await screen.findByRole("heading", { name: /my requests/i })).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ plan_id: "pl1", frequency: "annual" });
+  });
+
+  it("shows the server's reason when no price can be given", async () => {
+    mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }), "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/quotes": () => ({ status: 422, body: { detail: "No rate is set for these details", code: "validation_failed" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/no rate is set/i);
+  });
+
+  it("says so when the plan does not exist", async () => {
+    mockApi({ "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/dependents": () => ({ body: [] }) });
+    renderApply();
+    expect(await screen.findByText(/plan is not available/i)).toBeInTheDocument();
+  });
+});
+
+const app = (extra = {}) => ({
+  id: "a1", status: "submitted", product: "Travel Insurance", plan: "Europe Plus", premium_net: "4500.00", premium_period: "trip",
+  frequency: "annual", review_note: null, reply_note: null, consent_given: false, consent_text_version: "2026-12-v1",
+  submitted_at: "2026-12-01T10:00:00Z", members: [{ relation: "self", full_name: "Amna" }], ...extra,
+});
+
+describe("Applications", () => {
+  it("lists requests with their status", async () => {
+    mockApi({ "GET /api/applications": () => ({ body: [app()] }) });
+    const { container } = render(<MemoryRouter><Applications /></MemoryRouter>);
+    const card = await screen.findByRole("article", { name: /travel insurance/i });
+    expect(within(card).getByText(/submitted/i)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("records payroll consent only after the wording is read and ticked", async () => {
+    let given = false;
+    const calls = mockApi({
+      "GET /api/applications": () => ({ body: [app({ consent_given: given })] }),
+      "POST /api/applications/a1/consent": () => { given = true; return { status: 201, body: {} }; },
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Applications /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /give payroll consent/i }));
+    expect(screen.getByText(/deduct .* from my salary/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /i agree/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/tick the box/i);
+    await user.click(screen.getByRole("checkbox", { name: /i have read/i }));
+    await user.click(screen.getByRole("button", { name: /i agree/i }));
+    expect(await screen.findByText(/consent recorded/i)).toBeInTheDocument();
+    expect(calls.find((c) => c.key.endsWith("/consent"))?.body).toEqual({ accept: true, text_version: "2026-12-v1" });
+  });
+
+  it("does not offer consent twice, or on closed requests", async () => {
+    mockApi({ "GET /api/applications": () => ({ body: [app({ consent_given: true }), app({ id: "a2", status: "rejected", product: "Motor" })] }) });
+    render(<MemoryRouter><Applications /></MemoryRouter>);
+    await screen.findAllByRole("article");
+    expect(screen.queryByRole("button", { name: /give payroll consent/i })).not.toBeInTheDocument();
+  });
+
+  it("lets the employee answer an information request", async () => {
+    const calls = mockApi({
+      "GET /api/applications": () => ({ body: [app({ status: "info_requested", review_note: "Send the vehicle registration" })] }),
+      "POST /api/applications/a1/reply": () => ({ body: {} }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Applications /></MemoryRouter>);
+    expect(await screen.findByText(/send the vehicle registration/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/your reply/i), "Registration is LEA-123");
+    await user.click(screen.getByRole("button", { name: /send reply/i }));
+    expect(await screen.findByText(/reply sent/i)).toBeInTheDocument();
+    expect(calls.find((c) => c.key.endsWith("/reply"))?.body).toEqual({ message: "Registration is LEA-123" });
+  });
+
+  it("withdraws a request after confirming", async () => {
+    const calls = mockApi({
+      "GET /api/applications": () => ({ body: [app()] }),
+      "POST /api/applications/a1/withdraw": () => ({ body: {} }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Applications /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /withdraw request/i }));
+    expect(calls.some((c) => c.key.endsWith("/withdraw"))).toBe(false);
+    await user.click(screen.getByRole("button", { name: /yes, withdraw/i }));
+    expect(calls.some((c) => c.key.endsWith("/withdraw"))).toBe(true);
+  });
+});
+
+describe("Dependents", () => {
+  it("lists, adds and removes people", async () => {
+    let list: Dep[] = [...deps];
+    const calls = mockApi({
+      "GET /api/dependents": () => ({ body: list }),
+      "POST /api/dependents": () => { list = [...list, { id: "d2", relation: "child", full_name: "Ali", date_of_birth: "2015-05-05", id_number_masked: null }]; return { status: 201, body: {} }; },
+      "DELETE /api/dependents/d1": () => { list = list.filter((d) => d.id !== "d1"); return { status: 204 }; },
+    });
+    const user = userEvent.setup();
+    const { container } = render(<MemoryRouter><Dependents /></MemoryRouter>);
+    expect(await screen.findByText("Sana")).toBeInTheDocument();
+    expect(screen.getByText(/\*{5}1234/)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    await user.selectOptions(screen.getByLabelText(/relation/i), "child");
+    await user.type(screen.getByLabelText(/full name/i), "Ali");
+    await user.type(screen.getByLabelText(/date of birth/i), "2015-05-05");
+    await user.click(screen.getByRole("button", { name: /add person/i }));
+    expect(await screen.findByText("Ali")).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "POST /api/dependents")?.body).toEqual({ relation: "child", full_name: "Ali", date_of_birth: "2015-05-05" });
+    await user.click(screen.getByRole("button", { name: /remove sana/i }));
+    await user.click(screen.getByRole("button", { name: /yes, remove/i }));
+    await screen.findByText("Ali");
+    expect(screen.queryByText("Sana")).not.toBeInTheDocument();
+  });
+});

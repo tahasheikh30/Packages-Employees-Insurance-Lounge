@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { money } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -22,6 +23,7 @@ export function Catalogue() {
                 {pl.description && <p>{pl.description}</p>}
                 {pl.sum_insured && <p className="hint">Sum insured {money(pl.sum_insured)}</p>}
                 <ul>{pl.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
+                <Link className="btn ghost" to={`/apply/${pl.id}`} aria-label={`Get a quote for ${pl.name}`}>Get a quote</Link>
               </section>
             ))}
           </article>
