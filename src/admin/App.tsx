@@ -1,5 +1,8 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
+import { ClaimsDesk } from "./pages/ClaimsDesk";
+import { ReviewDetail } from "./pages/ReviewDetail";
+import { ReviewQueue } from "./pages/ReviewQueue";
 import { CompanyGate } from "./pages/CompanyGate";
 import { Deductions } from "./pages/Deductions";
 import { Employees } from "./pages/Employees";
@@ -29,6 +32,9 @@ function Shell() {
           </>
         ) : (
           <Routes>
+            <Route path="/applications" element={<ReviewQueue />} />
+            <Route path="/applications/:id" element={<ReviewDetail />} />
+            <Route path="/claims" element={<ClaimsDesk />} />
             <Route path="/employees" element={<CompanyGate><Employees /></CompanyGate>} />
             <Route path="/deductions" element={<CompanyGate><Deductions /></CompanyGate>} />
             <Route path="/payroll" element={<CompanyGate><Payroll /></CompanyGate>} />

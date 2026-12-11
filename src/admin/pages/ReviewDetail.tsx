@@ -1,0 +1,121 @@
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api, ApiError } from "../../shared/api";
+import { useSession } from "../../shared/auth/AuthGate";
+import { day, money, words } from "../../shared/format";
+import { useLoad } from "../../shared/useLoad";
+import { ErrorBox, Field, Notice } from "../../shared/ui";
+
+type Detail = {
+  id: string; status: string; product: string; plan: string; premium_gross: string; discount_percent: string; premium_net: string;
+  premium_period: string; frequency: string; details: Record<string, unknown>; review_note: string | null; reply_note: string | null;
+  submitted_at: string; consent_given: boolean;
+  employee: { full_name: string; employee_no: string; department: string | null; company: string; cnic_last4: string | null; date_of_birth: string | null };
+  members: { relation: string; full_name: string }[];
+  policy: { policy_number: string | null; status: string } | null;
+};
+
+const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+
+export function ReviewDetail() {
+  const { id } = useParams();
+  const base = `/api/underwriting/applications/${id}`;
+  const { data: a, error, reload } = useLoad<Detail>(base);
+  const { can } = useSession();
+  const [mode, setMode] = useState<"" | "approve" | "reject" | "info">("");
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState("");
+  const [done, setDone] = useState("");
+  const [number, setNumber] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const key = useRef(crypto.randomUUID());
+
+  async function act(job: () => Promise<unknown>, message = "") {
+    setProblem(""); setDone("");
+    try { await job(); setMode(""); setNote(""); setDone(message); reload(); } catch (e) { setProblem(say(e)); }
+  }
+  const withNote = (path: "reject" | "request-info") => (e: FormEvent) => {
+    e.preventDefault();
+    if (note.trim().length === 0) return setProblem("Please write a note for the employee.");
+    void act(() => api(`${base}/${path}`, { method: "POST", body: { note: note.trim() } }));
+  };
+
+  if (!a) return <ErrorBox>{error}</ErrorBox>;
+  const review = can("application.review");
+  const issue = (e: FormEvent) => {
+    e.preventDefault();
+    void act(() => api(`${base}/issue`, { method: "POST", idempotent: key.current, body: { policy_number: number.trim(), start_date: start, end_date: end } }), "Policy issued.");
+  };
+
+  return (
+    <>
+      <p><Link to="/applications">Back to requests</Link></p>
+      <h1>{a.product}: {a.plan}</h1>
+      <p><span className="pill">{words(a.status)}</span></p>
+      <ErrorBox>{problem || error}</ErrorBox>
+      <Notice>{done}</Notice>
+      <div className="grid">
+        <section className="card" aria-label="Employee">
+          <h2>Employee</h2>
+          <dl className="facts">
+            <dt>Name</dt><dd>{a.employee.full_name}</dd>
+            <dt>Number</dt><dd>{a.employee.employee_no}</dd>
+            <dt>Company</dt><dd>{a.employee.company}</dd>
+            <dt>Department</dt><dd>{a.employee.department}</dd>
+            <dt>ID ends</dt><dd>{a.employee.cnic_last4}</dd>
+            <dt>Born</dt><dd>{day(a.employee.date_of_birth)}</dd>
+          </dl>
+        </section>
+        <section className="card" aria-label="Cover">
+          <h2>Cover</h2>
+          <dl className="facts">
+            <dt>Premium</dt><dd>{money(a.premium_net)} ({words(a.frequency).toLowerCase()}), after {Number(a.discount_percent)}% discount</dd>
+            <dt>Covered</dt><dd>{a.members.map((m) => `${m.full_name} (${m.relation})`).join(", ")}</dd>
+            {Object.entries(a.details).map(([k, v]) => (<><dt key={`k${k}`}>{words(k)}</dt><dd key={`v${k}`}>{String(v)}</dd></>))}
+            <dt>Payroll consent</dt><dd>{a.consent_given ? "Given" : "Not yet given"}</dd>
+          </dl>
+          {a.reply_note && <p><strong>Employee reply:</strong> {a.reply_note}</p>}
+          {a.review_note && <p><strong>Last note:</strong> {a.review_note}</p>}
+        </section>
+      </div>
+
+      {review && a.status === "submitted" && <p><button className="btn" onClick={() => void act(() => api(`${base}/start-review`, { method: "POST" }))}>Start review</button></p>}
+
+      {review && a.status === "in_review" && (
+        mode === "approve" ? (
+          <div className="row"><span>Approve this request?</span>
+            <button className="btn" onClick={() => void act(() => api(`${base}/approve`, { method: "POST" }))}>Yes, approve</button>
+            <button className="linkish" onClick={() => setMode("")}>Cancel</button></div>
+        ) : mode === "reject" || mode === "info" ? (
+          <form className="card" onSubmit={withNote(mode === "reject" ? "reject" : "request-info")}>
+            <div className="field">
+              <label htmlFor="note">Note to the employee</label>
+              <textarea id="note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+            <div className="row"><button className="btn">{mode === "reject" ? "Send rejection" : "Send question"}</button>
+              <button type="button" className="linkish" onClick={() => setMode("")}>Cancel</button></div>
+          </form>
+        ) : (
+          <div className="row" style={{ justifyContent: "flex-start" }}>
+            <button className="btn" onClick={() => setMode("approve")}>Approve</button>
+            <button className="btn ghost" onClick={() => setMode("info")}>Ask for information</button>
+            <button className="btn ghost" onClick={() => setMode("reject")}>Reject</button>
+          </div>
+        )
+      )}
+
+      {can("policy.issue") && a.status === "approved" && a.consent_given && (
+        <form className="card" onSubmit={issue}>
+          <h2>Issue the policy</h2>
+          <Field label="Policy number" value={number} onChange={(e) => setNumber(e.target.value)} required />
+          <Field label="Start date" type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
+          <Field label="End date" type="date" value={end} onChange={(e) => setEnd(e.target.value)} required />
+          <button className="btn">Issue policy</button>
+        </form>
+      )}
+      {a.policy && <p>Policy {a.policy.policy_number} is {a.policy.status}.</p>}
+    </>
+  );
+}
