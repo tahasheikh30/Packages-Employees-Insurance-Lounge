@@ -1,0 +1,38 @@
+import { NavLink, Route, Routes } from "react-router-dom";
+import { AuthGate, useSession } from "../shared/auth/AuthGate";
+import { NAV } from "./nav";
+import "../shell.css";
+
+function Shell() {
+  const { can, signOut } = useSession();
+  const links = NAV.filter((n) => n.needs.some((p) => can(p)));
+  return (
+    <div className="shell">
+      <header>
+        <strong>Staff Portal</strong>
+        <nav aria-label="Main">
+          {links.map((l) => (
+            <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
+          ))}
+        </nav>
+        <button className="linkish" onClick={signOut}>Sign out</button>
+      </header>
+      <main>
+        {links.length === 0 ? (
+          <>
+            <h1>No access yet</h1>
+            <p>This account has no access to anything. Ask an administrator to grant it.</p>
+          </>
+        ) : (
+          <Routes>
+            <Route path="*" element={<h1>Welcome</h1>} />
+          </Routes>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export function App() {
+  return <AuthGate staff><Shell /></AuthGate>;
+}
