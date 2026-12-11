@@ -8,7 +8,8 @@ export function mockApi(routes: Record<string, Handler>) {
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const key = `${init.method ?? "GET"} ${url}`;
-      const body = init.body ? JSON.parse(init.body as string) : undefined;
+      const raw = init.body;
+      const body = raw instanceof FormData ? { file: (raw.get("file") as File | null)?.name } : raw ? JSON.parse(raw as string) : undefined;
       calls.push({ key, body });
       const h = routes[key];
       if (!h) throw new Error(`Unmocked request: ${key}`);
