@@ -3,6 +3,11 @@ import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
 import { ReviewDetail } from "./pages/ReviewDetail";
 import { ReviewQueue } from "./pages/ReviewQueue";
+import { Accounts } from "./pages/Accounts";
+import { AuditLog } from "./pages/AuditLog";
+import { Companies } from "./pages/Companies";
+import { PrivilegeEditor } from "./pages/PrivilegeEditor";
+import { Providers } from "./pages/Providers";
 import { CompanyGate } from "./pages/CompanyGate";
 import { Deductions } from "./pages/Deductions";
 import { Employees } from "./pages/Employees";
@@ -35,6 +40,11 @@ function Shell() {
             <Route path="/applications" element={<ReviewQueue />} />
             <Route path="/applications/:id" element={<ReviewDetail />} />
             <Route path="/claims" element={<ClaimsDesk />} />
+            <Route path="/accounts" element={<Accounts />} />
+            <Route path="/accounts/:id" element={<PrivilegeEditor />} />
+            <Route path="/companies" element={<Companies />} />
+            <Route path="/providers" element={<Providers />} />
+            <Route path="/audit" element={<AuditLog />} />
             <Route path="/employees" element={<CompanyGate><Employees /></CompanyGate>} />
             <Route path="/deductions" element={<CompanyGate><Deductions /></CompanyGate>} />
             <Route path="/payroll" element={<CompanyGate><Payroll /></CompanyGate>} />
