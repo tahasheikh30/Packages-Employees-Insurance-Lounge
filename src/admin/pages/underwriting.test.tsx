@@ -37,7 +37,7 @@ const item = { id: "a1", status: "submitted", product: "Motor Insurance", plan: 
 
 const detail = (extra = {}) => ({
   id: "a1", status: "in_review", product: "Motor Insurance", plan: "Comprehensive", category: "general", premium_gross: "50000.00",
-  discount_percent: "4.00", premium_net: "48000.00", premium_period: "year", frequency: "monthly", details: { vehicle: "Civic 2020" },
+  discount_percent: "4.00", premium_net: "48000.00", premium_period: "year", frequency: "monthly", details: { inputs: { vehicle: "Civic 2020", include_self: true, extras: { tracker: false } }, lines: [{ label: "Base premium", amount: "50,000" }, { label: "Discount", amount: "-2,000" }] },
   review_note: null, reply_note: null, submitted_at: "2026-12-01T10:00:00Z", version: 3, consent_given: true,
   employee: { full_name: "Amna Khan", employee_no: "E1001", department: "Finance", company: "Packages Ltd", cnic_last4: "1234", date_of_birth: "1990-01-01" },
   members: [{ relation: "self", full_name: "Amna Khan" }], policy: null, ...extra,
@@ -71,6 +71,11 @@ describe("ReviewDetail", () => {
     open("/applications/a1", [g("application.read")], { [url]: () => ({ body: detail() }) });
     expect(await screen.findByText("Civic 2020")).toBeInTheDocument();
     expect(screen.getByText(/E1001/)).toBeInTheDocument();
+    // nested inputs and price lines read as plain text, never "[object Object]"
+    expect(screen.getByText("Base premium")).toBeInTheDocument();
+    expect(screen.getByText("-2,000")).toBeInTheDocument();
+    expect(screen.getByText("Tracker: No")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("[object");
     expect(screen.queryByRole("button", { name: /approve|reject|start review/i })).not.toBeInTheDocument();
   });
 

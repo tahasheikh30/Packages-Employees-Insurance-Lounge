@@ -26,7 +26,7 @@ export function ReviewQueue() {
       {data && (
         <>
           <p className="hint">Showing {data.items.length} of {data.total}</p>
-          <div style={{ overflowX: "auto" }}>
+          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
             <table>
               <thead><tr><th>No.</th><th>Employee</th><th>Company</th><th>Product</th><th>Premium</th><th>Status</th><th>Sent</th></tr></thead>
               <tbody>

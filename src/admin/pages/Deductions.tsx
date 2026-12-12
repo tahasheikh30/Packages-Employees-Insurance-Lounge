@@ -58,7 +58,7 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
               <button className="btn" onClick={() => setConfirm(true)}>Approve {monthName(period)}</button>
             )
           )}
-          <div style={{ overflowX: "auto", marginTop: 12 }}>
+          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
             <table>
               <thead><tr><th>No.</th><th>Name</th><th>Policy</th><th>Product</th><th>Amount</th><th>Status</th></tr></thead>
               <tbody>
