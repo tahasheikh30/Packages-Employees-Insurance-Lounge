@@ -172,6 +172,31 @@ await step("file a claim with a document", async () => {
 });
 
 // ------------------------------------------------------------------ claims team
+await step("settings: choices are saved to the account", async () => {
+  await amna.getByRole("link", { name: /^settings$/i }).click();
+  await amna.getByRole("heading", { name: /your settings/i }).waitFor();
+  await shot(amna, "employee-settings-account", false);
+  await amna.getByRole("tab", { name: /display/i }).click();
+  await amna.getByRole("radio", { name: /^dark/i }).check();
+  await amna.getByRole("radio", { name: /compact/i }).check();
+  await amna.getByRole("radio", { name: /^large/i }).check();
+  await amna.getByText("Saved to your account.").waitFor();
+  if ((await amna.evaluate(() => document.documentElement.dataset.theme)) !== "dark") throw new Error("dark theme was not applied");
+  await shot(amna, "employee-settings-display-dark", false);
+  // A different device has nothing stored locally: the account's choices must come back.
+  await amna.evaluate(() => localStorage.removeItem("lounge-preferences"));
+  await amna.goto(BASE + "/policies");
+  await amna.getByRole("heading", { name: /my policies/i }).waitFor();
+  const t = await amna.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.density, document.documentElement.dataset.text]);
+  if (t.join() !== "dark,compact,large") throw new Error("choices did not come back from the account: " + t.join());
+  await shot(amna, "employee-policies-dark", false);
+  await amna.getByRole("link", { name: /^settings$/i }).click();
+  await amna.getByRole("tab", { name: /display/i }).click();
+  await amna.getByRole("radio", { name: /^light/i }).check();
+  await amna.getByRole("radio", { name: /comfortable/i }).check();
+  await amna.getByRole("radio", { name: /^normal/i }).check();
+  await amna.getByText("Saved to your account.").waitFor();
+});
 await step("claims desk: download document, move claim", async () => {
   await uw.getByRole("link", { name: /^claims$/i }).click();
   const card = uw.getByRole("article", { name: /CLM-/ }); await card.waitFor(); await shot(uw, "staff-claims-desk");

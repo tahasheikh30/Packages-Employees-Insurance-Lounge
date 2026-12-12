@@ -2,7 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import "../shared/theme.css";
+import { applyStored } from "../shared/preferences";
 import { App } from "./App";
+
+applyStored();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
