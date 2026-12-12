@@ -1,0 +1,58 @@
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/dm-sans/700.css";
+@import "@fontsource/dm-sans/800.css";
+@import "./prototype.css";
+
+/* Compatibility layer: maps the app's own class names onto the prototype's look. */
+:root { --ink-dim: var(--ink-3); --r: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+.field { display: grid; gap: 5px; margin-bottom: 14px; align-content: start; min-width: 0; }
+.field label { font-weight: 600; font-size: 13.5px; }
+.field .hint { margin-top: 0; }
+.field select, .field textarea { width: 100%; }
+.btn:not(.pri):not(.sec):not(.ghost):not(.inv):not(.danger):not(.dsolid) { background: var(--accent); color: var(--accent-ink); }
+.btn:not(.pri):not(.sec):not(.ghost):not(.inv):not(.danger):not(.dsolid):hover { background: var(--accent-deep); color: #fff; }
+.btn.block { width: 100%; }
+.linkish { background: none; border: 0; padding: .5rem 0; color: var(--accent-deep); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.alert { background: var(--bad-soft); color: var(--bad); padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; }
+.notice { background: var(--good-soft); color: var(--good); padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; }
+.pill { display: inline-block; padding: 3px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-deep); font-size: 12px; font-weight: 600; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; align-items: center; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 12px 0; }
+dl.facts dt { color: var(--ink-3); } dl.facts dd { margin: 0; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+main.page { min-height: 60vh; }
+main.page > .in { padding-block: 8px 50px; }
+main.page > .in > h1:first-child, main.page > .in > .row:first-child h1 { margin: 24px 0 14px; font-size: clamp(28px, 4vw, 38px); font-weight: 800; }
+main.page h2 { font-size: 20px; margin: 22px 0 10px; }
+main.page h3 { font-size: 16px; }
+.admin-brand { font: 700 20px var(--f-d); }
+
+.field input:not([type=checkbox]):not([type=radio]):not([type=file]) { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+.field input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pol .hd h2 { font-size: 19px; margin: 0; }
+body { margin: 0; }
+.emp small { display: none; }
+#nav a, #nav button { padding-inline: 10px; }
+fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+fieldset > legend { font-weight: 600; font-size: 13.5px; padding: 0; margin-bottom: 8px; }
+fieldset label { display: flex; gap: 10px; align-items: center; padding: 11px 14px; margin-bottom: 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: 14.5px; }
+fieldset label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+fieldset input[type=checkbox], fieldset input[type=radio] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+.stack { display: grid; gap: 2px; }
+.plan-list { display: grid; gap: 0; max-height: 360px; overflow: auto; border-top: 1px solid var(--line); margin-top: 4px; }
+.plan-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.plan-row h3 { font-size: 14.5px; margin: 0; }
+.plan-row p, .plan-row small { margin: 2px 0 0; color: var(--ink-3); font-size: 12.5px; display: block; }
+.plan-row ul { margin: 4px 0 0; padding-left: 16px; color: var(--ink-3); font-size: 12.5px; }
+.plan-row .btn { flex: none; white-space: nowrap; }
+.brand small { display: none; }
+#nav a, #nav button { font-size: 14px; }
+main.page > .in { padding-top: 24px; }
+main.page > .in > h1:first-child, main.page > .in > .row:first-child h1 { margin-top: 0; }

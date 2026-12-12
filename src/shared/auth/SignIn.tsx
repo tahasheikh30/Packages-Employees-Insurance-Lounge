@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { authApi } from "./authApi";
 import { ApiError } from "../api";
 import { ErrorBox, Field, Notice } from "../ui";
+import { AuthPage } from "../chrome";
 
 type Props = { onSignedIn: (token: string, mustChangePassword: boolean) => void; staff?: boolean; onForgot?: () => void };
 
@@ -60,9 +61,7 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
     });
 
   return (
-    <main className="auth">
-      <div className="card">
-        <h1>{staff ? "Staff sign in" : "Sign in"}</h1>
+    <AuthPage staff={staff} title={staff ? "Staff sign in" : "Sign in with your employee email or ID"}>
         <ErrorBox>{error}</ErrorBox>
         {challenge ? (
           <form onSubmit={submitCode}>
@@ -85,7 +84,6 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
             )}
           </form>
         )}
-      </div>
-    </main>
+    </AuthPage>
   );
 }

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Policies } from "./Policies";
 import { Claims } from "./Claims";
-import { Catalogue } from "./Catalogue";
+import { ProductDetail } from "./ProductDetail";
 import { mockApi } from "../../shared/testing";
 
 const policy = {
@@ -130,9 +130,10 @@ describe("Claims", () => {
   });
 });
 
-describe("Catalogue", () => {
-  it("lists products with their plans and discount", async () => {
+describe("Product page", () => {
+  it("shows the plans, what they cover and the discount", async () => {
     mockApi({
+      "GET /api/policies": () => ({ body: [] }),
       "GET /api/catalogue/products": () => ({
         body: [{
           id: "pr1", code: "motor", name: "Motor Insurance", category: "general", provider: "igi-general", discount_percent: "10.00",
@@ -141,11 +142,14 @@ describe("Catalogue", () => {
         }],
       }),
     });
-    const { container } = render(<MemoryRouter><Catalogue /></MemoryRouter>);
-    const prod = await screen.findByRole("article", { name: /motor insurance/i });
-    expect(within(prod).getByText(/10% employee discount/i)).toBeInTheDocument();
-    expect(within(prod).getByText("Comprehensive")).toBeInTheDocument();
-    expect(within(prod).getByText("Accident damage")).toBeInTheDocument();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/products/pr1"]}><Routes><Route path="/products/:id" element={<ProductDetail />} /></Routes></MemoryRouter>,
+    );
+    const plan = await screen.findByRole("article", { name: "Comprehensive" });
+    expect(within(plan).getByRole("link", { name: /get a quote for comprehensive/i })).toHaveAttribute("href", "/apply/pl1");
+    expect(screen.getByText(/10% employee discount/i)).toBeInTheDocument();
+    expect(screen.getByText("Accident damage")).toBeInTheDocument();
+    expect(screen.getByText("Racing")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });
