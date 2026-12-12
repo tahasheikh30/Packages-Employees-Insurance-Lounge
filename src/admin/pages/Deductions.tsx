@@ -5,6 +5,7 @@ import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
+import { MonthPicker } from "./MonthPicker";
 
 type Row = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
 type Result = { period: string; total: number; amount_total: string; by_status: Record<string, number>; items: Row[] };
@@ -39,14 +40,12 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
   return (
     <>
       <h1>Deductions</h1>
-      <div className="field" style={{ maxWidth: 220 }}>
-        <label htmlFor="period">Month</label>
-        <input id="period" type="month" value={period} onChange={(e) => { setPeriod(e.target.value); setNote(""); }} />
-      </div>
+      <MonthPicker value={period} onChange={(p) => { setPeriod(p); setNote(""); }} />
       <ErrorBox>{error || problem}</ErrorBox>
       <Notice>{note}</Notice>
       {data && (
         <>
+          {data.total === 0 && <p className="hint">Nothing is scheduled for {monthName(period)}. A new policy starts deducting the month after it is issued.</p>}
           <p>{data.total} deductions, {money(data.amount_total)}. {Object.entries(data.by_status).map(([s, n]) => `${n} ${words(s).toLowerCase()}`).join(", ")}</p>
           {can("deduction.approve", company.id) && waiting > 0 && (
             confirm ? (

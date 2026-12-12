@@ -89,6 +89,35 @@ describe("Apply", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/no rate is set/i);
   });
 
+  it("sends choices in the type the server published, and leaves optional questions out when blank (motor)", async () => {
+    const motor = {
+      id: "pr2", code: "motor", name: "Motor", category: "vehicle", provider: "igi-general", discount_percent: "0.00",
+      plans: [{
+        id: "pl1", code: "c", name: "Comprehensive", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [],
+        inputs: {
+          pricing_keys: ["tracker", "cover_days"], input_options: { tracker: [true, false], cover_days: [5, 10] },
+          detail_keys: { vehicle_value: "money", accessories_value: "money", registration_no: "text" },
+          optional_keys: ["accessories_value", "registration_no"],
+        },
+      }],
+    };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [motor] }), "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^tracker/i), "Yes");
+    await user.selectOptions(screen.getByLabelText(/cover days/i), "10");
+    await user.type(screen.getByLabelText(/vehicle value/i), "3200000");
+    expect(screen.getByLabelText(/accessories value/i)).not.toBeRequired();
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await screen.findByText(/you pay/i);
+    expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
+      plan_id: "pl1", inputs: { tracker: true, cover_days: 10, vehicle_value: "3200000" }, member_ids: [],
+    });
+  });
+
   it("says so when the plan does not exist", async () => {
     mockApi({ "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/dependents": () => ({ body: [] }) });
     renderApply();

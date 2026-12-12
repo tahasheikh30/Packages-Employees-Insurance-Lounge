@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
@@ -73,7 +73,7 @@ export function ReviewDetail() {
           <dl className="facts">
             <dt>Premium</dt><dd>{money(a.premium_net)} ({words(a.frequency).toLowerCase()}), after {Number(a.discount_percent)}% discount</dd>
             <dt>Covered</dt><dd>{a.members.map((m) => `${m.full_name} (${m.relation})`).join(", ")}</dd>
-            {Object.entries(a.details).map(([k, v]) => (<><dt key={`k${k}`}>{words(k)}</dt><dd key={`v${k}`}>{String(v)}</dd></>))}
+            {Object.entries(a.details).map(([k, v]) => (<Fragment key={k}><dt>{words(k)}</dt><dd>{String(v)}</dd></Fragment>))}
             <dt>Payroll consent</dt><dd>{a.consent_given ? "Given" : "Not yet given"}</dd>
           </dl>
           {a.reply_note && <p><strong>Employee reply:</strong> {a.reply_note}</p>}
