@@ -16,6 +16,8 @@ export type Me = {
 type Session = { me: Me; can: (permission: string, target?: string) => boolean; signOut: () => void };
 
 const Ctx = createContext<Session | null>(null);
+/** For components that can also render outside a signed-in shell, such as in tests. */
+export const useOptionalSession = (): Session | null => useContext(Ctx);
 export function useSession(): Session {
   const s = useContext(Ctx);
   if (!s) throw new Error("useSession must be used inside AuthGate");

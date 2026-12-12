@@ -1,32 +1,31 @@
-import { Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { AuthGate } from "../shared/auth/AuthGate";
 import { SsoCallback } from "../shared/auth/SsoCallback";
 import { setToken } from "../shared/session";
 import { Apply } from "./pages/Apply";
 import { Applications } from "./pages/Applications";
 import { Dependents } from "./pages/Dependents";
-import { Catalogue } from "./pages/Catalogue";
+import { Home } from "./pages/Home";
+import { ProductDetail } from "./pages/ProductDetail";
+import { Footer } from "../shared/chrome";
+import type { ReactNode } from "react";
 import { Claims } from "./pages/Claims";
 import { Policies } from "./pages/Policies";
 import { Shell } from "./Shell";
 
-function Home() {
-  return (
-    <>
-      <h1>Your insurance</h1>
-      <p className="hint">Your policies, claims and cover options will appear here.</p>
-    </>
-  );
+function Boxed({ children }: { children: ReactNode }) {
+  return <><div className="in" style={{ paddingBottom: 40 }}>{children}</div><Footer /></>;
 }
 
 function Routed() {
   return (
     <Shell>
       <Routes>
-        <Route path="/catalogue" element={<Catalogue />} />
+        <Route path="/catalogue" element={<Navigate to="/#catalogue" replace />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/apply/:planId" element={<Apply />} />
-        <Route path="/applications" element={<Applications />} />
-        <Route path="/family" element={<Dependents />} />
+        <Route path="/applications" element={<Boxed><Applications /></Boxed>} />
+        <Route path="/family" element={<Boxed><Dependents /></Boxed>} />
         <Route path="/policies" element={<Policies />} />
         <Route path="/claims" element={<Claims />} />
         <Route path="*" element={<Home />} />

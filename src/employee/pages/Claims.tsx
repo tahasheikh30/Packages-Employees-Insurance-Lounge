@@ -6,7 +6,9 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import type { Policy } from "./Policies";
 import { Icon } from "../../shared/Icon";
-import { PageHeading } from "../../shared/chrome";
+import { Footer } from "../../shared/chrome";
+import { metaFor } from "../productMeta";
+import { useSearchParams } from "react-router-dom";
 
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
@@ -52,8 +54,8 @@ function Documents({ c, reload }: { c: Claim; reload: () => void }) {
   );
 }
 
-function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: () => void; onCancel: () => void }) {
-  const [policyId, setPolicyId] = useState("");
+function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[]; initial: string; onDone: () => void; onCancel: () => void }) {
+  const [policyId, setPolicyId] = useState(initial);
   const [type, setType] = useState("");
   const [date, setDate] = useState("");
   const [what, setWhat] = useState("");
@@ -80,7 +82,7 @@ function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: 
   }
 
   return (
-    <form className="wcard" onSubmit={submit} aria-label="New claim">
+    <form className="wcard" onSubmit={submit} aria-label="New claim" noValidate={false}>
       <h2>New claim</h2>
       <p className="sub">Takes about a minute. The right IGI contact calls you for documents.</p>
       <ErrorBox>{error}</ErrorBox>
@@ -114,35 +116,65 @@ function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: 
   );
 }
 
+const HELP: [string, string][] = [
+  ["Motor claims", "021-111-567-567"], ["General claims", "021-111-308-308"], ["Life Takaful health claims", "021-111-111-711"],
+  ["Health claims email", "claims@igi.com.pk"], ["Life claims", "021-35369600 ext 624 / 638"], ["Life email", "services.life@IGI.COM.PK"],
+];
+
 export function Claims() {
   const claims = useLoad<Claim[]>("/api/claims");
   const policies = useLoad<Policy[]>("/api/policies");
-  const [open, setOpen] = useState(false);
+  const [params] = useSearchParams();
+  const initial = params.get("policy") ?? "";
+  const [open, setOpen] = useState(initial !== "");
 
   return (
     <>
-      <PageHeading eyebrow="Easy Claim Intimation" title="My claims">Tell us what happened. The right IGI contact follows your claim to settlement.</PageHeading>
-      {!open && <p><button className="btn pri" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> New claim</button></p>}
-      <ErrorBox>{claims.error || policies.error}</ErrorBox>
-      {open && policies.data && (
-        <NewClaim policies={policies.data} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); claims.reload(); }} />
-      )}
-      {claims.data && claims.data.length === 0 && !open && <div className="box"><b>No claims</b><p className="muted">You have not made any claims.</p></div>}
-      <div className="grid" style={{ marginTop: 16, paddingBottom: 40 }}>
-        {claims.data?.map((c) => (
-          <article key={c.id} className="box" aria-label={c.reference}>
-            <div className="row"><h2>{c.reference}</h2><span className="chip acc">{words(c.status)}</span></div>
-            <p>{c.claim_type} · {c.policy.product}</p>
-            <dl className="facts">
-              <dt>Incident</dt><dd>{day(c.incident_date)}</dd>
-              <dt>Policy</dt><dd>{c.policy.policy_number}</dd>
-              <dt>Handled by</dt><dd>{c.provider}</dd>
-            </dl>
-            {c.review_note && <p className="hint">Note from the insurer: {c.review_note}</p>}
-            <Documents c={c} reload={claims.reload} />
-          </article>
-        ))}
+      <div className="in">
+        <div className="page-h">
+          <p className="eyebrow">Easy Claim Intimation</p><h1>My claims</h1>
+          <p className="muted" style={{ marginTop: 6 }}>Tell us what happened. The right IGI contact calls you for documents and follows your claim to settlement.</p>
+        </div>
+        <ErrorBox>{claims.error || policies.error}</ErrorBox>
+        <div className="cl">
+          <div>
+            {open && policies.data ? (
+              <NewClaim policies={policies.data} initial={initial} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); claims.reload(); }} />
+            ) : (
+              <p><button className="btn pri lg" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> New claim</button></p>
+            )}
+            {claims.data && claims.data.length === 0 && !open && <div className="box"><b>No claims</b><p className="muted">You have not made any claims.</p></div>}
+            {(claims.data?.length ?? 0) > 0 && (
+              <div style={{ marginTop: 22 }}>
+                <h2 style={{ marginBottom: 10, fontSize: 18 }}>Your claims</h2>
+                {claims.data!.map((c) => (
+                  <article key={c.id} className="box" style={{ marginBottom: 10 }} aria-label={c.reference}>
+                    <div className="claim-item" style={{ border: 0, padding: 0 }}>
+                      <span className={`ptile ${metaFor(c.policy.product).h}`}><Icon name={metaFor(c.policy.product).icon} size={20} /></span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <b>{c.reference}</b>
+                        <div className="muted" style={{ fontSize: 13 }}>{c.claim_type} · {c.policy.product} · {day(c.incident_date)}</div>
+                        <div className="muted" style={{ fontSize: 13 }}>Policy {c.policy.policy_number} · Handled by {c.provider}</div>
+                      </div>
+                      <span className="chip acc">{words(c.status)}</span>
+                    </div>
+                    {c.review_note && <p className="hint">Note from the insurer: {c.review_note}</p>}
+                    <Documents c={c} reload={claims.reload} />
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+          <aside className="aside">
+            <div className="box">
+              <h3>Need to talk to someone?</h3>
+              <div className="help">{HELP.map(([a, b]) => <div key={a}><span>{a}</span><span>{b}</span></div>)}</div>
+              <p className="hint" style={{ marginTop: 10 }}>Health claims: lodge within 30 days of the loss.</p>
+            </div>
+          </aside>
+        </div>
       </div>
+      <Footer />
     </>
   );
 }

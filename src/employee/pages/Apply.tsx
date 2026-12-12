@@ -5,7 +5,10 @@ import { api, ApiError } from "../../shared/api";
 import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
-import { PageHeading } from "../../shared/chrome";
+import { Footer } from "../../shared/chrome";
+import { Icon } from "../../shared/Icon";
+import { useOptionalSession } from "../../shared/auth/AuthGate";
+import { metaFor } from "../productMeta";
 
 type Plan = {
   id: string; name: string; period: string;
@@ -36,11 +39,13 @@ export function Apply() {
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
 
+  const me = useOptionalSession()?.me;
   const plan = products.data?.flatMap((p) => p.plans).find((p) => p.id === planId);
   const product = products.data?.find((p) => p.plans.some((pl) => pl.id === planId));
   if (!products.data) return <ErrorBox>{products.error}</ErrorBox>;
-  if (!plan || !product) return <p>This plan is not available. <Link to="/catalogue">Back to the catalogue</Link></p>;
+  if (!plan || !product) return <p>This plan is not available. <Link to="/">Back to the catalogue</Link></p>;
 
+  const meta = metaFor(product.name);
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setQuote(null); setFrequency(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setQuote(null); };
@@ -83,8 +88,21 @@ export function Apply() {
 
   return (
     <>
-      <PageHeading eyebrow={product.provider} title={`${product.name}: ${plan.name}`} />
+      <div className={`wiz-head ${meta.h}`}>
+        <div className="in">
+          <div className="row1">
+            <button type="button" className="crumb" onClick={() => navigate(`/products/${product.id}`)}><Icon name="cl" size={18} /> {product.name}</button>
+            <span className="chip acc"><Icon name="lock" size={13} /> Signed in{me ? ` · ${me.username}` : ""}</span>
+          </div>
+          <div className="ttl"><span className="ptile"><Icon name={meta.icon} size={24} /></span><h1>{product.name}: {plan.name}</h1></div>
+          <ol className="stepper" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+            <li className={quote ? "done" : "cur"}><span className="n">{quote ? <Icon name="check" size={12} /> : 1}</span><b>Your details</b></li>
+            <li className={quote ? "cur" : ""}><span className="n">2</span><b>Quote and send</b></li>
+          </ol>
+        </div>
+      </div>
       <ErrorBox>{error}</ErrorBox>
+      <div className="in"><div className="wiz"><div>
       <form className="wcard stack" onSubmit={getQuote}>
         {pricing.map((k) =>
           options[k] ? (
@@ -138,6 +156,20 @@ export function Apply() {
           <p className="hint">Underwriting reviews your request. You give payroll consent from My requests.</p>
         </section>
       )}
+      </div>
+      <aside className="sum">
+        <div className="box">
+          <h2>Your cover</h2>
+          <div className="facts">
+            <div><span>Product</span><span>{product.name}</span></div>
+            <div><span>Plan</span><span>{plan.name}</span></div>
+            <div><span>Provider</span><span>{product.provider}</span></div>
+            {quote && <div><span>Total</span><span>{money(quote.net)}</span></div>}
+          </div>
+        </div>
+      </aside>
+      </div></div>
+      <Footer />
     </>
   );
 }

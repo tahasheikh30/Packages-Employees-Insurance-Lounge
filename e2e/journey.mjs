@@ -65,7 +65,13 @@ const step = async (name, fn) => { try { await fn(); console.log("OK   ", name);
 // ------------------------------------------------------------------ employee: browse, family, apply
 const amna = await session("amna");
 await step("employee signs in with password and emailed code", async () => { await signIn(amna, "/", "amna", false); await shot(amna, "employee-home"); });
-await step("catalogue", async () => { await amna.getByRole("link", { name: /catalogue/i }).click(); await amna.getByRole("heading", { name: /insurance catalogue/i }).waitFor(); await amna.getByRole("article").first().waitFor(); await shot(amna, "employee-catalogue"); });
+const openProduct = async (page, product) => { await page.getByRole("link", { name: /^products$/i }).click(); await page.locator("button.pcard").filter({ hasText: product }).click(); await page.getByRole("heading", { name: /choose your plan/i }).waitFor(); };
+await step("home and catalogue", async () => {
+  await amna.getByRole("heading", { name: /cover available to you/i }).waitFor(); await amna.locator("button.pcard").filter({ hasText: /travel sure/i }).waitFor();
+  await amna.getByRole("button", { name: /^vehicle$/i }).click(); await shot(amna, "employee-home-filtered", false);
+  await amna.getByRole("button", { name: /^all products$/i }).click(); await shot(amna, "employee-catalogue");
+  await amna.locator("button.pcard").filter({ hasText: /travel sure/i }).click(); await amna.getByRole("heading", { name: /choose your plan/i }).waitFor(); await shot(amna, "employee-product-page");
+});
 await step("add a family member", async () => {
   await amna.getByRole("link", { name: /my family/i }).click();
   await amna.getByLabel(/full name/i).fill("Sana Khan"); await amna.getByLabel(/date of birth/i).fill("1991-02-03");
@@ -74,7 +80,7 @@ await step("add a family member", async () => {
   await amna.getByText("Sana Khan").waitFor(); await shot(amna, "employee-family");
 });
 await step("quote and apply: Travel (choices, family)", async () => {
-  await amna.getByRole("link", { name: /catalogue/i }).click();
+  await openProduct(amna, /travel sure/i);
   await amna.getByRole("link", { name: /get a quote for majestic$/i }).first().click();
   await amna.getByLabel(/^trip/i).selectOption("single"); await amna.getByLabel(/^traveller/i).selectOption("individual");
   await amna.getByLabel(/duration days/i).selectOption("10");
@@ -87,7 +93,7 @@ await step("quote and apply: Travel (choices, family)", async () => {
   await amna.getByRole("article", { name: /travel/i }).waitFor();
 });
 await step("quote and apply: Motor", async () => {
-  await amna.getByRole("link", { name: /catalogue/i }).click();
+  await openProduct(amna, /motor comprehensive/i);
   await amna.getByRole("link", { name: /get a quote for comprehensive/i }).first().click();
   await amna.getByLabel(/^tracker/i).selectOption("Yes"); await amna.getByLabel(/vehicle value/i).fill("3200000");
   await amna.getByLabel(/registration no/i).fill("LEA-1234");
@@ -239,7 +245,7 @@ await step("admin: companies and audit chain", async () => {
 const phone = await session("phone", { width: 390, height: 844 });
 await step("phone: employee screens", async () => {
   await signIn(phone, "/", "amna", false); await shot(phone, "phone-home", false);
-  await phone.getByRole("link", { name: /catalogue/i }).click(); await phone.getByRole("article").first().waitFor(); await shot(phone, "phone-catalogue", false);
+  await phone.getByRole("link", { name: /^products$/i }).click(); await phone.getByRole("heading", { name: /cover available to you/i }).waitFor(); await shot(phone, "phone-catalogue", false);
   await phone.getByRole("link", { name: /my policies/i }).click(); await phone.getByRole("article").first().waitFor(); await shot(phone, "phone-policies", false);
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   if (overflow) issue("phone: page scrolls sideways");

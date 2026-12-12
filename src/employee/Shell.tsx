@@ -1,15 +1,14 @@
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../shared/auth/AuthGate";
-import { Footer, Logos, initials } from "../shared/chrome";
+import { Logos, initials } from "../shared/chrome";
 import { Icon } from "../shared/Icon";
 
 const NAV = [
-  ["/", "home", "Home", true],
-  ["/catalogue", "shield", "Catalogue", false],
-  ["/applications", "clip", "My requests", false],
+  ["/", "home", "Products", true],
   ["/policies", "wallet", "My policies", false],
-  ["/claims", "file", "Claims", false],
+  ["/claims", "clip", "Claims", false],
+  ["/applications", "file", "My requests", false],
   ["/family", "users", "My family", false],
 ] as const;
 
@@ -30,13 +29,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
           <div className="emp">
             <span className="av" aria-hidden="true">{initials(name)}</span>
-            <div>{name}<small>{me.email}</small></div>
+            <div>{name}<small>Employee ID {me.username}</small></div>
             <button type="button" className="btn sec sm" onClick={signOut}>Sign out</button>
           </div>
         </div>
       </header>
-      <main className="page"><div className="in">{children}</div></main>
-      <Footer />
+      <main className="page">{children}</main>
     </>
   );
 }
