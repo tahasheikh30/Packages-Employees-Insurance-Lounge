@@ -5,6 +5,7 @@ import { api, ApiError } from "../../shared/api";
 import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
+import { PageHeading } from "../../shared/chrome";
 
 type Plan = {
   id: string; name: string; period: string;
@@ -13,7 +14,7 @@ type Plan = {
     optional_keys?: string[];
   };
 };
-type Product = { id: string; name: string; plans: Plan[] };
+type Product = { id: string; name: string; provider: string; plans: Plan[] };
 type Dependent = { id: string; relation: string; full_name: string };
 type Quote = {
   gross: string; discount_percent: string; net: string; lines: { label: string; amount: string }[];
@@ -82,9 +83,9 @@ export function Apply() {
 
   return (
     <>
-      <h1>{product.name}: {plan.name}</h1>
+      <PageHeading eyebrow={product.provider} title={`${product.name}: ${plan.name}`} />
       <ErrorBox>{error}</ErrorBox>
-      <form className="card stack" onSubmit={getQuote}>
+      <form className="wcard stack" onSubmit={getQuote}>
         {pricing.map((k) =>
           options[k] ? (
             <div className="field" key={k}>
@@ -113,11 +114,11 @@ export function Apply() {
             ))}
           </fieldset>
         )}
-        <button className="btn" disabled={busy}>Get quote</button>
+        <button className="btn pri lg" disabled={busy}>Get quote</button>
       </form>
 
       {quote && (
-        <section className="card stack" style={{ marginTop: 16 }} aria-label="Your quote">
+        <section className="wcard stack" style={{ marginTop: 16, marginBottom: 40 }} aria-label="Your quote">
           <h2>Your quote</h2>
           <dl className="facts">
             {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
@@ -133,7 +134,7 @@ export function Apply() {
               </label>
             ))}
           </fieldset>
-          <button className="btn" onClick={send} disabled={busy || !frequency}>Send request</button>
+          <button className="btn pri lg" onClick={send} disabled={busy || !frequency}>Send request</button>
           <p className="hint">Underwriting reviews your request. You give payroll consent from My requests.</p>
         </section>
       )}

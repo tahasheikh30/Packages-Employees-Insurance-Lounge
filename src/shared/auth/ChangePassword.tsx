@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { authApi } from "./authApi";
 import { ApiError } from "../api";
 import { ErrorBox, Field } from "../ui";
+import { AuthPage } from "../chrome";
 
 export function ChangePassword({ onChanged, forced = false }: { onChanged: (token: string) => void; forced?: boolean }) {
   const [current, setCurrent] = useState("");
@@ -27,9 +28,8 @@ export function ChangePassword({ onChanged, forced = false }: { onChanged: (toke
   }
 
   return (
-    <main className="auth">
-      <form className="card" onSubmit={submit}>
-        <h1>Change your password</h1>
+    <AuthPage title="Change your password">
+      <form onSubmit={submit}>
         {forced && <p className="hint">You need to choose a new password before you continue.</p>}
         <ErrorBox>{error}</ErrorBox>
         <Field label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
@@ -37,6 +37,6 @@ export function ChangePassword({ onChanged, forced = false }: { onChanged: (toke
         <Field label="Confirm new password" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
         <button className="btn block" disabled={busy}>Change password</button>
       </form>
-    </main>
+    </AuthPage>
   );
 }

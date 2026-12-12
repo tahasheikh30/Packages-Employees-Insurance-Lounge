@@ -152,7 +152,7 @@ await step("policy wallet and renewal request", async () => {
   await amna.getByRole("button", { name: /request renewal/i }).click(); await amna.getByText(/renewal request/i).waitFor(); await shot(amna, "employee-renewal");
 });
 await step("file a claim with a document", async () => {
-  await amna.getByRole("link", { name: /my claims/i }).click();
+  await amna.getByRole("link", { name: /^claims$/i }).click();
   await amna.getByRole("button", { name: /new claim/i }).click();
   await amna.getByLabel(/^policy/i).selectOption({ index: 1 });
   await amna.getByLabel(/type of claim/i).selectOption({ index: 1 });

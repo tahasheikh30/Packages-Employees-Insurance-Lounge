@@ -5,6 +5,8 @@ import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import type { Policy } from "./Policies";
+import { Icon } from "../../shared/Icon";
+import { PageHeading } from "../../shared/chrome";
 
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
@@ -78,8 +80,9 @@ function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: 
   }
 
   return (
-    <form className="card" onSubmit={submit} aria-label="New claim">
+    <form className="wcard" onSubmit={submit} aria-label="New claim">
       <h2>New claim</h2>
+      <p className="sub">Takes about a minute. The right IGI contact calls you for documents.</p>
       <ErrorBox>{error}</ErrorBox>
       <div className="field">
         <label htmlFor="cl-policy">Policy</label>
@@ -104,8 +107,8 @@ function NewClaim({ policies, onDone, onCancel }: { policies: Policy[]; onDone: 
         <span className="hint">Do not include ID or bank details here.</span>
       </div>
       <div className="row">
-        <button className="btn" disabled={busy}>Submit claim</button>
-        <button type="button" className="linkish" onClick={onCancel}>Cancel</button>
+        <button className="btn pri lg" disabled={busy}>Submit claim <Icon name="arrow" size={18} /></button>
+        <button type="button" className="btn sec" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
@@ -118,16 +121,17 @@ export function Claims() {
 
   return (
     <>
-      <div className="row"><h1>My claims</h1>{!open && <button className="btn" onClick={() => setOpen(true)}>New claim</button>}</div>
+      <PageHeading eyebrow="Easy Claim Intimation" title="My claims">Tell us what happened. The right IGI contact follows your claim to settlement.</PageHeading>
+      {!open && <p><button className="btn pri" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> New claim</button></p>}
       <ErrorBox>{claims.error || policies.error}</ErrorBox>
       {open && policies.data && (
         <NewClaim policies={policies.data} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); claims.reload(); }} />
       )}
-      {claims.data && claims.data.length === 0 && !open && <p>You have not made any claims.</p>}
-      <div className="grid" style={{ marginTop: 16 }}>
+      {claims.data && claims.data.length === 0 && !open && <div className="box"><b>No claims</b><p className="muted">You have not made any claims.</p></div>}
+      <div className="grid" style={{ marginTop: 16, paddingBottom: 40 }}>
         {claims.data?.map((c) => (
-          <article key={c.id} className="card" aria-label={c.reference}>
-            <div className="row"><h2>{c.reference}</h2><span className="pill">{words(c.status)}</span></div>
+          <article key={c.id} className="box" aria-label={c.reference}>
+            <div className="row"><h2>{c.reference}</h2><span className="chip acc">{words(c.status)}</span></div>
             <p>{c.claim_type} · {c.policy.product}</p>
             <dl className="facts">
               <dt>Incident</dt><dd>{day(c.incident_date)}</dd>

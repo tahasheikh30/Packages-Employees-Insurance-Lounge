@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { authApi } from "./authApi";
 import { ApiError } from "../api";
 import { ErrorBox, Field, Notice } from "../ui";
+import { AuthPage } from "../chrome";
 
 export function ForgotPassword({ onDone }: { onDone: () => void }) {
   const [identifier, setIdentifier] = useState("");
@@ -42,9 +43,7 @@ export function ForgotPassword({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <main className="auth">
-      <div className="card">
-        <h1>Reset your password</h1>
+    <AuthPage title="Reset your password">
         <ErrorBox>{error}</ErrorBox>
         {challenge ? (
           <form onSubmit={reset}>
@@ -59,7 +58,6 @@ export function ForgotPassword({ onDone }: { onDone: () => void }) {
             <button className="btn block" disabled={busy}>Send code</button>
           </form>
         )}
-      </div>
-    </main>
+    </AuthPage>
   );
 }

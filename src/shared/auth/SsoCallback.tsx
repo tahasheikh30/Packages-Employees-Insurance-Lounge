@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { authApi } from "./authApi";
 import { ApiError } from "../api";
 import { ErrorBox } from "../ui";
+import { AuthPage } from "../chrome";
 
 const GENERIC = "We could not sign you in with SAP. Please try again.";
 const REASONS: Record<string, string> = {
@@ -31,9 +32,7 @@ export function SsoCallback({ hash = window.location.hash, onSignedIn }: { hash?
   }, [code, onSignedIn]);
 
   return (
-    <main className="auth">
-      <div className="card">
-        <h1>SAP sign in</h1>
+    <AuthPage title="SAP sign in">
         {error ? (
           <>
             <ErrorBox>{error}</ErrorBox>
@@ -42,7 +41,6 @@ export function SsoCallback({ hash = window.location.hash, onSignedIn }: { hash?
         ) : (
           <p role="status">Signing you in…</p>
         )}
-      </div>
-    </main>
+    </AuthPage>
   );
 }

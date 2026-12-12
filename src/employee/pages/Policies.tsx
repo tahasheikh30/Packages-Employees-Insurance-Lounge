@@ -3,6 +3,8 @@ import { api, ApiError } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
+import { Icon } from "../../shared/Icon";
+import { PageHeading } from "../../shared/chrome";
 
 export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; plan: string; provider: string;
@@ -29,20 +31,26 @@ function Card({ p }: { p: Policy }) {
     }
   }
 
+  const active = p.status === "active";
   return (
-    <article className="card" aria-label={p.product}>
-      <div className="row"><h2>{p.product}</h2><span className={`pill ${p.status === "active" ? "good" : ""}`}>{words(p.status)}</span></div>
-      <p>{p.plan} · {p.provider}</p>
-      <dl className="facts">
-        <dt>Policy number</dt><dd>{p.policy_number}</dd>
-        <dt>Premium</dt><dd>{money(p.premium_net)} {words(p.frequency).toLowerCase()}</dd>
-        <dt>Cover</dt><dd>{day(p.start_date)} to {day(p.end_date)}</dd>
-        <dt>Covered</dt><dd>{p.members.map((m) => m.full_name).join(", ")}</dd>
-      </dl>
+    <article className="pol" aria-label={p.product}>
+      <div className="hd">
+        <span className="ptile"><Icon name="shield" size={24} /></span>
+        <div className="meta"><h2>{p.product}</h2><p>{p.plan} · {p.provider}</p></div>
+        <span className={`chip ${active ? "good" : "acc"}`}>{words(p.status)}</span>
+      </div>
+      <div className="nums">
+        <div><small>Policy number</small><b className="num">{p.policy_number}</b></div>
+        <div><small>Premium</small><b className="num">{money(p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
+        <div><small>Cover</small><b>{day(p.start_date)} to {day(p.end_date)}</b></div>
+        <div><small>Covered</small><b>{p.members.map((m) => m.full_name).join(", ")}</b></div>
+      </div>
       <ErrorBox>{error}</ErrorBox>
       <Notice>{sent ? "Your renewal request has been sent to the underwriting team." : ""}</Notice>
-      {p.status === "active" && !sent && (
-        <button className="btn ghost" onClick={renew} disabled={busy}>Request renewal</button>
+      {active && !sent && (
+        <div className="acts">
+          <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>
+        </div>
       )}
     </article>
   );
@@ -50,12 +58,18 @@ function Card({ p }: { p: Policy }) {
 
 export function Policies() {
   const { data, error } = useLoad<Policy[]>("/api/policies");
+  const inForce = data?.filter((p) => p.status === "active").length ?? 0;
   return (
     <>
-      <h1>My policies</h1>
+      <PageHeading eyebrow="Policy Wallet" title="My policies">Every policy in one place. Request a renewal or make a claim without calling anyone.</PageHeading>
       <ErrorBox>{error}</ErrorBox>
-      {data && data.length === 0 && <p>No policies yet. Browse the catalogue to find cover.</p>}
-      <div className="grid">{data?.map((p) => <Card key={p.id} p={p} />)}</div>
+      {data && data.length > 0 && (
+        <div className="tiles">
+          <div className="tile"><small>Policies</small><b className="num">{data.length}</b><span>{inForce} in force</span></div>
+        </div>
+      )}
+      {data && data.length === 0 && <div className="box"><b>Nothing here yet</b><p className="muted">No policies yet. Browse the catalogue to find cover.</p></div>}
+      <div className="pols">{data?.map((p) => <Card key={p.id} p={p} />)}</div>
     </>
   );
 }
