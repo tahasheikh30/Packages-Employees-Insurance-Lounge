@@ -6,6 +6,7 @@ import { day, money } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
+import { MonthPicker } from "./MonthPicker";
 import { thisMonth } from "./Deductions";
 
 type Format = { id: string; name: string; is_active: boolean };
@@ -15,8 +16,9 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
   const company = useCompany();
   const { can } = useSession();
   const base = `/api/companies/${company.id}`;
-  const canSeeFormats = can("payroll.format_read", company.id);
-  const exps = useLoad<{ total: number; items: Export[] }>(`${base}/payroll-exports?limit=50&offset=0`);
+  const canExport = can("payroll.export", company.id);
+  const canSeeFormats = canExport && can("payroll.format_read", company.id);
+  const exps = useLoad<{ total: number; items: Export[] }>(canExport ? `${base}/payroll-exports?limit=50&offset=0` : null);
   const fmts = useLoad<Format[]>(canSeeFormats ? `${base}/payroll-formats` : null);
   const [period, setPeriod] = useState(defaultPeriod);
   const [format, setFormat] = useState("");
@@ -41,6 +43,14 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
     catch (err) { setProblem(err instanceof ApiError ? err.message : "The download failed."); }
   };
 
+  if (!canExport) {
+    return (
+      <>
+        <h1>Payroll files</h1>
+        <p>This account cannot generate payroll files for {company.name}. Choose another company, or ask an administrator for access.</p>
+      </>
+    );
+  }
   return (
     <>
       <h1>Payroll files</h1>
@@ -48,10 +58,7 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
       <Notice>{note}</Notice>
       <form className="card" onSubmit={generate}>
         <h2>Generate a deduction file</h2>
-        <div className="field">
-          <label htmlFor="pp">Month</label>
-          <input id="pp" type="month" value={period} onChange={(e) => setPeriod(e.target.value)} required />
-        </div>
+        <MonthPicker value={period} onChange={setPeriod} />
         <div className="field">
           <label htmlFor="pf">File format</label>
           <select id="pf" value={format} onChange={(e) => setFormat(e.target.value)} required>

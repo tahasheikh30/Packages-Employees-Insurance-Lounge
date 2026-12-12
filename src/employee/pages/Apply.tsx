@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
@@ -8,7 +8,10 @@ import { ErrorBox, Field } from "../../shared/ui";
 
 type Plan = {
   id: string; name: string; period: string;
-  inputs: { pricing_keys: string[]; input_options: Record<string, (string | number)[]>; detail_keys: Record<string, string> };
+  inputs: {
+    pricing_keys: string[]; input_options: Record<string, (string | number | boolean)[]>; detail_keys: Record<string, string>;
+    optional_keys?: string[];
+  };
 };
 type Product = { id: string; name: string; plans: Plan[] };
 type Dependent = { id: string; relation: string; full_name: string };
@@ -41,10 +44,20 @@ export function Apply() {
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setQuote(null); setFrequency(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setQuote(null); };
 
+  const optional = plan.inputs.optional_keys ?? [];
+  const label = (o: string | number | boolean) => (typeof o === "boolean" ? (o ? "Yes" : "No") : words(String(o)));
+  // Choices keep the type the server published (a number stays a number, a yes/no stays a boolean).
   const inputs = () => {
-    const out: Record<string, string | number> = {};
-    for (const k of pricing) out[k] = options[k] || !/^\d+$/.test(answers[k] ?? "") ? answers[k] : Number(answers[k]);
-    for (const [k, kind] of Object.entries(details)) out[k] = kind === "money" ? Number(answers[k]) : (answers[k] ?? "").trim();
+    const out: Record<string, string | number | boolean> = {};
+    for (const k of pricing) {
+      const raw = answers[k];
+      if (raw === undefined || raw === "") continue;
+      out[k] = options[k] ? (options[k].find((o) => String(o) === raw) ?? raw) : /^\d+$/.test(raw) ? Number(raw) : raw;
+    }
+    for (const k of Object.keys(details)) {
+      const raw = (answers[k] ?? "").trim();
+      if (raw !== "") out[k] = raw;
+    }
     return out;
   };
 
@@ -76,18 +89,18 @@ export function Apply() {
           options[k] ? (
             <div className="field" key={k}>
               <label htmlFor={`in-${k}`}>{words(k)}</label>
-              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required>
+              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
                 <option value="">Choose</option>
-                {options[k].map((o) => <option key={o} value={o}>{words(String(o))}</option>)}
+                {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
               </select>
             </div>
           ) : (
-            <Field key={k} label={words(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required />
+            <Field key={k} label={words(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
           ),
         )}
         {Object.entries(details).map(([k, kind]) => (
           <Field key={k} label={words(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
-            value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required />
+            value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
         ))}
         {(deps.data?.length ?? 0) > 0 && (
           <fieldset>
@@ -107,7 +120,7 @@ export function Apply() {
         <section className="card stack" style={{ marginTop: 16 }} aria-label="Your quote">
           <h2>Your quote</h2>
           <dl className="facts">
-            {quote.lines.map((l) => (<><dt key={`t${l.label}`}>{l.label}</dt><dd key={`d${l.label}`}>{money(l.amount)}</dd></>))}
+            {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
             {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}
             <dt>You pay</dt><dd><strong>{money(quote.net)}</strong></dd>
           </dl>

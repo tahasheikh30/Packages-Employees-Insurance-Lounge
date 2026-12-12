@@ -108,6 +108,20 @@ describe("Deductions", () => {
     expect(screen.queryByRole("button", { name: /approve december/i })).not.toBeInTheDocument();
   });
 
+  it("moves between months and explains an empty one", async () => {
+    const empty = { period: "2027-01", total: 0, amount_total: "0.00", by_status: {}, items: [] };
+    const { calls } = setup([grant("deduction.read", "A")], {
+      [url]: () => ({ body: { ...empty, period: "2026-12" } }),
+      "GET /api/companies/A/deductions?period=2027-01&limit=200&offset=0": () => ({ body: empty }),
+    }, <Deductions defaultPeriod="2026-12" />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /next month/i }));
+    expect(await screen.findByText(/nothing is scheduled for january 2027/i)).toBeInTheDocument();
+    expect(calls.some((c) => c.key.includes("period=2027-01"))).toBe(true);
+    await user.click(screen.getByRole("button", { name: /previous month/i }));
+    expect(await screen.findByText(/nothing is scheduled for december 2026/i)).toBeInTheDocument();
+  });
+
   it("has no accessibility violations", async () => {
     const { container } = setup([grant("deduction.read", "A")], { [url]: () => ({ body: ded() }) }, <Deductions defaultPeriod="2026-12" />);
     await screen.findByText("Amna Khan");
@@ -131,6 +145,27 @@ describe("Payroll", () => {
     await user.click(screen.getByRole("button", { name: /generate file/i }));
     expect(await screen.findByText("deductions-pkg-2026-12-x.csv")).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /api/companies/A/payroll-exports")?.body).toEqual({ period: "2026-12", format_id: "f1" });
+  });
+
+  it("tells an account without export rights for this company, and asks the server for nothing", async () => {
+    const { calls } = setup([grant("payroll.export", "B")], {}, <Payroll defaultPeriod="2026-12" />);
+    expect(await screen.findByText(/cannot generate payroll files for packages ltd/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /generate file/i })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.key.includes("payroll-"))).toBe(false);
+  });
+
+  it("generates for the month chosen with the month buttons", async () => {
+    const { calls } = setup([grant("payroll.export", "A"), grant("payroll.format_read", "A")], {
+      [fmts]: () => ({ body: [{ id: "f1", code: "std", name: "Standard CSV", is_active: true, config: {} }] }),
+      [exps]: () => ({ body: { total: 0, items: [] } }),
+      "POST /api/companies/A/payroll-exports": () => ({ status: 201, body: {} }),
+    }, <Payroll defaultPeriod="2026-12" />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /next month/i }));
+    await user.selectOptions(screen.getByLabelText(/file format/i), "f1");
+    await user.click(screen.getByRole("button", { name: /generate file/i }));
+    await screen.findByRole("status");
+    expect(calls.find((c) => c.key === "POST /api/companies/A/payroll-exports")?.body).toEqual({ period: "2027-01", format_id: "f1" });
   });
 
   it("downloads a file with the signed-in request", async () => {

@@ -10,4 +10,5 @@ export default tseslint.config(
   { files: ["**/*.{ts,tsx}"], languageOptions: { globals: globals.browser }, plugins: { "react-hooks": hooks },
     rules: { ...hooks.configs.recommended.rules } },
   { files: ["vite.config.ts", "eslint.config.js"], languageOptions: { globals: globals.node } },
+  { files: ["e2e/**/*.mjs"], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 );
