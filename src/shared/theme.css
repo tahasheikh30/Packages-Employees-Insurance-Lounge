@@ -56,3 +56,41 @@ fieldset input[type=checkbox], fieldset input[type=radio] { accent-color: var(--
 #nav a, #nav button { font-size: 14px; }
 main.page > .in { padding-top: 24px; }
 main.page > .in > h1:first-child, main.page > .in > .row:first-child h1 { margin-top: 0; }
+
+/* ---- settings ---- */
+.settings-tabs { margin-bottom: 18px; }
+.settings-tabs button[role=tab].on, .settings-tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.settings-pane { max-width: 760px; display: flex; flex-direction: column; gap: 18px; padding-bottom: 50px; }
+.setting-group { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: var(--shadow); }
+.setting-group h2 { font-size: 19px; margin: 0 0 6px; }
+.setting-hint { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; max-width: 62ch; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.setting-row:first-of-type { border-top: 0; }
+.setting-title { margin: 0; font-weight: 700; }
+.setting-desc { margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 52ch; }
+.setting-form { display: grid; gap: 4px; margin-top: 12px; max-width: 420px; }
+.setting-form .btn { justify-self: start; }
+.setting-status { min-height: 20px; font-size: 13.5px; color: var(--ink-2); }
+.switch { position: relative; width: 48px; height: 28px; border-radius: 999px; border: 0; background: var(--line); padding: 0; transition: background .18s; }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+.switch.on { background: var(--accent); }
+.switch.on .knob { transform: translateX(20px); }
+fieldset.choice { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; }
+.setting-row fieldset.choice { margin: 0; }
+fieldset.choice label { flex: 1 1 140px; margin: 0; padding: 12px 14px; }
+fieldset.choice label span { display: grid; }
+fieldset.choice small { color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
+.emp .gear { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.emp .gear:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---- display choices ---- */
+html[data-text="large"] body { font-size: 17.5px; }
+html[data-density="compact"] .box, html[data-density="compact"] .wcard, html[data-density="compact"] .pol, html[data-density="compact"] .setting-group { padding-block: 12px; }
+html[data-density="compact"] .pcard, html[data-density="compact"] .tile { padding: 14px; }
+html[data-density="compact"] .sec { padding-block: 30px; }
+html[data-density="compact"] .setting-row { padding: 8px 0; }
+html[data-density="compact"] table td, html[data-density="compact"] table th { padding-block: 6px; }
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.emp .btn, .acts .btn { align-self: center; }
+.setting-row fieldset.choice { flex-wrap: nowrap; }
+.setting-row fieldset.choice label { flex: 0 0 auto; min-width: 130px; }

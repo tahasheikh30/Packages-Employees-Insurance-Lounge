@@ -1,4 +1,6 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Route, Routes } from "react-router-dom";
+import { Icon } from "../shared/Icon";
+import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
 import { ReviewDetail } from "./pages/ReviewDetail";
@@ -32,6 +34,7 @@ function Shell() {
           <div className="emp">
             <span className="av" aria-hidden="true">{initials(me.username)}</span>
             <div>{me.username}<small>{me.email}</small></div>
+            <Link to="/settings" className="gear" aria-label="Settings" title="Settings"><Icon name="gear" size={18} /></Link>
             <button type="button" className="btn sec sm" onClick={signOut}>Sign out</button>
           </div>
         </div>
@@ -39,12 +42,13 @@ function Shell() {
       <main className="page">
         <div className="in">
           {links.length === 0 ? (
-            <>
-              <h1>No access yet</h1>
-              <p>This account has no access to anything. Ask an administrator to grant it.</p>
-            </>
+            <Routes>
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<><h1>No access yet</h1><p>This account has no access to anything. Ask an administrator to grant it.</p></>} />
+            </Routes>
           ) : (
             <Routes>
+              <Route path="/settings" element={<SettingsPage />} />
               <Route path="/applications" element={<ReviewQueue />} />
               <Route path="/applications/:id" element={<ReviewDetail />} />
               <Route path="/claims" element={<ClaimsDesk />} />

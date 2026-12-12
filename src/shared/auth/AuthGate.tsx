@@ -8,10 +8,14 @@ import { api, setUnauthorizedHandler } from "../api";
 import { getToken, setToken } from "../session";
 import { can as canDo } from "../privileges";
 import type { Privilege } from "../privileges";
+import { applyPreferences, clean, remember } from "../preferences";
+import type { Preferences } from "../preferences";
 
 export type Me = {
   id: string; username: string; email: string; kind: "employee" | "staff";
   must_change_password: boolean; privileges: Privilege[];
+  /** Saved display choices. Missing on an older server. */
+  preferences?: Partial<Preferences>;
 };
 type Session = { me: Me; can: (permission: string, target?: string) => boolean; signOut: () => void };
 
@@ -24,6 +28,16 @@ export function useSession(): Session {
   return s;
 }
 
+/** The account's saved display choices win over what this browser remembered. */
+function adopt(me: Me): Me {
+  if (me.preferences) {
+    const p = clean(me.preferences);
+    applyPreferences(p);
+    remember(p);
+  }
+  return me;
+}
+
 type State = { phase: "loading" } | { phase: "anonymous" } | { phase: "ready"; me: Me };
 
 export function AuthGate({ staff = false, children }: { staff?: boolean; children: ReactNode }) {
@@ -32,7 +46,7 @@ export function AuthGate({ staff = false, children }: { staff?: boolean; childre
 
   const load = useCallback(async () => {
     try {
-      setState({ phase: "ready", me: await api<Me>("/api/me") });
+      setState({ phase: "ready", me: adopt(await api<Me>("/api/me")) });
     } catch {
       setToken(null);
       setState({ phase: "anonymous" });
@@ -44,7 +58,7 @@ export function AuthGate({ staff = false, children }: { staff?: boolean; childre
     let live = true;
     if (getToken()) {
       api<Me>("/api/me")
-        .then((me) => live && setState({ phase: "ready", me }))
+        .then((me) => live && setState({ phase: "ready", me: adopt(me) }))
         .catch(() => {
           if (!live) return;
           setToken(null);
