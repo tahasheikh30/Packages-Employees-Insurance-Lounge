@@ -4,6 +4,7 @@ import { api, ApiError } from "../../shared/api";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
+import { PageHeading } from "../../shared/chrome";
 
 type Dep = { id: string; relation: string; full_name: string; date_of_birth: string; id_number_masked: string | null };
 
@@ -30,8 +31,7 @@ export function Dependents() {
 
   return (
     <>
-      <h1>My family</h1>
-      <p className="hint">People you can include in a plan. ID numbers are stored securely and shown masked.</p>
+      <PageHeading eyebrow="Your family" title="My family">People you can include in a plan. ID numbers are stored securely and shown masked.</PageHeading>
       <ErrorBox>{error || problem}</ErrorBox>
       <ul style={{ listStyle: "none", padding: 0 }}>
         {data?.map((d) => (

@@ -26,7 +26,7 @@ export function AuditLog() {
         <div className="field" style={{ margin: 0 }}><label htmlFor="act">Action</label><input id="act" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
         <button className="btn">Filter</button>
       </form>
-      <div style={{ overflowX: "auto", marginTop: 12 }}>
+      <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
         <table>
           <thead><tr><th>#</th><th>When</th><th>Action</th><th>On</th><th>Details</th></tr></thead>
           <tbody>

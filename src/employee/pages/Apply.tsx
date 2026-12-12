@@ -2,7 +2,7 @@ import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
-import { money, words } from "../../shared/format";
+import { money, providerName, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import { Footer } from "../../shared/chrome";
@@ -163,7 +163,7 @@ export function Apply() {
           <div className="facts">
             <div><span>Product</span><span>{product.name}</span></div>
             <div><span>Plan</span><span>{plan.name}</span></div>
-            <div><span>Provider</span><span>{product.provider}</span></div>
+            <div><span>Provider</span><span>{providerName(product.provider)}</span></div>
             {quote && <div><span>Total</span><span>{money(quote.net)}</span></div>}
           </div>
         </div>

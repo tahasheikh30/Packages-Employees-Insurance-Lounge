@@ -3,6 +3,7 @@ import { api, ApiError } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
+import { PageHeading } from "../../shared/chrome";
 
 type App = {
   id: string; status: string; product: string; plan: string; premium_net: string; frequency: string;
@@ -85,7 +86,7 @@ export function Applications() {
   const { data, error, reload } = useLoad<App[]>("/api/applications");
   return (
     <>
-      <h1>My requests</h1>
+      <PageHeading eyebrow="Your requests" title="My requests">What you have asked for, and where each request stands.</PageHeading>
       <ErrorBox>{error}</ErrorBox>
       {data && data.length === 0 && <p>You have no requests yet. Choose a plan from the catalogue to start.</p>}
       <div className="grid">{data?.map((a) => <Card key={a.id} a={a} reload={reload} />)}</div>
