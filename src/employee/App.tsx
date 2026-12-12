@@ -8,6 +8,7 @@ import { Dependents } from "./pages/Dependents";
 import { Home } from "./pages/Home";
 import { ProductDetail } from "./pages/ProductDetail";
 import { Footer } from "../shared/chrome";
+import { SettingsPage } from "../shared/SettingsPage";
 import type { ReactNode } from "react";
 import { Claims } from "./pages/Claims";
 import { Policies } from "./pages/Policies";
@@ -22,6 +23,7 @@ function Routed() {
     <Shell>
       <Routes>
         <Route path="/catalogue" element={<Navigate to="/#catalogue" replace />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/apply/:planId" element={<Apply />} />
         <Route path="/applications" element={<Boxed><Applications /></Boxed>} />

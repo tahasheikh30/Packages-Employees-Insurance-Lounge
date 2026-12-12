@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../shared/auth/AuthGate";
 import { Logos, initials } from "../shared/chrome";
 import { Icon } from "../shared/Icon";
@@ -30,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="emp">
             <span className="av" aria-hidden="true">{initials(name)}</span>
             <div>{name}<small>Employee ID {me.username}</small></div>
+            <Link to="/settings" className="gear" aria-label="Settings" title="Settings"><Icon name="gear" size={18} /></Link>
             <button type="button" className="btn sec sm" onClick={signOut}>Sign out</button>
           </div>
         </div>
