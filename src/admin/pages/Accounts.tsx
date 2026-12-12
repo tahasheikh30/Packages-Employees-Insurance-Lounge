@@ -91,7 +91,7 @@ export function Accounts() {
       <h1>Staff accounts</h1>
       <ErrorBox>{error || problem}</ErrorBox>
       <Notice>{note}</Notice>
-      <div style={{ overflowX: "auto" }}>
+      <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
         <table>
           <thead><tr><th>Username</th><th>Email</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>

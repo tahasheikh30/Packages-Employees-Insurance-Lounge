@@ -44,7 +44,7 @@ export function Employees() {
       {data && (
         <>
           <p className="hint">Showing {data.items.length} of {data.total}</p>
-          <div style={{ overflowX: "auto" }}>
+          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
             <table>
               <thead><tr><th>No.</th><th>Name</th><th>Department</th><th>Grade</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
               <tbody>

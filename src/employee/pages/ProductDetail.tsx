@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
-import { money } from "../../shared/format";
+import { money, providerName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { metaFor } from "../productMeta";
@@ -34,7 +34,7 @@ export function ProductDetail() {
           <div className="pd-title">
             <span className="ptile"><Icon name={m.icon} size={32} /></span>
             <div>
-              <span className="chip acc">{p.provider}</span>
+              <span className="chip acc">{providerName(p.provider)}</span>
               {Number(p.discount_percent) > 0 && <> <span className="chip good">{Number(p.discount_percent)}% employee discount</span></>}
               <h1 style={{ marginTop: 6 }}>{p.name}</h1>
               <p>{m.blurb}</p>
@@ -85,7 +85,7 @@ export function ProductDetail() {
             <div className="box">
               <h3>Employee offer</h3>
               <div className="facts">
-                <div><span>Provider</span><span>{p.provider}</span></div>
+                <div><span>Provider</span><span>{providerName(p.provider)}</span></div>
                 <div><span>Rate</span><span>Employee rate</span></div>
                 <div><span>Commission</span><span>None</span></div>
                 <div><span>Pay by</span><span>Payroll</span></div>

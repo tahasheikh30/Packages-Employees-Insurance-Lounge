@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../shared/auth/AuthGate";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
-import { day, money } from "../../shared/format";
+import { day, money, providerName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { AREAS, CATS, NUDGE_ORDER, metaFor } from "../productMeta";
@@ -25,7 +25,7 @@ export function ProductCard({ p }: { p: Product }) {
       <span className="top2">
         <span className="ptile"><Icon name={m.icon} size={24} /></span>
         <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <span className="grp">{p.provider}</span>
+          <span className="grp">{providerName(p.provider)}</span>
           {Number(p.discount_percent) > 0 && <span className="chip good">{Number(p.discount_percent)}% off</span>}
         </span>
       </span>
