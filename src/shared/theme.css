@@ -133,3 +133,10 @@ main.page .in > *, main.page .in form { min-width: 0; max-width: 100%; }
 .tw { max-width: 100%; }
 .price small { color: var(--ink-2); }
 .tw { position: relative; }
+fieldset.mine { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 6px; margin: 0 0 8px; min-width: 0; }
+fieldset.mine legend { font-weight: 700; padding: 0 6px; }
+fieldset.mine .mine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+fieldset.mine input:disabled { background: var(--soft, #eef2f6); color: var(--ink-2); cursor: not-allowed; opacity: 1; -webkit-text-fill-color: var(--ink-2); }
+fieldset.mine .mine-grid > .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 10px; }
+@media (max-width: 600px) { fieldset.mine .mine-grid { grid-template-columns: 1fr; } }
+fieldset.mine label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
