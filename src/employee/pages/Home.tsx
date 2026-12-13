@@ -95,9 +95,10 @@ export function Home() {
             <p className="tag">Employee protection. Employee benefits. One Stop Solution.</p>
             <p className="hsub">Cover for your car, home, travel, family and future, at employee rates and paid gently from your salary.</p>
             <ul className="perks">
-              {["Exclusive employee rates", "Policy Wallet for every policy", "Easy claim intimation", "Investment access through IGI Securities"].map((t) => (
+              {["Exclusive employee rates", "Policy Wallet for every policy", "Easy claim intimation"].map((t) => (
                 <li key={t}><Icon name="check" size={18} /><span>{t}</span></li>
               ))}
+              <li><Icon name="check" size={18} /><span>Investment access through <Link to="/securities" className="perklink">IGI Securities</Link></span></li>
             </ul>
             <div className="hero-cta">
               <a className="btn pri lg" href="#catalogue" onClick={(e) => { e.preventDefault(); document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth" }); }}>View products</a>

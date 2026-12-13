@@ -12,6 +12,7 @@ import { SettingsPage } from "../shared/SettingsPage";
 import type { ReactNode } from "react";
 import { Claims } from "./pages/Claims";
 import { Policies } from "./pages/Policies";
+import { Securities } from "./pages/Securities";
 import { Shell } from "./Shell";
 
 function Boxed({ children }: { children: ReactNode }) {
@@ -30,6 +31,7 @@ function Routed() {
         <Route path="/family" element={<Boxed><Dependents /></Boxed>} />
         <Route path="/policies" element={<Policies />} />
         <Route path="/claims" element={<Claims />} />
+        <Route path="/securities" element={<Boxed><Securities /></Boxed>} />
         <Route path="*" element={<Home />} />
       </Routes>
     </Shell>

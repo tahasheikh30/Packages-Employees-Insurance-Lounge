@@ -126,7 +126,7 @@ async function visit(page, label, path) {
 for (const [lab, p] of [["out", "/"], ["out", "/admin/"]]) { const pg = await session(lab); await pg.goto(BASE + p); await pg.waitForLoadState("networkidle"); await audit(pg, lab, p); await pg.close(); }
 
 const amna = await session("amna"); await signIn(amna, "/", "amna", false);
-for (const p of ["/", "/applications", "/family", "/policies", "/claims", "/settings"]) await step("employee " + p, () => visit(amna, "emp", p));
+for (const p of ["/", "/applications", "/family", "/policies", "/claims", "/securities", "/settings"]) await step("employee " + p, () => visit(amna, "emp", p));
 await step("employee settings display tab", async () => { await amna.goto(BASE + "/settings"); await amna.getByRole("tab", { name: /display/i }).click(); await audit(amna, "emp", "/settings-display"); });
 await step("employee product + quote + claim form", async () => {
   await amna.goto(BASE + "/"); await amna.locator("button.pcard").first().click(); await amna.waitForLoadState("networkidle"); await audit(amna, "emp", "/product-detail");
