@@ -11,6 +11,8 @@ const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went
 
 export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
   const [sso, setSso] = useState(false);
+  // Employees: wait to learn whether SAP sign-in is on before showing any form, so a password form never flashes up first.
+  const [known, setKnown] = useState(staff);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -21,7 +23,7 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
 
   useEffect(() => {
     if (staff) return;
-    authApi.methods().then((m) => setSso(m.sso)).catch(() => setSso(false));
+    authApi.methods().then((m) => setSso(m.sso)).catch(() => setSso(false)).finally(() => setKnown(true));
   }, [staff]);
 
   async function run(job: () => Promise<void>) {
@@ -61,9 +63,18 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
     });
 
   return (
-    <AuthPage staff={staff} title={staff ? "Staff sign in" : "Sign in with your employee email or ID"}>
+    <AuthPage staff={staff} title={staff ? "Staff sign in" : sso ? "Sign in" : "Sign in with your employee email or ID"}>
         <ErrorBox>{error}</ErrorBox>
-        {challenge ? (
+        {!known ? (
+          <p className="hint" role="status">One moment.</p>
+        ) : sso && !staff ? (
+          // With SAP sign-in on, employees have no other way in: no password, no reset, no code.
+          <div className="stack">
+            <p>Sign in with your SAP account.</p>
+            <a className="btn pri block" href="/api/auth/sso/login">Sign in with SAP</a>
+            <p className="hint">Not an employee? <a href="/admin/">Staff sign in</a></p>
+          </div>
+        ) : challenge ? (
           <form onSubmit={submitCode}>
             <Notice>{info}</Notice>
             <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
@@ -79,9 +90,6 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
               value={password} onChange={(e) => setPassword(e.target.value)} required />
             <button className="btn block" disabled={busy}>Continue</button>
             {onForgot && <button type="button" className="linkish" onClick={onForgot}>Forgot your password?</button>}
-            {sso && !staff && (
-              <p><a className="btn ghost block" href="/api/auth/sso/login">Sign in with SAP</a></p>
-            )}
           </form>
         )}
     </AuthPage>

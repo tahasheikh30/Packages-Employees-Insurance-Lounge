@@ -96,6 +96,13 @@ await step("quote and apply: Travel (choices, family)", async () => {
   await amna.getByLabel(/^trip/i).selectOption("single"); await amna.getByLabel(/^traveller/i).selectOption("individual");
   await amna.getByLabel(/duration days/i).selectOption("10");
   await shot(amna, "employee-quote-form");
+  // the employee's own details are shown from their record and cannot be edited
+  const mine = amna.getByRole("group", { name: /your details/i });
+  for (const label of ["Full name", "Employee number", "Company", "Department", "Work email", "CNIC"]) {
+    const box = mine.getByLabel(label);
+    if (!(await box.isDisabled())) throw new Error(`${label} can be edited`);
+    if (!(await box.inputValue())) throw new Error(`${label} is empty`);
+  }
   await amna.getByRole("button", { name: /get quote/i }).click();
   await amna.getByText(/you pay/i).waitFor(); await shot(amna, "employee-quote");
   await amna.getByRole("radio").first().check();

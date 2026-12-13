@@ -18,6 +18,10 @@ type Plan = {
   };
 };
 type Product = { id: string; name: string; provider: string; plans: Plan[] };
+type Employment = {
+  id: string; company_name: string; employee_no: string; department: string | null; grade: string | null; status: string;
+  full_name: string; work_email: string; mobile: string | null; cnic_last4: string;
+};
 type Dependent = { id: string; relation: string; full_name: string };
 type Quote = {
   gross: string; discount_percent: string; net: string; lines: { label: string; amount: string }[];
@@ -31,6 +35,8 @@ export function Apply() {
   const navigate = useNavigate();
   const products = useLoad<Product[]>("/api/catalogue/products");
   const deps = useLoad<Dependent[]>("/api/dependents");
+  const jobs = useLoad<Employment[]>("/api/me/employments");
+  const [jobId, setJobId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<string[]>([]);
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -49,6 +55,10 @@ export function Apply() {
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setQuote(null); setFrequency(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setQuote(null); };
+
+  // The employee's own details come from their employee record. They are shown here but can never be edited.
+  const active = (jobs.data ?? []).filter((j) => j.status === "active");
+  const job = active.find((j) => j.id === jobId) ?? active[0];
 
   const optional = plan.inputs.optional_keys ?? [];
   const label = (o: string | number | boolean) => (typeof o === "boolean" ? (o ? "Yes" : "No") : words(String(o)));
@@ -80,7 +90,7 @@ export function Apply() {
     try {
       await api("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan!.id, inputs: inputs(), member_ids: members, frequency },
+        body: { plan_id: plan!.id, inputs: inputs(), member_ids: members, frequency, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
@@ -104,6 +114,30 @@ export function Apply() {
       <ErrorBox>{error}</ErrorBox>
       <div className="in"><div className="wiz"><div>
       <form className="wcard stack" onSubmit={getQuote}>
+        {job && (
+          <fieldset className="mine" aria-describedby="mine-note">
+            <legend>Your details</legend>
+            <p className="hint" id="mine-note">These come from your employee record and cannot be changed here. If something is wrong, ask HR to correct it.</p>
+            {active.length > 1 && (
+              <div className="field">
+                <label htmlFor="in-company">Buying through</label>
+                <select id="in-company" value={job.id} onChange={(e) => { setJobId(e.target.value); setQuote(null); }}>
+                  {active.map((j) => <option key={j.id} value={j.id}>{j.company_name} ({j.employee_no})</option>)}
+                </select>
+              </div>
+            )}
+            <div className="mine-grid">
+              <Field label="Full name" value={job.full_name} disabled />
+              <Field label="Employee number" value={job.employee_no} disabled />
+              <Field label="Company" value={job.company_name} disabled />
+              <Field label="Department" value={job.department ?? "Not on record"} disabled />
+              <Field label="Grade" value={job.grade ?? "Not on record"} disabled />
+              <Field label="Work email" value={job.work_email} disabled />
+              <Field label="Mobile" value={job.mobile ?? "Not on record"} disabled />
+              <Field label="CNIC" value={`Ending in ${job.cnic_last4}`} disabled />
+            </div>
+          </fieldset>
+        )}
         {pricing.map((k) =>
           options[k] ? (
             <div className="field" key={k}>

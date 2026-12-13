@@ -34,7 +34,63 @@ function renderApply() {
   );
 }
 
+const job = {
+  id: "e1", company_id: "c1", company_name: "Packages Ltd", employee_no: "9001", department: "Finance", grade: "M3", status: "active",
+  full_name: "Amna Khan", work_email: "amna@packages.example", mobile: "0300-1112223", cnic_last4: "4567",
+};
+
 describe("Apply", () => {
+  it("shows the employee's own details from their record and does not let them be edited or sent", async () => {
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [job] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    const { container } = renderApply();
+    const group = await screen.findByRole("group", { name: /your details/i });
+    for (const [label, value] of [["Full name", "Amna Khan"], ["Employee number", "9001"], ["Company", "Packages Ltd"], ["Department", "Finance"],
+      ["Grade", "M3"], ["Work email", "amna@packages.example"], ["Mobile", "0300-1112223"], ["CNIC", "Ending in 4567"]]) {
+      const box = within(group).getByLabelText(label);
+      expect(box).toHaveValue(value);
+      expect(box).toBeDisabled();
+    }
+    expect(within(group).queryByText(/4567/, { selector: "label" })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await screen.findByText(/you pay/i);
+    // nothing about the employee travels with the request: the server uses the signed-in person
+    expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
+      plan_id: "pl1", inputs: { trip: "single", duration_days: 10, destination: "Paris" }, member_ids: [],
+    });
+  });
+
+  it("asks which company to buy through only when the employee has more than one", async () => {
+    const other = { ...job, id: "e2", company_name: "Packages Lanka", employee_no: "77" };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [job, other] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+      "POST /api/applications": () => ({ status: 201, body: { id: "a1" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/buying through/i), "e2");
+    expect(screen.getByLabelText("Employee number")).toHaveValue("77");
+    await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(await screen.findByRole("radio"));
+    await user.click(screen.getByRole("button", { name: /send request/i }));
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ employment_id: "e2" });
+  });
+
   it("prices a plan from the plan's own questions and members", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }),
