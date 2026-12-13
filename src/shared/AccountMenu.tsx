@@ -34,16 +34,16 @@ export function AccountMenu({ name, detail, signOut }: { name: string; detail: s
   }
 
   return (
-    <div className="acct" ref={root} onKeyDown={keys}>
-      <button ref={trigger} type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${name}`}
+    <div className="amenu" ref={root} onKeyDown={keys}>
+      <button ref={trigger} type="button" className="amenu-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${name}`}
         onClick={() => setOpen(!open)}>
         <span className="av" aria-hidden="true">{initials(name)}</span>
-        <span className="acct-name">{name}</span>
+        <span className="amenu-name">{name}</span>
         <Icon name="chevd" size={14} />
       </button>
       {open && (
-        <div className="acct-menu" role="menu" aria-label="Account">
-          <div className="acct-who"><b>{name}</b><small>{detail}</small></div>
+        <div className="amenu-menu" role="menu" aria-label="Account">
+          <div className="amenu-who"><b>{name}</b><small>{detail}</small></div>
           <Link role="menuitem" to="/settings" onClick={() => close()}><Icon name="gear" size={16} /> Settings</Link>
           <button role="menuitem" type="button" onClick={() => { close(); signOut(); }}><Icon name="out" size={16} /> Sign out</button>
         </div>
