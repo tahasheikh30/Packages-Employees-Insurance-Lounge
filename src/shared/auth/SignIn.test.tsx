@@ -65,11 +65,22 @@ describe("SignIn", () => {
     expect(calls.some((c) => c.key === "POST /api/auth/otp/resend")).toBe(true);
   });
 
-  it("offers SAP sign-in only when the server has it on", async () => {
+  it("with SAP on, employees get the SAP button and no password form, reset link or code box", async () => {
     mockApi(methods(true));
-    render(<SignIn onSignedIn={vi.fn()} />);
+    render(<SignIn onSignedIn={vi.fn()} onForgot={vi.fn()} />);
     const link = await screen.findByRole("link", { name: /sign in with sap/i });
     expect(link).toHaveAttribute("href", "/api/auth/sso/login");
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/employee number or email/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /forgot/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /staff sign in/i })).toHaveAttribute("href", "/admin/");
+  });
+
+  it("with SAP off, employees use their password and there is no SAP button", async () => {
+    mockApi(methods(false));
+    render(<SignIn onSignedIn={vi.fn()} />);
+    await screen.findByLabelText(/password/i);
+    expect(screen.queryByRole("link", { name: /sap/i })).not.toBeInTheDocument();
   });
 
   it("hides SAP sign-in for staff, who always use password and code", async () => {
