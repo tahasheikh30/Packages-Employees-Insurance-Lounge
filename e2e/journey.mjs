@@ -65,6 +65,17 @@ const step = async (name, fn) => { try { await fn(); console.log("OK   ", name);
 // ------------------------------------------------------------------ employee: browse, family, apply
 const amna = await session("amna");
 await step("employee signs in with password and emailed code", async () => { await signIn(amna, "/", "amna", false); await shot(amna, "employee-home"); });
+await step("account menu: settings and sign out are in a drop-down", async () => {
+  const btn = amna.getByRole("button", { name: /account menu/i });
+  await btn.click();
+  await amna.getByRole("menuitem", { name: /settings/i }).waitFor(); await amna.getByRole("menuitem", { name: /sign out/i }).waitFor();
+  await shot(amna, "employee-account-menu", false);
+  await amna.setViewportSize({ width: 375, height: 700 }); await amna.evaluate(() => window.scrollTo(0, 0)); if (!(await btn.isVisible())) throw new Error("account menu button is not visible on a phone"); if ((await btn.getAttribute("aria-expanded")) !== "true") await btn.click(); await amna.getByRole("menuitem", { name: /sign out/i }).waitFor(); await shot(amna, "employee-account-menu-phone", false); await amna.keyboard.press("Escape"); await amna.setViewportSize({ width: 1280, height: 800 });
+  await amna.keyboard.press("Escape");
+  if (await amna.getByRole("menu").count()) throw new Error("menu did not close");
+  await btn.click(); await amna.getByRole("menuitem", { name: /settings/i }).click(); await amna.getByRole("heading", { name: /settings/i }).first().waitFor();
+  await amna.goto(BASE + "/"); await amna.waitForLoadState("networkidle");
+});
 const openProduct = async (page, product) => { await page.getByRole("link", { name: /^products$/i }).click(); await page.locator("button.pcard").filter({ hasText: product }).click(); await page.getByRole("heading", { name: /choose your plan/i }).waitFor(); };
 await step("home and catalogue", async () => {
   await amna.getByRole("heading", { name: /cover available to you/i }).waitFor(); await amna.locator("button.pcard").filter({ hasText: /travel sure/i }).waitFor();
@@ -180,7 +191,8 @@ await step("file a claim with a document", async () => {
 
 // ------------------------------------------------------------------ claims team
 await step("settings: choices are saved to the account", async () => {
-  await amna.getByRole("link", { name: /^settings$/i }).click();
+  await amna.getByRole("button", { name: /account menu/i }).click();
+  await amna.getByRole("menuitem", { name: /^settings$/i }).click();
   await amna.getByRole("heading", { name: /your settings/i }).waitFor();
   await shot(amna, "employee-settings-account", false);
   await amna.getByRole("tab", { name: /display/i }).click();
@@ -197,7 +209,8 @@ await step("settings: choices are saved to the account", async () => {
   const t = await amna.evaluate(() => [document.documentElement.dataset.theme, document.documentElement.dataset.density, document.documentElement.dataset.text]);
   if (t.join() !== "dark,compact,large") throw new Error("choices did not come back from the account: " + t.join());
   await shot(amna, "employee-policies-dark", false);
-  await amna.getByRole("link", { name: /^settings$/i }).click();
+  await amna.getByRole("button", { name: /account menu/i }).click();
+  await amna.getByRole("menuitem", { name: /^settings$/i }).click();
   await amna.getByRole("tab", { name: /display/i }).click();
   await amna.getByRole("radio", { name: /^light/i }).check();
   await amna.getByRole("radio", { name: /comfortable/i }).check();

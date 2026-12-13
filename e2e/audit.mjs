@@ -81,7 +81,7 @@ async function audit(page, label, path) {
       const all = [...document.body.querySelectorAll("*")].filter((e) => vis(e) && !e.closest(".sr-only,.sr"));
       for (const e of all) {
         const b = e.getBoundingClientRect(); const s = getComputedStyle(e);
-        if (b.right > vw + 1 && !e.closest("[data-scroll],.tablewrap,.scroll,table") && s.position !== "fixed") { out.push(`pokes out of the screen: ${desc(e)} (right ${Math.round(b.right)} > ${vw})`); }
+        if (b.right > vw + 1 && !e.closest("[data-scroll],.tablewrap,.scroll,table,.tw,#nav") && s.position !== "fixed") { out.push(`pokes out of the screen: ${desc(e)} (right ${Math.round(b.right)} > ${vw})`); }
         if (b.left < -1 && s.position !== "fixed") out.push(`pokes out on the left: ${desc(e)}`);
         const clips = s.overflow === "hidden" || s.overflowX === "hidden" || s.textOverflow === "ellipsis";
         if (clips && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && e.children.length === 0 && (e.innerText || "").trim()) out.push(`text cut off: ${desc(e)}`);

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../shared/auth/AuthGate";
-import { Logos, initials } from "../shared/chrome";
+import { Logos } from "../shared/chrome";
+import { AccountMenu } from "../shared/AccountMenu";
 import { Icon } from "../shared/Icon";
 
 const NAV = [
@@ -27,12 +28,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <NavLink key={to} to={to} end={end}><Icon name={icon} size={17} />{label}</NavLink>
             ))}
           </nav>
-          <div className="emp">
-            <span className="av" aria-hidden="true">{initials(name)}</span>
-            <div>{name}<small>Employee ID {me.username}</small></div>
-            <Link to="/settings" className="gear" aria-label="Settings" title="Settings"><Icon name="gear" size={18} /></Link>
-            <button type="button" className="btn sec sm" onClick={signOut}>Sign out</button>
-          </div>
+          <div className="emp"><AccountMenu name={name} detail={`Employee ID ${me.username}`} signOut={signOut} /></div>
         </div>
       </header>
       <main className="page">{children}</main>

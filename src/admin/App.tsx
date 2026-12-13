@@ -1,5 +1,5 @@
-import { Link, NavLink, Route, Routes } from "react-router-dom";
-import { Icon } from "../shared/Icon";
+import { NavLink, Route, Routes } from "react-router-dom";
+import { AccountMenu } from "../shared/AccountMenu";
 import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
@@ -15,7 +15,7 @@ import { Deductions } from "./pages/Deductions";
 import { Employees } from "./pages/Employees";
 import { Payroll } from "./pages/Payroll";
 import { NAV } from "./nav";
-import { Footer, Logos, initials } from "../shared/chrome";
+import { Footer, Logos } from "../shared/chrome";
 
 function Shell() {
   const { me, can, signOut } = useSession();
@@ -31,12 +31,7 @@ function Shell() {
               <NavLink key={l.to} to={l.to}>{l.label}</NavLink>
             ))}
           </nav>
-          <div className="emp">
-            <span className="av" aria-hidden="true">{initials(me.username)}</span>
-            <div>{me.username}<small>{me.email}</small></div>
-            <Link to="/settings" className="gear" aria-label="Settings" title="Settings"><Icon name="gear" size={18} /></Link>
-            <button type="button" className="btn sec sm" onClick={signOut}>Sign out</button>
-          </div>
+          <div className="emp"><AccountMenu name={me.username} detail={me.email} signOut={signOut} /></div>
         </div>
       </header>
       <main className="page">
