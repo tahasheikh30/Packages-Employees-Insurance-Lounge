@@ -189,6 +189,24 @@ await step("file a claim with a document", async () => {
   await amna.getByText("bill.pdf").waitFor(); await shot(amna, "employee-claim-with-document");
 });
 
+await step("open an IGI Securities account with three pictures", async () => {
+  await amna.getByRole("link", { name: /^products$/i }).click();
+  await amna.getByRole("link", { name: /^igi securities$/i }).click();
+  await amna.getByRole("heading", { name: /open a securities account/i }).waitFor();
+  const name = amna.getByLabel("Full name");
+  if (!(await name.isDisabled())) issue("securities: employee name can be edited");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  for (const [i, label] of ["CNIC front", "CNIC back", "Cheque leaf"].entries()) {
+    fs.writeFileSync(`/tmp/pic${i}.png`, Buffer.concat([png, Buffer.from(`-${i}`)]));
+    await amna.getByLabel(label).setInputFiles(`/tmp/pic${i}.png`);
+  }
+  await shot(amna, "employee-securities-form");
+  await amna.getByRole("button", { name: /send my request/i }).click();
+  await amna.getByText(/we have your request/i).waitFor(); await amna.getByText(/Received, sent/).waitFor();
+  if (await amna.getByLabel("CNIC front").count()) issue("securities: form still offered with an open request");
+  await shot(amna, "employee-securities-sent");
+});
+
 // ------------------------------------------------------------------ claims team
 await step("settings: choices are saved to the account", async () => {
   await amna.getByRole("button", { name: /account menu/i }).click();

@@ -85,6 +85,25 @@ export async function upload<T = unknown>(path: string, file: File): Promise<T> 
   return (await res.json()) as T;
 }
 
+/** Sends several named files (and optional text fields) as one multipart request. Same key on a retry means the same request. */
+export async function postForm<T = unknown>(path: string, form: FormData, idempotencyKey: string): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = { "Idempotency-Key": idempotencyKey };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers, body: form });
+  } catch {
+    throw new ApiError(0, "No connection. Check your internet and try again.", "network");
+  }
+  if (res.status === 401 && token) {
+    setToken(null);
+    onUnauthorized?.();
+  }
+  if (!res.ok) throw await failure(res);
+  return (await res.json()) as T;
+}
+
 /** Downloads a protected file: the sign-in token cannot ride on a plain link. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
   const token = getToken();

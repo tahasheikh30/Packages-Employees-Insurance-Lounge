@@ -164,3 +164,12 @@ fieldset.mine input:disabled { background: var(--soft, #eef2f6); color: var(--in
 fieldset.mine .mine-grid > .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 10px; }
 @media (max-width: 600px) { fieldset.mine .mine-grid { grid-template-columns: 1fr; } }
 fieldset.mine label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
+
+/* The "IGI Securities" link inside the home page perks list reads as part of the sentence. */
+.perks .perklink { color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+
+/* Securities pictures: the prototype boxes every label inside a fieldset, so plain labels and a quiet frame are set here. */
+fieldset.pics { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 8px; margin: 0 0 12px; min-width: 0; }
+fieldset.pics legend { font-weight: 700; padding: 0 6px; }
+fieldset.pics label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
+fieldset.pics .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 14px; }
