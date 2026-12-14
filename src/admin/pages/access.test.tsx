@@ -174,6 +174,63 @@ describe("Providers", () => {
   });
 });
 
+describe("Shared mailboxes", () => {
+  const boxes = { default_underwriting_email: "uw@igi.pk", default_claims_email: "", securities_email: "poc@igi.pk" };
+  const route = { "GET /api/admin/providers": () => ({ body: providers }), "GET /api/admin/mailboxes": () => ({ body: boxes }) };
+
+  it("shows the saved addresses and saves only what was changed", async () => {
+    let now = { ...boxes };
+    const { calls } = openAt("/providers", [all("provider.read"), all("integration.read"), all("integration.manage")],
+      { ...route, "GET /api/admin/mailboxes": () => ({ body: now }),
+        "PATCH /api/admin/mailboxes": () => { now = { ...now, securities_email: "new.poc@igi.pk", default_claims_email: "claims@igi.pk" }; return { body: now }; } },
+      { "/providers": <Providers /> });
+    const user = userEvent.setup();
+    const form = await screen.findByRole("form", { name: /shared mailboxes/i });
+    const poc = await within(form).findByLabelText(/securities contact/i);
+    expect(poc).toHaveValue("poc@igi.pk");
+    expect(within(form).getByRole("button", { name: /save/i })).toBeDisabled();
+    await user.clear(poc);
+    await user.type(poc, "new.poc@igi.pk");
+    await user.type(within(form).getByLabelText(/default claims email/i), "claims@igi.pk");
+    await user.click(within(form).getByRole("button", { name: /save/i }));
+    expect(await within(form).findByRole("status")).toHaveTextContent(/saved/i);
+    expect(calls.find((c) => c.key === "PATCH /api/admin/mailboxes")?.body).toEqual({ securities_email: "new.poc@igi.pk", default_claims_email: "claims@igi.pk" });
+    expect(within(form).getByLabelText(/securities contact/i)).toHaveValue("new.poc@igi.pk");      // still shown after saving
+    expect(within(form).getByRole("button", { name: /save/i })).toBeDisabled();
+  });
+
+  it("can clear an address to switch an alert off", async () => {
+    const { calls } = openAt("/providers", [all("provider.read"), all("integration.read"), all("integration.manage")],
+      { ...route, "PATCH /api/admin/mailboxes": () => ({ body: boxes }) }, { "/providers": <Providers /> });
+    const user = userEvent.setup();
+    await user.clear(await screen.findByLabelText(/securities contact/i));
+    await user.click(within(screen.getByRole("form", { name: /shared mailboxes/i })).getByRole("button", { name: /^save$/i }));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "PATCH /api/admin/mailboxes")?.body).toEqual({ securities_email: "" });
+  });
+
+  it("shows the server's message for a bad address", async () => {
+    openAt("/providers", [all("provider.read"), all("integration.read"), all("integration.manage")],
+      { ...route, "PATCH /api/admin/mailboxes": () => ({ status: 422, body: { detail: "Mailbox must be a single valid email address" } }) },
+      { "/providers": <Providers /> });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/default claims email/i), "bad@x.y");
+    await user.click(screen.getAllByRole("button", { name: /^save$/i })[0]);
+    expect(await screen.findByText(/single valid email/i)).toBeInTheDocument();
+  });
+
+  it("is read-only for someone who may only read, and absent without the privilege", async () => {
+    const { unmount, container } = openAt("/providers", [all("provider.read"), all("integration.read")], route, { "/providers": <Providers /> });
+    expect(await screen.findByLabelText(/securities contact/i)).toBeDisabled();
+    expect(within(screen.getByRole("form", { name: /shared mailboxes/i })).queryByRole("button", { name: /save/i })).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
+    openAt("/providers", [all("provider.read")], route, { "/providers": <Providers /> });
+    await screen.findByRole("group", { name: /igi general/i });
+    expect(screen.queryByRole("form", { name: /shared mailboxes/i })).not.toBeInTheDocument();
+  });
+});
+
 describe("AuditLog", () => {
   const entry = (id: number, action = "user.created") => ({ id, ts: "2026-12-10T09:00:00Z", actor_id: "u1", company_id: null, action, entity_type: "user", entity_id: "u9", details: { by: "x" } });
 
