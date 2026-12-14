@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "./App";
 import { mockApi } from "../shared/testing";
@@ -34,6 +35,29 @@ describe("staff portal navigation", () => {
   it("shows account management to those who can read users", async () => {
     const nav = await open([{ permission: "user.read", all: true, targets: [] }]);
     expect(nav).toHaveTextContent(/accounts/i);
+  });
+
+  it("groups the links in a sidebar and leaves nothing in the header bar", async () => {
+    const nav = await open([
+      { permission: "claim.read", all: true, targets: [] }, { permission: "payroll.export", all: true, targets: [] },
+      { permission: "audit.read", all: true, targets: [] },
+    ]);
+    expect(nav.closest("aside")).toHaveAttribute("id", "staff-menu");
+    expect(nav.closest("header")).toBeNull();
+    expect(within(nav).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Work", "People and payroll", "Administration"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Claims", "Payroll", "Audit"]);
+  });
+
+  it("opens and closes the menu with the Menu button and closes it after choosing a page", async () => {
+    const nav = await open([{ permission: "claim.read", all: true, targets: [] }, { permission: "audit.read", all: true, targets: [] }]);
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: /^menu$/i });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(nav.closest("aside")).toHaveClass("open");
+    await user.click(within(nav).getByRole("link", { name: "Audit" }));
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
   it("tells an account with no privileges that it has no access", async () => {

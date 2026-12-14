@@ -23,7 +23,7 @@ function Row({ p }: { p: Provider }) {
     } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
   }
   return (
-    <fieldset className="card" style={{ marginBottom: 12 }}>
+    <fieldset className="card prov" style={{ marginBottom: 12 }}>
       <legend>{p.name}</legend>
       <ErrorBox>{error}</ErrorBox>
       <div className="field"><label htmlFor={`u-${p.id}`}>Underwriting email</label>

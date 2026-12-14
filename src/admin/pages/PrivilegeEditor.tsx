@@ -45,7 +45,7 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
         const pool = p.scope === "company" ? companies : providers;
         const id = `sc-${p.permission}`;
         return (
-          <fieldset key={p.permission} className="card" style={{ marginBottom: 12 }}>
+          <fieldset key={p.permission} className="card prov" style={{ marginBottom: 12 }}>
             <legend>{p.label}</legend>
             {p.implies.length > 0 && <p className="hint">Includes {p.implies.join(", ")}</p>}
             <div className="field">
