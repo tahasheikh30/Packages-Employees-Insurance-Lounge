@@ -25,6 +25,12 @@ describe("staff portal navigation", () => {
     expect(nav).not.toHaveTextContent(/audit/i);
   });
 
+  it("shows the Securities desk only to those who hold its privilege", async () => {
+    const nav = await open([{ permission: "securities.read", all: true, targets: [] }]);
+    expect(nav).toHaveTextContent(/securities/i);
+    expect(nav).not.toHaveTextContent(/claims/i);
+  });
+
   it("shows account management to those who can read users", async () => {
     const nav = await open([{ permission: "user.read", all: true, targets: [] }]);
     expect(nav).toHaveTextContent(/accounts/i);

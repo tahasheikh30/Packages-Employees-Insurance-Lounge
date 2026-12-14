@@ -135,7 +135,7 @@ await step("employee product + quote + claim form", async () => {
   await amna.goto(BASE + "/claims"); await amna.getByRole("button", { name: /new claim/i }).click(); await audit(amna, "emp", "/claim-form");
   await amna.goto(BASE + "/policies"); await amna.getByRole("button", { name: /request renewal/i }).first().click().catch(() => {}); await sleep(500); await audit(amna, "emp", "/renewal-open");
 });
-for (const [who, paths] of [["root", ["/admin/", "/admin/accounts", "/admin/companies", "/admin/providers", "/admin/audit", "/admin/settings"]], ["uw.general", ["/admin/applications", "/admin/claims"]], ["hr.alpha", ["/admin/employees", "/admin/deductions", "/admin/payroll"]]]) {
+for (const [who, paths] of [["root", ["/admin/", "/admin/accounts", "/admin/companies", "/admin/providers", "/admin/audit", "/admin/settings"]], ["uw.general", ["/admin/applications", "/admin/claims"]], ["sec.desk", ["/admin/securities"]], ["hr.alpha", ["/admin/employees", "/admin/deductions", "/admin/payroll"]]]) {
   const pg = await session(who); await step("sign in " + who, () => signIn(pg, "/admin/", who, true));
   for (const p of paths) await step(who + " " + p, () => visit(pg, who.replace(".", "_"), p));
   if (who === "root") await step("privilege editor + account detail", async () => { await pg.goto(BASE + "/admin/accounts"); await pg.getByRole("row", { name: /hr\.alpha/ }).getByRole("link", { name: /privileges/i }).click(); await pg.getByRole("button", { name: /save privileges/i }).waitFor(); await audit(pg, "root", "/privileges"); });

@@ -245,6 +245,25 @@ await step("claims desk: download document, move claim", async () => {
   await uw.getByText(/under review/i).first().waitFor(); await shot(uw, "staff-claim-moved");
 });
 
+const desk = await session("desk");
+await step("securities desk: open the pictures, start work, mark opened", async () => {
+  await signIn(desk, "/admin/", "sec.desk", true);
+  const nav = desk.getByRole("navigation", { name: /main/i });
+  if (await nav.getByRole("link", { name: /^claims$/i }).count()) issue("securities desk can see the claims link");
+  await nav.getByRole("link", { name: /^securities$/i }).click();
+  const card = desk.getByRole("article", { name: /E1001/ }); await card.waitFor(); await shot(desk, "staff-securities-desk");
+  const [dl] = await Promise.all([desk.waitForEvent("download"), card.getByRole("button", { name: /open cheque leaf/i }).click()]);
+  const saved = `${SHOTS}/downloaded-${dl.suggestedFilename()}`; await dl.saveAs(saved);
+  if (fs.readFileSync(saved).subarray(0, 4).toString("hex") !== "89504e47") issue("downloaded cheque leaf is not the uploaded picture");
+  await card.getByRole("button", { name: /start working on it/i }).click();
+  await card.getByRole("button", { name: /mark account opened/i }).click();
+  await desk.getByText(/no requests are waiting/i).waitFor(); await shot(desk, "staff-securities-done");
+});
+await step("employee sees the account was opened", async () => {
+  await amna.goto(BASE + "/securities");
+  await amna.getByText(/Account opened, sent/).waitFor(); await shot(amna, "employee-securities-opened");
+});
+
 // ------------------------------------------------------------------ HR with per-company rights
 const hr = await session("hr");
 await step("HR: per-company approve and export", async () => {
