@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
@@ -37,12 +38,58 @@ function Row({ p }: { p: Provider }) {
   );
 }
 
+type Shared = { default_underwriting_email: string; default_claims_email: string; securities_email: string };
+const SHARED: { key: keyof Shared; label: string; hint: string }[] = [
+  { key: "default_underwriting_email", label: "Default underwriting email", hint: "New purchase and renewal requests go here when the provider has no address of its own." },
+  { key: "default_claims_email", label: "Default claims email", hint: "New claims go here when the provider has no address of its own." },
+  { key: "securities_email", label: "IGI Securities contact", hint: "Told when an employee asks to open a securities account." },
+];
+
+function SharedMailboxes() {
+  const { can } = useSession();
+  const { data, error, reload } = useLoad<Shared>("/api/admin/mailboxes");
+  const [edits, setEdits] = useState<Partial<Shared>>({});
+  const [msg, setMsg] = useState("");
+  const [problem, setProblem] = useState("");
+  const manage = can("integration.manage");
+  const value = (k: keyof Shared) => edits[k] ?? data?.[k] ?? "";
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setProblem(""); setMsg("");
+    const body: Partial<Shared> = {};
+    for (const [k, v] of Object.entries(edits)) body[k as keyof Shared] = (v as string).trim();
+    try {
+      await api("/api/admin/mailboxes", { method: "PATCH", body });
+      setEdits({}); reload(); setMsg("Saved.");
+    } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); }
+  }
+  return (
+    <form className="card" style={{ marginBottom: 20 }} onSubmit={(e) => void save(e)} aria-label="Shared mailboxes">
+      <h2>Shared mailboxes</h2>
+      <p className="hint">Leave an address empty to switch that alert off. These are saved here, so nothing needs changing on the server.</p>
+      <ErrorBox>{problem || error}</ErrorBox>
+      {data && SHARED.map((f) => (
+        <div className="field" key={f.key}>
+          <label htmlFor={`sm-${f.key}`}>{f.label}</label>
+          <input id={`sm-${f.key}`} type="email" disabled={!manage} value={value(f.key)} onChange={(e) => { setMsg(""); setEdits({ ...edits, [f.key]: e.target.value }); }} />
+          <span className="hint">{f.hint}</span>
+        </div>
+      ))}
+      {manage && data && <button className="btn" disabled={Object.keys(edits).length === 0}>Save</button>}
+      {msg && <p role="status" className="hint">{msg}</p>}
+    </form>
+  );
+}
+
 export function Providers() {
+  const { can } = useSession();
   const { data, error } = useLoad<Provider[]>("/api/admin/providers");
   return (
     <>
       <h1>Providers</h1>
-      <p className="hint">Leave an address empty to fall back to the default mailbox, if one is set.</p>
+      {can("integration.read") && <SharedMailboxes />}
+      <p className="hint">Leave a provider's address empty to fall back to the default mailbox above, if one is set.</p>
       <ErrorBox>{error}</ErrorBox>
       {data?.map((p) => <Row key={p.id} p={p} />)}
     </>

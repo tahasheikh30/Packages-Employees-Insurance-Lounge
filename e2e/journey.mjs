@@ -318,6 +318,19 @@ await step("admin: providers mailboxes", async () => {
   await g.getByLabel(/underwriting email/i).fill("underwriting.general@igi.example"); await g.getByLabel(/claims email/i).fill("claims.general@igi.example");
   await g.getByRole("button", { name: /save/i }).click(); await g.getByRole("status").waitFor(); await shot(root, "staff-providers");
 });
+await step("admin: shared mailboxes are saved in the portal and survive a reload", async () => {
+  const form = root.getByRole("form", { name: /shared mailboxes/i });
+  await form.getByLabel(/securities contact/i).fill("securities.poc@igi.example");
+  await form.getByLabel(/default claims email/i).fill("claims.default@igi.example");
+  await form.getByRole("button", { name: /^save$/i }).click(); await form.getByRole("status").waitFor();
+  if ((await form.getByLabel(/securities contact/i).inputValue()) !== "securities.poc@igi.example") issue("saved mailbox disappeared from the form");
+  await shot(root, "staff-shared-mailboxes");
+  await root.reload();
+  const again = root.getByRole("form", { name: /shared mailboxes/i });
+  await again.getByLabel(/securities contact/i).waitFor();
+  if ((await again.getByLabel(/securities contact/i).inputValue()) !== "securities.poc@igi.example") issue("shared mailbox did not persist");
+  if ((await again.getByLabel(/default claims email/i).inputValue()) !== "claims.default@igi.example") issue("default claims mailbox did not persist");
+});
 await step("admin: companies and audit chain", async () => {
   await root.getByRole("link", { name: /^companies$/i }).click(); await root.getByRole("heading", { name: /companies/i }).waitFor(); await shot(root, "staff-companies");
   await root.getByRole("link", { name: /^audit$/i }).click(); await root.getByText(/audit chain intact/i).waitFor(); await shot(root, "staff-audit");
