@@ -3,6 +3,7 @@ import { AccountMenu } from "../shared/AccountMenu";
 import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
+import { SecuritiesDesk } from "./pages/SecuritiesDesk";
 import { ReviewDetail } from "./pages/ReviewDetail";
 import { ReviewQueue } from "./pages/ReviewQueue";
 import { Accounts } from "./pages/Accounts";
@@ -47,6 +48,7 @@ function Shell() {
               <Route path="/applications" element={<ReviewQueue />} />
               <Route path="/applications/:id" element={<ReviewDetail />} />
               <Route path="/claims" element={<ClaimsDesk />} />
+              <Route path="/securities" element={<SecuritiesDesk />} />
               <Route path="/accounts" element={<Accounts />} />
               <Route path="/accounts/:id" element={<PrivilegeEditor />} />
               <Route path="/companies" element={<Companies />} />
