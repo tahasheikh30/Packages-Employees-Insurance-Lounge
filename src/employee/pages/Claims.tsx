@@ -7,6 +7,7 @@ import { ErrorBox, Field } from "../../shared/ui";
 import type { Policy } from "./Policies";
 import { Icon } from "../../shared/Icon";
 import { Footer } from "../../shared/chrome";
+import { StoreButtons } from "../../shared/StoreButtons";
 import { metaFor } from "../productMeta";
 import { useSearchParams } from "react-router-dom";
 
@@ -140,7 +141,8 @@ export function Claims() {
             <div className="soon-card">
               <span className="chip acc">Coming soon</span>
               <h2>Claims are on their way</h2>
-              <p className="muted">You will be able to lodge and track claims here in the next phase. For urgent help, call the IGI numbers on this page.</p>
+              <p className="muted">To explore more products and lodge claims, download the mobile app.</p>
+              <StoreButtons />
             </div>
           </div>
         )}

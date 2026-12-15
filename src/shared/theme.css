@@ -220,6 +220,14 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .soon-card { position: sticky; top: 96px; max-width: 420px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; box-shadow: var(--shadow); }
 .soon-card h2 { margin: 12px 0 6px; font-size: 22px; }
 .soon-card p { margin: 0; }
+.soon-card .store-btns { margin-top: 18px; }
+
+/* Play Store and App Store buttons */
+.store-btns { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; }
+.store-btn { display: inline-block; border-radius: 999px; line-height: 0; transition: transform .15s ease; }
+.store-btn img { display: block; width: 170px; height: auto; }
+.store-btn:hover { transform: translateY(-2px); }
+.store-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Home hero photo fills its rounded frame */
 .photo { overflow: hidden; }
