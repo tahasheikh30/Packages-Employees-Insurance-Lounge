@@ -222,12 +222,19 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .soon-card p { margin: 0; }
 .soon-card .store-btns { margin-top: 18px; }
 
-/* Play Store and App Store buttons */
-.store-btns { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px; }
-.store-btn { display: inline-block; border-radius: 999px; line-height: 0; transition: transform .15s ease; }
-.store-btn img { display: block; width: 170px; height: auto; }
+/* Play Store and App Store buttons: black badges in light mode, white badges in dark mode */
+.store-btns { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; }
+.store-btn { display: inline-block; border-radius: 12px; line-height: 0; transition: transform .15s ease; }
+.store-btn img { display: block; height: 48px; width: auto; }
+.store-btn .sb-white { display: none; }
 .store-btn:hover { transform: translateY(-2px); }
-.store-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.store-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:root[data-theme="dark"] .store-btn .sb-black { display: none; }
+:root[data-theme="dark"] .store-btn .sb-white { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .store-btn .sb-black { display: none; }
+  :root:not([data-theme="light"]) .store-btn .sb-white { display: block; }
+}
 
 /* Home hero photo fills its rounded frame */
 .photo { overflow: hidden; }
