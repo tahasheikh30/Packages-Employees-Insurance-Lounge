@@ -156,7 +156,7 @@ export function Claims() {
             {open && policies.data ? (
               <NewClaim policies={policies.data} initial={initial} onCancel={() => setOpen(false)} onDone={() => { setOpen(false); claims.reload(); }} />
             ) : (
-              <p><button className="btn pri lg" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> New claim</button></p>
+              <p style={{ marginBottom: 16 }}><button className="btn pri lg" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> New claim</button></p>
             )}
             {claims.data && claims.data.length === 0 && !open && <div className="box"><b>No claims</b><p className="muted">You have not made any claims.</p></div>}
             {(claims.data?.length ?? 0) > 0 && (
