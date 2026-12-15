@@ -9,6 +9,7 @@ import { ErrorBox } from "../../shared/ui";
 import { AREAS, CATS, NUDGE_ORDER, metaFor } from "../productMeta";
 import type { Product } from "../productMeta";
 import type { Policy } from "./Policies";
+import hero from "../../shared/assets/home-hero.webp";
 
 export const daysUntil = (iso: string | null) => (iso ? Math.round((new Date(iso).getTime() - Date.now()) / 86400000) : null);
 const minSum = (p: Product) => {
@@ -105,7 +106,7 @@ export function Home() {
               <Link className="btn sec lg" to="/policies">Open Policy Wallet</Link>
             </div>
           </div>
-          <figure className="photo" role="img" aria-label="Photo placeholder"><span>Photo placeholder<small>Packages or IGI team, 4:3</small></span></figure>
+          <figure className="photo"><img src={hero} alt="Packages Group: 70 years of building the future" /></figure>
         </div>
         <div className="acct">
           <div className="in">

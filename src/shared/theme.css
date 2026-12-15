@@ -220,3 +220,7 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .soon-card { position: sticky; top: 96px; max-width: 420px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; box-shadow: var(--shadow); }
 .soon-card h2 { margin: 12px 0 6px; font-size: 22px; }
 .soon-card p { margin: 0; }
+
+/* Home hero photo fills its rounded frame */
+.photo { overflow: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
