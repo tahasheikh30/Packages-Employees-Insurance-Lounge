@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-export const shiftMonth = (p: string, by: number) => {
+const shiftMonth = (p: string, by: number) => {
   const d = new Date(`${p}-01T00:00:00`);
   d.setMonth(d.getMonth() + by);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;

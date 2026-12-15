@@ -16,7 +16,7 @@ const minSum = (p: Product) => {
   return sums.length ? Math.min(...sums) : null;
 };
 
-export function ProductCard({ p }: { p: Product }) {
+function ProductCard({ p }: { p: Product }) {
   const go = useNavigate();
   const m = metaFor(p.name);
   const from = minSum(p);

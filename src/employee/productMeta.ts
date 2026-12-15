@@ -19,5 +19,5 @@ export const CATS: [string, string][] = [
 export const AREAS = ["Vehicle", "Home", "Travel", "Health", "Life", "Phone"];
 export const NUDGE_ORDER = ["Home", "Travel", "Phone", "Health", "Life", "Vehicle"];
 
-export type Plan = { id: string; name: string; description: string | null; sum_insured: string | null; benefits: string[]; exclusions: string[] };
+type Plan = { id: string; name: string; description: string | null; sum_insured: string | null; benefits: string[]; exclusions: string[] };
 export type Product = { id: string; name: string; provider: string; discount_percent: string; plans: Plan[] };

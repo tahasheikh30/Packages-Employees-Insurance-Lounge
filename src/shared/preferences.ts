@@ -7,7 +7,7 @@ export type Preferences = {
   animations: boolean;
 };
 
-export const DEFAULTS: Preferences = { theme: "system", density: "comfortable", text_size: "normal", animations: true };
+const DEFAULTS: Preferences = { theme: "system", density: "comfortable", text_size: "normal", animations: true };
 const KEY = "lounge-preferences";
 
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
@@ -40,7 +40,7 @@ export function remember(p: Preferences): void {
   }
 }
 
-export function storedPreferences(): Preferences {
+function storedPreferences(): Preferences {
   try {
     return clean(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
   } catch {
