@@ -92,7 +92,7 @@ await step("add a family member", async () => {
 });
 await step("quote and apply: Travel (choices, family)", async () => {
   await openProduct(amna, /travel sure/i);
-  await amna.getByRole("link", { name: /get a quote for majestic$/i }).first().click();
+  await amna.getByRole("link", { name: /get plan for majestic$/i }).first().click();
   await amna.getByLabel(/^trip/i).selectOption("single"); await amna.getByLabel(/^traveller/i).selectOption("individual");
   await amna.getByLabel(/duration days/i).selectOption("10");
   await shot(amna, "employee-quote-form");
@@ -103,7 +103,7 @@ await step("quote and apply: Travel (choices, family)", async () => {
     if (!(await box.isDisabled())) throw new Error(`${label} can be edited`);
     if (!(await box.inputValue())) throw new Error(`${label} is empty`);
   }
-  await amna.getByRole("button", { name: /get quote/i }).click();
+  await amna.getByRole("button", { name: /get plan/i }).click();
   await amna.getByText(/you pay/i).waitFor(); await shot(amna, "employee-quote");
   await amna.getByRole("radio").first().check();
   await amna.getByRole("button", { name: /send request/i }).click();
@@ -112,11 +112,11 @@ await step("quote and apply: Travel (choices, family)", async () => {
 });
 await step("quote and apply: Motor", async () => {
   await openProduct(amna, /motor comprehensive/i);
-  await amna.getByRole("link", { name: /get a quote for comprehensive/i }).first().click();
+  await amna.getByRole("link", { name: /get plan for comprehensive/i }).first().click();
   await amna.getByLabel(/^tracker/i).selectOption("Yes"); await amna.getByLabel(/vehicle value/i).fill("3200000");
   await amna.getByLabel(/registration no/i).fill("LEA-1234");
   await shot(amna, "employee-motor-form");
-  await amna.getByRole("button", { name: /get quote/i }).click();
+  await amna.getByRole("button", { name: /get plan/i }).click();
   await amna.getByText(/you pay/i).waitFor();
   await amna.getByRole("radio").first().check();
   await amna.getByRole("button", { name: /send request/i }).click();

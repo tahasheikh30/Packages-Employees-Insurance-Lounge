@@ -146,7 +146,7 @@ describe("Product page", () => {
       <MemoryRouter initialEntries={["/products/pr1"]}><Routes><Route path="/products/:id" element={<ProductDetail />} /></Routes></MemoryRouter>,
     );
     const plan = await screen.findByRole("article", { name: "Comprehensive" });
-    expect(within(plan).getByRole("link", { name: /get a quote for comprehensive/i })).toHaveAttribute("href", "/apply/pl1");
+    expect(within(plan).getByRole("link", { name: /get plan for comprehensive/i })).toHaveAttribute("href", "/apply/pl1");
     expect(screen.getByText(/10% employee discount/i)).toBeInTheDocument();
     expect(screen.getByText("Accident damage")).toBeInTheDocument();
     expect(screen.getByText("Racing")).toBeInTheDocument();
