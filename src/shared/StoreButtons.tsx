@@ -1,9 +1,9 @@
 import appStore from "./assets/app-store-badge.png";
 import playStore from "./assets/google-play-badge.png";
 
-// Links to the mobile app. Replace the "#" placeholders with the real store URLs.
+// Links to the mobile app. APP_STORE_URL is still a "#" placeholder until the App Store link is provided.
 export const APP_STORE_URL = "#";
-export const PLAY_STORE_URL = "#";
+export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.igicsa&hl=en";
 
 export function StoreButtons() {
   return (
