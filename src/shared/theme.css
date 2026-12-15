@@ -220,6 +220,17 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .soon-card { position: sticky; top: 96px; max-width: 420px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; box-shadow: var(--shadow); }
 .soon-card h2 { margin: 12px 0 6px; font-size: 22px; }
 .soon-card p { margin: 0; }
+.soon-card .store-btns { margin-top: 18px; }
+
+/* Play Store and App Store buttons */
+.store-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.store-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 7px 16px 7px 13px; border-radius: 10px; background: #0b0f14; color: #fff; border: 1px solid #5b6572; text-decoration: none; text-align: left; }
+.store-btn:hover { background: #1a222c; border-color: #8a95a3; color: #fff; }
+.store-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.store-btn svg { flex: none; }
+.store-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.store-txt small { font-size: 10px; font-weight: 500; letter-spacing: .02em; }
+.store-txt b { font-size: 17px; font-weight: 600; }
 
 /* Home hero photo fills its rounded frame */
 .photo { overflow: hidden; }
