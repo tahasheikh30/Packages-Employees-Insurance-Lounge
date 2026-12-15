@@ -44,6 +44,27 @@ function ProductCard({ p }: { p: Product }) {
   );
 }
 
+function SecuritiesCard() {
+  const go = useNavigate();
+  return (
+    <button type="button" className="pcard h-sec" aria-label="IGI Securities" onClick={() => go("/securities")}>
+      <span className="top2">
+        <span className="ptile"><Icon name="trend" size={24} /></span>
+        <span className="grp">IGI Securities</span>
+      </span>
+      <span className="pnm" role="heading" aria-level={3}>IGI Securities</span>
+      <p>Open a securities account and invest through IGI Securities.</p>
+      <span className="foot">
+        <span>
+          <small>Investments</small>
+          <b>Open an account</b>
+        </span>
+        <span className="go">Explore <Icon name="arrow" size={16} /></span>
+      </span>
+    </button>
+  );
+}
+
 export function Nudges({ products, policies, except, n = 3 }: { products: Product[]; policies: Policy[]; except?: string; n?: number }) {
   const go = useNavigate();
   const have = new Set(policies.filter((p) => p.status === "active").map((p) => metaFor(p.product).area));
@@ -163,7 +184,7 @@ export function Home() {
           <div className="filters" role="group" aria-label="Filter products">
             {CATS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}
           </div>
-          <div className="grid-p">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+          <div className="grid-p">{shown.map((p) => <ProductCard key={p.id} p={p} />)}{filter === "all" && <SecuritiesCard />}</div>
         </div>
       </section>
       <Footer />
