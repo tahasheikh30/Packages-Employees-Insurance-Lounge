@@ -166,7 +166,7 @@ export function Apply() {
             ))}
           </fieldset>
         )}
-        <button className="btn pri lg" disabled={busy}>Get quote</button>
+        <button className="btn pri lg" disabled={busy}>Get plan</button>
       </form>
 
       {quote && (

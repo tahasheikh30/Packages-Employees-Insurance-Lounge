@@ -61,7 +61,7 @@ describe("Apply", () => {
     await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
     await user.type(screen.getByLabelText(/duration days/i), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     await screen.findByText(/you pay/i);
     // nothing about the employee travels with the request: the server uses the signed-in person
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
@@ -85,7 +85,7 @@ describe("Apply", () => {
     await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
     await user.type(screen.getByLabelText(/duration days/i), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     await user.click(await screen.findByRole("radio"));
     await user.click(screen.getByRole("button", { name: /send request/i }));
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ employment_id: "e2" });
@@ -104,7 +104,7 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(screen.getByRole("checkbox", { name: /sana/i }));
     expect(await axe(container)).toHaveNoViolations();
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     expect(await screen.findByText(/you pay/i)).toBeInTheDocument();
     expect(screen.getByText(/you pay/i).nextElementSibling).toHaveTextContent(/4,500/);
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
@@ -124,7 +124,7 @@ describe("Apply", () => {
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "annual");
     await user.type(screen.getByLabelText(/duration days/i), "365");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     await user.click(await screen.findByRole("radio", { name: /1 payment/i }));
     await user.click(screen.getByRole("button", { name: /send request/i }));
     expect(await screen.findByRole("heading", { name: /my requests/i })).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe("Apply", () => {
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
     await user.type(screen.getByLabelText(/duration days/i), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/no rate is set/i);
   });
 
@@ -167,7 +167,7 @@ describe("Apply", () => {
     await user.selectOptions(screen.getByLabelText(/cover days/i), "10");
     await user.type(screen.getByLabelText(/vehicle value/i), "3200000");
     expect(screen.getByLabelText(/accessories value/i)).not.toBeRequired();
-    await user.click(screen.getByRole("button", { name: /get quote/i }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
     await screen.findByText(/you pay/i);
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
       plan_id: "pl1", inputs: { tracker: true, cover_days: 10, vehicle_value: "3200000" }, member_ids: [],

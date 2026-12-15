@@ -59,7 +59,7 @@ export function ProductDetail() {
                       {pl.description && <p>{pl.description}</p>}
                       {pl.sum_insured && <small>Sum insured {money(pl.sum_insured)}</small>}
                     </div>
-                    <Link className="btn pri sm" to={`/apply/${pl.id}`} aria-label={`Get a quote for ${pl.name}`}>Get a quote <Icon name="arrow" size={16} /></Link>
+                    <Link className="btn pri sm" to={`/apply/${pl.id}`} aria-label={`Get plan for ${pl.name}`}>Get plan <Icon name="arrow" size={16} /></Link>
                   </article>
                 ))}
               </div>
