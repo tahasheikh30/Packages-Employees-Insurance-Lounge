@@ -212,3 +212,11 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
   .staffbar .logos { padding: 5px 8px; }
 }
 @media (max-width: 480px) { .staffbar .brand { font-size: 14px; } .staffbar .sbar-toggle { padding: 0 11px; } .staffbar .in { gap: 8px; } }
+
+/* "Coming soon" layer over a finished page */
+.soon-wrap { position: relative; }
+.soon-layer { position: absolute; inset: 0; z-index: 5; display: flex; justify-content: center; align-items: flex-start; padding: 72px 16px 16px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border-radius: 18px; }
+.soon-card { position: sticky; top: 96px; max-width: 420px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px 28px; box-shadow: var(--shadow); }
+.soon-card h2 { margin: 12px 0 6px; font-size: 22px; }
+.soon-card p { margin: 0; }

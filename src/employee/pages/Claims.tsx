@@ -16,6 +16,10 @@ type Claim = {
   documents?: { id: string; filename: string }[];
 };
 
+// Claims ship in the next phase. Everything below still works; this flag only puts the "Coming soon" layer over it.
+// Set to false to switch the page on.
+const COMING_SOON = true;
+
 const OPEN = ["intimated", "documents_requested", "under_review"];
 const TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX = 10 * 1024 * 1024;
@@ -130,7 +134,18 @@ export function Claims() {
 
   return (
     <>
-      <div className="in">
+      <div className="in soon-wrap">
+        {COMING_SOON && (
+          <div className="soon-layer" role="status">
+            <div className="soon-card">
+              <span className="chip acc">Coming soon</span>
+              <h2>Claims are on their way</h2>
+              <p className="muted">You will be able to lodge and track claims here in the next phase. For urgent help, call the IGI numbers on this page.</p>
+            </div>
+          </div>
+        )}
+        {/* inert keeps the page underneath out of reach of the mouse, keyboard and screen readers while the layer is up */}
+        <div {...(COMING_SOON ? { inert: "" } : {})}>
         <div className="page-h">
           <p className="eyebrow">Easy Claim Intimation</p><h1>My claims</h1>
           <p className="muted" style={{ marginTop: 6 }}>Tell us what happened. The right IGI contact calls you for documents and follows your claim to settlement.</p>
@@ -172,6 +187,7 @@ export function Claims() {
               <p className="hint" style={{ marginTop: 10 }}>Health claims: lodge within 30 days of the loss.</p>
             </div>
           </aside>
+        </div>
         </div>
       </div>
       <Footer />
