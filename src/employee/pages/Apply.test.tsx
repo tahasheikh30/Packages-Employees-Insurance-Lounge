@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -272,5 +272,20 @@ describe("Dependents", () => {
     await user.click(screen.getByRole("button", { name: /yes, remove/i }));
     await screen.findByText("Ali");
     expect(screen.queryByText("Sana")).not.toBeInTheDocument();
+  });
+
+  it("offers parent as a relation", async () => {
+    const calls = mockApi({
+      "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/dependents": () => ({ status: 201, body: {} }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Dependents /></MemoryRouter>);
+    await user.selectOptions(await screen.findByLabelText(/relation/i), "parent");
+    await user.type(screen.getByLabelText(/full name/i), "Rashid Khan");
+    await user.type(screen.getByLabelText(/date of birth/i), "1962-03-04");
+    await user.click(screen.getByRole("button", { name: /add person/i }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/dependents")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/dependents")?.body).toEqual({ relation: "parent", full_name: "Rashid Khan", date_of_birth: "1962-03-04" });
   });
 });

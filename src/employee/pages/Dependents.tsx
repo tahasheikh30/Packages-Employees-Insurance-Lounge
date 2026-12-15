@@ -53,7 +53,7 @@ export function Dependents() {
         <div className="field">
           <label htmlFor="d-rel">Relation</label>
           <select id="d-rel" value={relation} onChange={(e) => setRelation(e.target.value)}>
-            <option value="spouse">Spouse</option><option value="child">Child</option>
+            <option value="spouse">Spouse</option><option value="child">Child</option><option value="parent">Parent</option>
           </select>
         </div>
         <Field label="Full name" value={name} onChange={(e) => setName(e.target.value)} required />
