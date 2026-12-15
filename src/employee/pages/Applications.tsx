@@ -59,8 +59,9 @@ function Card({ a, reload }: { a: App; reload: () => void }) {
             instalments I chose ({words(a.frequency).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
             before it is approved. (Wording version {a.consent_text_version})
           </p>
-          <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
-            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} /> I have read and understood this
+          <label className="check">
+            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
+            <span>I have read and understood this</span>
           </label>
           <div className="row"><button className="btn" onClick={consent}>I agree</button>
             <button className="linkish" onClick={() => setMode("")}>Cancel</button></div>
