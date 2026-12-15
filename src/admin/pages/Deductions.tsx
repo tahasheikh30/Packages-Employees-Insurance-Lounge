@@ -11,7 +11,7 @@ type Row = { employee_no: string; employee_name: string; policy_number: string; 
 type Result = { period: string; total: number; amount_total: string; by_status: Record<string, number>; items: Row[] };
 
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
-export const monthName = (p: string) => new Date(`${p}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+const monthName = (p: string) => new Date(`${p}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
 export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: string }) {
   const company = useCompany();
