@@ -307,3 +307,8 @@ details.faq[open] summary::after { content: "\2212"; }
 .faq p { margin: 8px 0 0; color: var(--ink-2); max-width: 70ch; line-height: 1.55; }
 .sec-end { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .sec-end h2 { margin-bottom: 6px; }
+
+/* Underwriting review: room between the details and the actions, and secondary buttons that read as buttons */
+.review-actions { margin-top: 28px; }
+.row.review-actions { justify-content: flex-start; gap: 12px 14px; }
+.review-actions .btn.ghost { border: 1px solid var(--line); }
