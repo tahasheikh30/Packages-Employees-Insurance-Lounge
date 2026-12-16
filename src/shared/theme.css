@@ -282,12 +282,9 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .sec-page > section:first-child { border-top: 0; padding-top: 16px; }
 .sec-page h2 { margin: 0 0 16px; font-size: 22px; }
 .sec-page p { margin: 0; }
-.sec-start { display: flex; gap: 24px; align-items: flex-start; }
 .sec-start p:not(.hint) { max-width: 62ch; line-height: 1.6; }
-.sec-icon { flex: none; width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); }
-.sec-cta { margin-block: 24px 14px; }
+.sec-cta { margin-top: 24px; }
 .sec-page .hint { margin-top: 12px; }
-.sec-cta + .hint { margin-top: 0; }
 .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ticks li { display: flex; gap: 10px; align-items: flex-start; }
 .ticks svg { flex: none; margin-top: 2px; color: var(--accent); }
@@ -310,4 +307,3 @@ details.faq[open] summary::after { content: "\2212"; }
 .faq p { margin: 8px 0 0; color: var(--ink-2); max-width: 70ch; line-height: 1.55; }
 .sec-end { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .sec-end h2 { margin-bottom: 6px; }
-@media (max-width: 640px) { .sec-start { flex-direction: column; gap: 16px; } }
