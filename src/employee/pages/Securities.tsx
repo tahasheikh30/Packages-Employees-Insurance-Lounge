@@ -41,13 +41,9 @@ export function Securities() {
 
       <div className="sec-page">
         <section className="sec-start" aria-labelledby="sec-start">
-          <span className="sec-icon"><Icon name="trend" size={28} /></span>
-          <div>
-            <h2 id="sec-start">Start your application</h2>
-            <p>Account opening is done on the IGI Securities online account opening portal. Select the button and you will be taken there. Your application and documents are handled by the portal.</p>
-            <div className="sec-cta"><OpenPortal /></div>
-            <p className="hint">Opens aof.i-trade-pk.com in a new tab. You will leave the Insurance Lounge.</p>
-          </div>
+          <h2 id="sec-start">Start your application</h2>
+          <p>Account opening is done on the IGI Securities online account opening portal. Select the button and you will be taken there. Your application and documents are handled by the portal.</p>
+          <div className="sec-cta"><OpenPortal /></div>
         </section>
 
         <section aria-labelledby="sec-ready">
