@@ -47,6 +47,11 @@ describe("employee portal", () => {
     await screen.findByRole("group", { name: "IGI General" });
     const picker = screen.getByRole("group", { name: "Filter by company" });
     await user.click(within(picker).getByRole("button", { name: "IGI Life" }));
+    const types = screen.getByRole("group", { name: "Filter products" });
+    expect(within(types).getAllByRole("button").map((b) => b.textContent)).toEqual(["All products", "Health", "Life"]);
+    await user.click(within(picker).getByRole("button", { name: "IGI General" }));
+    expect(within(screen.getByRole("group", { name: "Filter products" })).queryByRole("button", { name: "Health" })).not.toBeInTheDocument();
+    await user.click(within(picker).getByRole("button", { name: "IGI Life" }));
     expect(screen.getByRole("group", { name: "IGI Life" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "IGI General" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "IGI Securities" })).not.toBeInTheDocument();
