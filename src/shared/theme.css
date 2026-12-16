@@ -312,3 +312,7 @@ details.faq[open] summary::after { content: "\2212"; }
 .review-actions { margin-top: 28px; }
 .row.review-actions { justify-content: flex-start; gap: 12px 14px; }
 .review-actions .btn.ghost { border: 1px solid var(--line); }
+.review-title { margin: 14px 0 12px; }
+.review-status { margin: 0 0 24px; }
+.review-policy { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.grid + .review-policy { margin-top: 28px; }

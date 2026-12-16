@@ -57,8 +57,8 @@ export function ReviewDetail() {
   return (
     <>
       <p><Link to="/applications">Back to requests</Link></p>
-      <h1>{a.product}: {a.plan}</h1>
-      <p><span className="pill">{words(a.status)}</span></p>
+      <h1 className="review-title">{a.product}: {a.plan}</h1>
+      <p className="review-status"><span className="pill">{words(a.status)}</span></p>
       <ErrorBox>{problem || error}</ErrorBox>
       <Notice>{done}</Notice>
       <div className="grid">
@@ -126,7 +126,7 @@ export function ReviewDetail() {
           <button className="btn">Issue policy</button>
         </form>
       )}
-      {a.policy && <p>Policy {a.policy.policy_number} is {a.policy.status}.</p>}
+      {a.policy && <p className="review-policy">Policy <strong>{a.policy.policy_number}</strong> is {a.policy.status}.</p>}
     </>
   );
 }
