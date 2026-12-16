@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthGate, useSession } from "./AuthGate";
 import { mockApi } from "../testing";
@@ -36,6 +36,33 @@ describe("AuthGate", () => {
     expect(await screen.findByText("Hello hr@x.pk")).toBeInTheDocument();
     expect(screen.getByText("can review")).toBeInTheDocument();
     expect(screen.getByText("cannot export")).toBeInTheDocument();
+  });
+
+  it("sends a staff account that signed in on the employee portal to the staff portal", async () => {
+    setToken("T");
+    mockApi({ "GET /api/me": () => ({ body: me({ kind: "staff" }) }) });
+    const goTo = vi.fn();
+    render(<AuthGate goTo={goTo}><Inside /></AuthGate>);
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin/"));
+    expect(screen.queryByText(/Hello/)).not.toBeInTheDocument();
+  });
+
+  it("sends an employee who opened the staff portal to the employee portal", async () => {
+    setToken("T");
+    mockApi({ "GET /api/me": () => ({ body: me({ kind: "employee" }) }) });
+    const goTo = vi.fn();
+    render(<AuthGate staff goTo={goTo}><Inside /></AuthGate>);
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText(/Hello/)).not.toBeInTheDocument();
+  });
+
+  it("keeps each account in its own portal", async () => {
+    setToken("T");
+    mockApi({ "GET /api/me": () => ({ body: me({ kind: "staff" }) }) });
+    const goTo = vi.fn();
+    render(<AuthGate staff goTo={goTo}><Inside /></AuthGate>);
+    expect(await screen.findByText("Hello hr@x.pk")).toBeInTheDocument();
+    expect(goTo).not.toHaveBeenCalled();
   });
 
   it("forces a password change before anything else", async () => {
