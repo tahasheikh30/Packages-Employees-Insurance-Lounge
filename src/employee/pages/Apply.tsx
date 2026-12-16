@@ -105,9 +105,8 @@ export function Apply() {
             <span className="chip acc"><Icon name="lock" size={13} /> Signed in{me ? ` · ${me.username}` : ""}</span>
           </div>
           <div className="ttl"><span className="ptile"><Icon name={meta.icon} size={24} /></span><h1>{product.name}: {plan.name}</h1></div>
-          <ol className="stepper" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
-            <li className={quote ? "done" : "cur"}><span className="n">{quote ? <Icon name="check" size={12} /> : 1}</span><b>Your details</b></li>
-            <li className={quote ? "cur" : ""}><span className="n">2</span><b>Quote and send</b></li>
+          <ol className="stepper">
+            <li className="cur"><span className="n"><Icon name="file" size={12} /></span><b>Your details and payment</b></li>
           </ol>
         </div>
       </div>
@@ -170,8 +169,8 @@ export function Apply() {
       </form>
 
       {quote && (
-        <section className="wcard stack" style={{ marginTop: 16, marginBottom: 40 }} aria-label="Your quote">
-          <h2>Your quote</h2>
+        <section className="wcard stack" style={{ marginTop: 16, marginBottom: 40 }} aria-label="Payment details">
+          <h2>Payment details</h2>
           <dl className="facts">
             {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
             {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}

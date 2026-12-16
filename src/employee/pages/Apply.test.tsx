@@ -104,8 +104,12 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(screen.getByRole("checkbox", { name: /sana/i }));
     expect(await axe(container)).toHaveNoViolations();
+    expect(screen.getAllByRole("listitem").filter((li) => li.closest("ol.stepper"))).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "Payment details" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /get plan/i }));
     expect(await screen.findByText(/you pay/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Payment details" })).toBeInTheDocument();
+    expect(screen.queryByText("Your quote")).not.toBeInTheDocument();
     expect(screen.getByText(/you pay/i).nextElementSibling).toHaveTextContent(/4,500/);
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
       plan_id: "pl1", inputs: { trip: "single", duration_days: 10, destination: "Paris" }, member_ids: ["d1"],
