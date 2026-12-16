@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { App } from "./App";
 import { mockApi } from "../shared/testing";
 import { getToken, setToken } from "../shared/session";
@@ -75,6 +75,28 @@ describe("employee portal", () => {
     }
     expect(within(foot).getByRole("link", { name: /google play/i })).toBeInTheDocument();
     expect(within(foot).getByText(/head office and registered office/i)).toBeInTheDocument();
+  });
+
+  it("opens on the home page for the next account after someone signs out from another page", async () => {
+    setToken("T");
+    mockApi({
+      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }),
+      "POST /api/auth/logout": () => ({ status: 204 }), "GET /api/auth/methods": () => ({ body: { sso: false, password: true } }),
+      "POST /api/auth/login": () => ({ body: { challenge_id: "c1", message: "Code sent" } }),
+      "POST /api/auth/otp/verify": () => ({ body: { access_token: "T2", token_type: "bearer", must_change_password: false } }),
+    });
+    const user = userEvent.setup();
+    const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+    render(<MemoryRouter initialEntries={["/policies"]}><Where /><App /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /account menu/i }));
+    await user.click(screen.getByRole("menuitem", { name: /sign out/i }));
+    await user.type(await screen.findByLabelText(/employee number or email/i), "E2002");
+    await user.type(screen.getByLabelText(/^password$/i), "Correct-horse-9");
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.type(await screen.findByLabelText(/6-digit code/i), "123456");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByRole("heading", { name: /insurance lounge/i })).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
   });
 
   it("finishes an SAP sign-in on /sso/callback without needing a token first", async () => {

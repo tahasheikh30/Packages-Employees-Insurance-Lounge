@@ -9,6 +9,7 @@ import { Home } from "./pages/Home";
 import { ProductDetail } from "./pages/ProductDetail";
 import { Footer } from "../shared/chrome";
 import { SettingsPage } from "../shared/SettingsPage";
+import { useCallback } from "react";
 import type { ReactNode } from "react";
 import { Claims } from "./pages/Claims";
 import { Policies } from "./pages/Policies";
@@ -40,6 +41,7 @@ function Routed() {
 
 export function App({ ssoHash }: { ssoHash?: string } = {}) {
   const navigate = useNavigate();
+  const home = useCallback(() => navigate("/", { replace: true }), [navigate]);
   return (
     <Routes>
       <Route
@@ -54,7 +56,7 @@ export function App({ ssoHash }: { ssoHash?: string } = {}) {
           />
         }
       />
-      <Route path="*" element={<AuthGate><Routed /></AuthGate>} />
+      <Route path="*" element={<AuthGate onHome={home}><Routed /></AuthGate>} />
     </Routes>
   );
 }
