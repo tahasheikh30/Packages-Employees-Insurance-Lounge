@@ -276,25 +276,38 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 @media (max-width: 1100px) { .foot-site .cols { grid-template-columns: 1fr 1fr; } .foot-site .about { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .foot-site .cols { grid-template-columns: 1fr; } }
 
-/* IGI Securities page: a full page around one external link */
-.sec-hero { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
-.sec-hero .ptile { flex: none; }
-.sec-hero p { margin: 0; max-width: 62ch; }
-.sec-block { margin-bottom: 18px; }
-.sec-block h2 { margin: 0; }
-.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+/* IGI Securities page: plain sections separated by thin lines, no cards */
+.sec-page { display: grid; margin-bottom: 40px; }
+.sec-page > section { padding-block: 32px; border-top: 1px solid var(--line); }
+.sec-page > section:first-child { border-top: 0; padding-top: 16px; }
+.sec-page h2 { margin: 0 0 16px; font-size: 22px; }
+.sec-page p { margin: 0; }
+.sec-start { display: flex; gap: 24px; align-items: flex-start; }
+.sec-start p:not(.hint) { max-width: 62ch; line-height: 1.6; }
+.sec-icon { flex: none; width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); }
+.sec-cta { margin-block: 24px 14px; }
+.sec-page .hint { margin-top: 12px; }
+.sec-cta + .hint { margin-top: 0; }
+.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ticks li { display: flex; gap: 10px; align-items: flex-start; }
 .ticks svg { flex: none; margin-top: 2px; color: var(--accent); }
-.sec-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.sec-steps li { display: grid; gap: 6px; align-content: start; background: var(--surface-2); border-radius: 14px; padding: 16px; }
-.sec-steps .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-deep); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-.sec-steps li > span:last-child { font-size: 13.5px; color: var(--ink-2); }
-.sec-good { margin: 0 0 18px; }
-.faq { border-top: 1px solid var(--line); padding-block: 12px; }
+.sec-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 32px; }
+.sec-steps li { display: grid; gap: 6px; align-content: start; }
+.sec-steps .n { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-deep); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.sec-steps li > span:last-child { color: var(--ink-2); line-height: 1.55; }
+.sec-good { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 32px; }
+.sec-good li { display: flex; gap: 12px; align-items: flex-start; }
+.sec-good svg { flex: none; margin-top: 2px; color: var(--accent); }
+.sec-good b { display: block; margin-bottom: 2px; }
+.sec-good span > :last-child, .sec-good li > span { color: var(--ink-2); line-height: 1.55; }
+.sec-good b { color: var(--ink); }
+.sec-faq { display: grid; }
+details.faq, details.faq + details.faq { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; padding: 14px 0; margin: 0; }
+details.faq summary { padding: 0; min-height: 32px; align-items: center; }
+details.faq summary::after { content: "+"; font-size: 20px; font-weight: 400; color: var(--ink-2); }
+details.faq[open] summary::after { content: "\2212"; }
 .faq summary { cursor: pointer; font-weight: 600; min-height: 32px; }
-.faq p { margin: 8px 0 0; color: var(--ink-2); max-width: 70ch; }
-.sec-end { display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 40px; }
-.sec-end h2 { margin: 0; }
-@media (max-width: 640px) { .sec-hero { flex-direction: column; } }
-.sec-hero .ptile { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); }
-.sec-hero h2 { margin-top: 2px; }
+.faq p { margin: 8px 0 0; color: var(--ink-2); max-width: 70ch; line-height: 1.55; }
+.sec-end { display: flex; gap: 24px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.sec-end h2 { margin-bottom: 6px; }
+@media (max-width: 640px) { .sec-start { flex-direction: column; gap: 16px; } }
