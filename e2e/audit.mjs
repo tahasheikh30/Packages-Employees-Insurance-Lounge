@@ -131,7 +131,7 @@ await step("employee settings display tab", async () => { await amna.goto(BASE +
 await step("employee product + quote + claim form", async () => {
   await amna.goto(BASE + "/"); await amna.locator("button.pcard").first().click(); await amna.waitForLoadState("networkidle"); await audit(amna, "emp", "/product-detail");
   await amna.getByRole("link", { name: /get plan/i }).first().click(); await amna.waitForLoadState("networkidle"); await sleep(500); await audit(amna, "emp", "/quote-form");
-  await amna.getByRole("button", { name: /get plan/i }).click().catch(() => {}); await sleep(900); await audit(amna, "emp", "/quote-result");
+  await sleep(900); await audit(amna, "emp", "/quote-result");
   await amna.goto(BASE + "/claims"); await amna.getByRole("button", { name: /new claim/i }).click(); await audit(amna, "emp", "/claim-form");
   await amna.goto(BASE + "/policies"); await amna.getByRole("button", { name: /request renewal/i }).first().click().catch(() => {}); await sleep(500); await audit(amna, "emp", "/renewal-open");
 });

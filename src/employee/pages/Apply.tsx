@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
@@ -32,35 +32,38 @@ const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went
 
 export function Apply() {
   const { planId } = useParams();
-  const navigate = useNavigate();
   const products = useLoad<Product[]>("/api/catalogue/products");
+  const plan = products.data?.flatMap((p) => p.plans).find((p) => p.id === planId);
+  const product = products.data?.find((p) => p.plans.some((pl) => pl.id === planId));
+  if (!products.data) return <ErrorBox>{products.error}</ErrorBox>;
+  if (!plan || !product) return <p>This plan is not available. <Link to="/">Back to the catalogue</Link></p>;
+  return <ApplyForm key={plan.id} product={product} plan={plan} />;
+}
+
+function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
+  const navigate = useNavigate();
   const deps = useLoad<Dependent[]>("/api/dependents");
   const jobs = useLoad<Employment[]>("/api/me/employments");
   const [jobId, setJobId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<string[]>([]);
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [result, setResult] = useState<{ body: string; quote: Quote | null; error: string } | null>(null);
   const [frequency, setFrequency] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
 
   const me = useOptionalSession()?.me;
-  const plan = products.data?.flatMap((p) => p.plans).find((p) => p.id === planId);
-  const product = products.data?.find((p) => p.plans.some((pl) => pl.id === planId));
-  if (!products.data) return <ErrorBox>{products.error}</ErrorBox>;
-  if (!plan || !product) return <p>This plan is not available. <Link to="/">Back to the catalogue</Link></p>;
-
   const meta = metaFor(product.name);
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
-  const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setQuote(null); setFrequency(""); };
-  const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setQuote(null); };
+  const optional = plan.inputs.optional_keys ?? [];
+  const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setError(""); };
+  const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setError(""); };
 
   // The employee's own details come from their employee record. They are shown here but can never be edited.
   const active = (jobs.data ?? []).filter((j) => j.status === "active");
   const job = active.find((j) => j.id === jobId) ?? active[0];
 
-  const optional = plan.inputs.optional_keys ?? [];
   const label = (o: string | number | boolean) => (typeof o === "boolean" ? (o ? "Yes" : "No") : words(String(o)));
   // Choices keep the type the server published (a number stays a number, a yes/no stays a boolean).
   const inputs = () => {
@@ -77,20 +80,35 @@ export function Apply() {
     return out;
   };
 
-  async function getQuote(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError("");
-    try {
-      setQuote(await api<Quote>("/api/quotes", { method: "POST", body: { plan_id: plan!.id, inputs: inputs(), member_ids: members } }));
-    } catch (err) { setError(say(err)); } finally { setBusy(false); }
-  }
+  // The price is worked out by itself once every required question is answered, and again whenever an answer changes,
+  // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
+  const ready = [...pricing, ...Object.keys(details)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: members });
+  useEffect(() => {
+    if (!ready) return;
+    let stale = false;
+    const t = window.setTimeout(() => {
+      api<Quote>("/api/quotes", { method: "POST", body: JSON.parse(body) })
+        .then((q) => { if (!stale) setResult({ body, quote: q, error: "" }); })
+        .catch((err) => { if (!stale) setResult({ body, quote: null, error: say(err) }); });
+    }, 300);
+    return () => { stale = true; window.clearTimeout(t); };
+  }, [body, ready]);
+  const current = ready && result?.body === body ? result : null;
+  const quote = current?.quote ?? null;
+  const quoting = ready && !current;
+  // A single payroll option (a monthly or per-trip plan) is chosen for the employee.
+  const payrollOptions = quote?.payroll_options ?? [];
+  const chosen = payrollOptions.some((o) => o.frequency === frequency) ? frequency : payrollOptions.length === 1 ? payrollOptions[0].frequency : "";
 
-  async function send() {
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    if (!quote || !chosen) return;
     setBusy(true); setError("");
     try {
       await api("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan!.id, inputs: inputs(), member_ids: members, frequency, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
+        body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
@@ -110,9 +128,8 @@ export function Apply() {
           </ol>
         </div>
       </div>
-      <ErrorBox>{error}</ErrorBox>
       <div className="in"><div className="wiz"><div>
-      <form className="wcard stack" onSubmit={getQuote}>
+      <form className="wcard stack" onSubmit={send} style={{ marginBottom: 40 }}>
         {job && (
           <fieldset className="mine" aria-describedby="mine-note">
             <legend>Your details</legend>
@@ -120,7 +137,7 @@ export function Apply() {
             {active.length > 1 && (
               <div className="field">
                 <label htmlFor="in-company">Buying through</label>
-                <select id="in-company" value={job.id} onChange={(e) => { setJobId(e.target.value); setQuote(null); }}>
+                <select id="in-company" value={job.id} onChange={(e) => setJobId(e.target.value)}>
                   {active.map((j) => <option key={j.id} value={j.id}>{j.company_name} ({j.employee_no})</option>)}
                 </select>
               </div>
@@ -165,30 +182,36 @@ export function Apply() {
             ))}
           </fieldset>
         )}
-        <button className="btn pri lg" disabled={busy}>Get plan</button>
-      </form>
 
-      {quote && (
-        <section className="wcard stack" style={{ marginTop: 16, marginBottom: 40 }} aria-label="Payment details">
+        <section className="stack" aria-label="Payment details" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
           <h2>Payment details</h2>
-          <dl className="facts">
-            {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
-            {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}
-            <dt>You pay</dt><dd><strong>{money(quote.net)}</strong></dd>
-          </dl>
-          <fieldset>
-            <legend>How would you like it taken from your salary?</legend>
-            {quote.payroll_options.map((o) => (
-              <label key={o.frequency} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
-                <input type="radio" name="freq" value={o.frequency} checked={frequency === o.frequency} onChange={() => setFrequency(o.frequency)} />
-                {o.count} {o.count === 1 ? "payment" : "payments"}, {money(o.first_amount)} {o.count > 1 ? "each" : ""}
-              </label>
-            ))}
-          </fieldset>
-          <button className="btn pri lg" onClick={send} disabled={busy || !frequency}>Send request</button>
+          <div className="stack" aria-live="polite">
+            {!ready && <p className="hint">Answer the questions above and your price and payment options will appear here.</p>}
+            {quoting && <p className="hint">Working out your price…</p>}
+            {quote && (
+              <>
+                <dl className="facts">
+                  {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
+                  {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}
+                  <dt>You pay</dt><dd><strong>{money(quote.net)}</strong></dd>
+                </dl>
+                <fieldset>
+                  <legend>How would you like it taken from your salary?</legend>
+                  {quote.payroll_options.map((o) => (
+                    <label key={o.frequency} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+                      <input type="radio" name="freq" value={o.frequency} checked={chosen === o.frequency} onChange={() => setFrequency(o.frequency)} required />
+                      {o.count} {o.count === 1 ? "payment" : "payments"}, {money(o.first_amount)} {o.count > 1 ? "each" : ""}
+                    </label>
+                  ))}
+                </fieldset>
+              </>
+            )}
+          </div>
+          <ErrorBox>{current?.error || error}</ErrorBox>
+          <button className="btn pri lg" disabled={busy || !quote}>Get plan</button>
           <p className="hint">Underwriting reviews your request. You give payroll consent from My requests.</p>
         </section>
-      )}
+      </form>
       </div>
       <aside className="sum">
         <div className="box">
