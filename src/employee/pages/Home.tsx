@@ -106,7 +106,12 @@ export function Home() {
   const monthly = active.reduce((s, p) => s + Number(p.premium_net) / (p.frequency === "monthly" ? 1 : 12), 0);
   const covered = new Set(active.map((p) => metaFor(p.product).area));
   const c = AREAS.filter((a) => covered.has(a)).length;
-  const shown = (products.data ?? []).filter((p) => filter === "all" || metaFor(p.name).cat === filter);
+  // The cover-type chips only list types the chosen company actually sells, so IGI Life never offers Vehicle.
+  const ofCompany = (products.data ?? []).filter((p) => company === "all" || p.provider === company);
+  const sold = new Set(ofCompany.map((p) => metaFor(p.name).cat));
+  const cats = CATS.filter(([k]) => k === "all" || sold.has(k));
+  const activeFilter = cats.some(([k]) => k === filter) ? filter : "all";
+  const shown = ofCompany.filter((p) => activeFilter === "all" || metaFor(p.name).cat === activeFilter);
   const urgency = next ? (next.d! <= 7 ? "urgent" : next.d! <= 30 ? "due" : "") : "";
 
   return (
@@ -188,12 +193,12 @@ export function Home() {
           </div>
           {company !== "igi-securities" && (
             <div className="filters" role="group" aria-label="Filter products">
-              {CATS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}
+              {cats.map(([k, label]) => <button key={k} type="button" aria-pressed={activeFilter === k} onClick={() => setFilter(k)}>{label}</button>)}
             </div>
           )}
           {COMPANIES.slice(1).filter(([k]) => company === "all" || company === k).map(([k, label]) => {
             const items = k === "igi-securities" ? [] : shown.filter((p) => p.provider === k);
-            const securities = k === "igi-securities" && (company === k || filter === "all");
+            const securities = k === "igi-securities" && (company === k || activeFilter === "all");
             if (!securities && items.length === 0) return null;
             return (
               <div key={k} className="company" role="group" aria-label={label}>
