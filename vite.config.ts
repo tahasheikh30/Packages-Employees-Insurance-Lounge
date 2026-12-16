@@ -4,11 +4,19 @@ import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 
-/** Deep links under /admin/ belong to the staff portal, everything else to the employee portal. */
+/** Deep links under /admin/ belong to the staff portal, everything else to the employee portal. `/admin` with no slash goes to `/admin/`. */
+type Res = { statusCode: number; setHeader: (name: string, value: string) => void; end: () => void };
+type Server = { middlewares: { use: (fn: (req: { url?: string }, res: Res, next: () => void) => void) => unknown } };
 const adminFallback = (): Plugin => {
-  const rewrite = (server: { middlewares: { use: (fn: (req: { url?: string }, res: unknown, next: () => void) => void) => unknown } }) =>
-    void server.middlewares.use((req, _res, next) => {
-      const path = (req.url ?? "").split("?")[0];
+  const rewrite = (server: Server) =>
+    void server.middlewares.use((req, res, next) => {
+      const [path, ...query] = (req.url ?? "").split("?");
+      if (path === "/admin") {
+        res.statusCode = 302;
+        res.setHeader("Location", "/admin/" + (query.length ? "?" + query.join("?") : ""));
+        res.end();
+        return;
+      }
       if (path.startsWith("/admin/") && !path.startsWith("/admin/@") && !/\.[a-z0-9]+$/i.test(path)) req.url = "/admin/index.html";
       next();
     });
