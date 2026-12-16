@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "./App";
@@ -17,16 +17,43 @@ describe("employee portal", () => {
     expect(screen.getByRole("navigation", { name: /main/i })).toBeInTheDocument();
   });
 
-  it("shows an IGI Securities card with the products, and hides it when filtering to one cover type", async () => {
+  const prod = (id: string, name: string, provider: string) => ({ id, code: id, name, category: "general", provider, discount_percent: "0.00", plans: [] });
+  const catalogue = [prod("p1", "Motor Comprehensive (Car)", "igi-general"), prod("p2", "Term Life", "igi-life"), prod("p3", "Family Health (Takaful)", "igi-life")];
+
+  it("keeps IGI General, IGI Life and IGI Securities products apart, and hides Securities when filtering to one cover type", async () => {
     setToken("T");
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }) });
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }) });
     const user = userEvent.setup();
     render(<MemoryRouter><App /></MemoryRouter>);
-    expect(await screen.findByRole("button", { name: "IGI Securities" })).toBeInTheDocument();
+    const general = await screen.findByRole("group", { name: "IGI General" });
+    const life = screen.getByRole("group", { name: "IGI Life" });
+    const securities = screen.getByRole("group", { name: "IGI Securities" });
+    expect(within(general).getByRole("button", { name: "Motor Comprehensive (Car)" })).toBeInTheDocument();
+    expect(within(general).queryByRole("button", { name: "Term Life" })).not.toBeInTheDocument();
+    expect(within(life).getAllByRole("button")).toHaveLength(2);
+    expect(within(securities).getByRole("button", { name: "IGI Securities" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Health" }));
-    expect(screen.queryByRole("button", { name: "IGI Securities" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "IGI Securities" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "IGI General" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "All products" }));
-    expect(screen.getByRole("button", { name: "IGI Securities" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "IGI Securities" })).toBeInTheDocument();
+  });
+
+  it("shows one company at a time when it is chosen", async () => {
+    setToken("T");
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }) });
+    const user = userEvent.setup();
+    render(<MemoryRouter><App /></MemoryRouter>);
+    await screen.findByRole("group", { name: "IGI General" });
+    const picker = screen.getByRole("group", { name: "Filter by company" });
+    await user.click(within(picker).getByRole("button", { name: "IGI Life" }));
+    expect(screen.getByRole("group", { name: "IGI Life" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "IGI General" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "IGI Securities" })).not.toBeInTheDocument();
+    await user.click(within(picker).getByRole("button", { name: "IGI Securities" }));
+    expect(screen.getByRole("group", { name: "IGI Securities" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filter products" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "IGI Life" })).not.toBeInTheDocument();
   });
 
   it("finishes an SAP sign-in on /sso/callback without needing a token first", async () => {

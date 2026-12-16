@@ -12,6 +12,7 @@ import type { Policy } from "./Policies";
 import { HeroSlideshow } from "../../shared/HeroSlideshow";
 
 export const daysUntil = (iso: string | null) => (iso ? Math.round((new Date(iso).getTime() - Date.now()) / 86400000) : null);
+const COMPANIES: [string, string][] = [["all", "All companies"], ["igi-general", "IGI General"], ["igi-life", "IGI Life"], ["igi-securities", "IGI Securities"]];
 const minSum = (p: Product) => {
   const sums = p.plans.map((pl) => Number(pl.sum_insured)).filter((n) => n > 0);
   return sums.length ? Math.min(...sums) : null;
@@ -96,6 +97,7 @@ export function Home() {
   const products = useLoad<Product[]>("/api/catalogue/products");
   const policies = useLoad<Policy[]>("/api/policies");
   const [filter, setFilter] = useState("all");
+  const [company, setCompany] = useState("all");
   const first = me.username.split(/[._\s-]+/)[0];
   const list = policies.data ?? [];
   const active = list.filter((p) => p.status === "active");
@@ -181,10 +183,25 @@ export function Home() {
           <h2>Cover available to you</h2>
           <p className="lead">Rates are set for Packages employees. Open any product to see what it covers, what it excludes and what it costs before you buy.</p>
           <ErrorBox>{products.error}</ErrorBox>
-          <div className="filters" role="group" aria-label="Filter products">
-            {CATS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}
+          <div className="filters" role="group" aria-label="Filter by company">
+            {COMPANIES.map(([k, label]) => <button key={k} type="button" aria-pressed={company === k} onClick={() => setCompany(k)}>{label}</button>)}
           </div>
-          <div className="grid-p">{shown.map((p) => <ProductCard key={p.id} p={p} />)}{filter === "all" && <SecuritiesCard />}</div>
+          {company !== "igi-securities" && (
+            <div className="filters" role="group" aria-label="Filter products">
+              {CATS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}
+            </div>
+          )}
+          {COMPANIES.slice(1).filter(([k]) => company === "all" || company === k).map(([k, label]) => {
+            const items = k === "igi-securities" ? [] : shown.filter((p) => p.provider === k);
+            const securities = k === "igi-securities" && (company === k || filter === "all");
+            if (!securities && items.length === 0) return null;
+            return (
+              <div key={k} className="company" role="group" aria-label={label}>
+                <h3 className="company-h">{label}</h3>
+                <div className="grid-p">{items.map((p) => <ProductCard key={p.id} p={p} />)}{securities && <SecuritiesCard />}</div>
+              </div>
+            );
+          })}
         </div>
       </section>
       <Footer />
