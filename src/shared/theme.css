@@ -254,3 +254,13 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 /* The catalogue is grouped by company: IGI General, IGI Life, IGI Securities. */
 .company { margin-top: 28px; }
 .company-h { margin: 0 0 14px; font-size: 20px; }
+
+/* Site footer */
+.foot-site .cols { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px 24px; }
+.foot-site .about { grid-column: span 2; max-width: 440px; }
+.foot-site .about .logos { margin-bottom: 12px; }
+.foot-site .about p { margin: 0 0 14px; line-height: 1.55; }
+.foot-site ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.foot-site a { text-underline-offset: 3px; }
+.foot-site .legal { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 12px; line-height: 1.5; }
+@media (max-width: 640px) { .foot-site .about { grid-column: auto; } }
