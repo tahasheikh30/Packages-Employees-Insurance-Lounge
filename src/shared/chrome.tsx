@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import igi from "./assets/igi-logo.png";
 import packages from "./assets/packages-logo.png";
+import { Link } from "react-router-dom";
+import { useOptionalSession } from "./auth/AuthGate";
+import { StoreButtons } from "./StoreButtons";
 
 export function Logos({ onClick }: { onClick?: () => void }) {
   return (
@@ -10,15 +13,59 @@ export function Logos({ onClick }: { onClick?: () => void }) {
   );
 }
 
+/** Company websites. Kept in one place so a changed address is a one-line fix. */
+export const COMPANY_SITES: [string, string][] = [
+  ["IGI General", "https://www.igi.com.pk"],
+  ["IGI Life", "https://www.igilife.com.pk"],
+  ["IGI Securities", "https://www.igisecurities.com.pk"],
+];
+const PORTAL_LINKS: [string, string][] = [
+  ["Products", "/"], ["My policies", "/policies"], ["Claims", "/claims"], ["My requests", "/applications"],
+  ["My family", "/family"], ["IGI Securities account", "/securities"], ["Settings", "/settings"],
+];
+
 export function Footer() {
+  // The portal links only make sense for employees; the staff portal shows the company and contact details alone.
+  const employee = useOptionalSession()?.me.kind === "employee";
   return (
     <footer className="foot-site">
       <div className="in">
         <div className="cols">
-          <div><b>Head Office and Registered Office</b>Karachi Branch<br />7th Floor, The Forum, Suite 701-713, G-20, Block 9,<br />Khayaban-e-Jami, Clifton, Karachi 75600, Pakistan<br />+92-21-35301729</div>
-          <div><b>Call Centre and Customer Service</b><a href="tel:+9221111308308">+92-21-111-308-308</a><br />Motor claims 021-111-567-567<br />Health approvals 042-345-03333</div>
-          <div><b>Email</b><a href="mailto:contact.center@igi.com.pk">contact.center@igi.com.pk</a><br />Life claims: 021-35369600 ext 624 / 638</div>
+          <div className="about">
+            <Logos />
+            <p>Insurance Lounge is the employee benefits portal for Packages Group. Cover from IGI General and IGI Life, and investments through IGI Securities, at employee rates and paid from your salary.</p>
+            {employee && <StoreButtons />}
+          </div>
+          {employee && (
+            <nav aria-label="Footer">
+              <b>Your lounge</b>
+              <ul>{PORTAL_LINKS.map(([t, to]) => <li key={to}><Link to={to}>{t}</Link></li>)}</ul>
+            </nav>
+          )}
+          <div>
+            <b>IGI companies</b>
+            <ul>{COMPANY_SITES.map(([t, href]) => <li key={t}><a href={href} target="_blank" rel="noopener noreferrer">{t}{" "}<span className="sr-only">(opens in a new tab)</span></a></li>)}</ul>
+          </div>
+          <div>
+            <b>Call centre and customer service</b>
+            <a href="tel:+9221111308308">+92-21-111-308-308</a><br />
+            Motor claims <a href="tel:+9221111567567">021-111-567-567</a><br />
+            Health approvals <a href="tel:+924234503333">042-345-03333</a><br />
+            Life claims 021-35369600 ext 624 / 638
+          </div>
+          <div>
+            <b>Email</b>
+            <a href="mailto:contact.center@igi.com.pk">contact.center@igi.com.pk</a><br />
+            <a href="mailto:claims@igi.com.pk">claims@igi.com.pk</a> (health claims)<br />
+            <a href="mailto:services.life@igi.com.pk">services.life@igi.com.pk</a> (life)
+          </div>
+          <div>
+            <b>Head office and registered office</b>
+            Karachi Branch<br />7th Floor, The Forum, Suite 701-713, G-20, Block 9,<br />Khayaban-e-Jami, Clifton, Karachi 75600, Pakistan<br />
+            <a href="tel:+922135301729">+92-21-35301729</a>
+          </div>
         </div>
+        <p className="legal">© {new Date().getFullYear()} IGI. All rights reserved. Insurance Lounge is for Packages Group employees. Cover is subject to underwriting approval and the terms of each policy.</p>
       </div>
     </footer>
   );

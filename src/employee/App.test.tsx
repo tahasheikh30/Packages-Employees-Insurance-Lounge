@@ -61,6 +61,22 @@ describe("employee portal", () => {
     expect(screen.queryByRole("group", { name: "IGI Life" })).not.toBeInTheDocument();
   });
 
+  it("has a footer with portal links, company sites, contact details and the app buttons", async () => {
+    setToken("T");
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }) });
+    render(<MemoryRouter><App /></MemoryRouter>);
+    const foot = await screen.findByRole("contentinfo");
+    const links = within(foot).getAllByRole("link").map((a) => a.getAttribute("href"));
+    for (const href of ["/policies", "/claims", "/applications", "/family", "/securities", "/settings", "tel:+9221111308308", "mailto:contact.center@igi.com.pk"]) expect(links).toContain(href);
+    for (const name of [/^igi general \(opens/i, /^igi life \(opens/i, /^igi securities \(opens/i]) {
+      const a = within(foot).getByRole("link", { name });
+      expect(a).toHaveAttribute("target", "_blank");
+      expect(a).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    }
+    expect(within(foot).getByRole("link", { name: /google play/i })).toBeInTheDocument();
+    expect(within(foot).getByText(/head office and registered office/i)).toBeInTheDocument();
+  });
+
   it("finishes an SAP sign-in on /sso/callback without needing a token first", async () => {
     mockApi({
       "POST /api/auth/sso/exchange": () => ({ body: { access_token: "SSO", token_type: "bearer", must_change_password: false } }),
