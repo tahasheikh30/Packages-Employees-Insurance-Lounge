@@ -38,17 +38,13 @@ function adopt(me: Me): Me {
   return me;
 }
 
-const leave = (url: string) => window.location.replace(url);
-
 type State = { phase: "loading" } | { phase: "anonymous" } | { phase: "ready"; me: Me };
 
 /**
  * `onHome` takes the browser back to the portal's home page. It runs on every sign-in and sign-out, because the address
  * stays where the last person left it and the next account would otherwise open on their page.
  */
-export function AuthGate({ staff = false, onHome, goTo = leave, children }: {
-  staff?: boolean; onHome?: () => void; /** Leaves for the other portal. Replaceable in tests. */ goTo?: (url: string) => void; children: ReactNode;
-}) {
+export function AuthGate({ staff = false, onHome, children }: { staff?: boolean; onHome?: () => void; children: ReactNode }) {
   const [state, setState] = useState<State>(getToken() ? { phase: "loading" } : { phase: "anonymous" });
   const [forgot, setForgot] = useState(false);
 
@@ -79,11 +75,6 @@ export function AuthGate({ staff = false, onHome, goTo = leave, children }: {
     };
   }, []);
 
-  // Staff work in the staff portal and employees in the employee portal. Someone who signed in on the wrong one is
-  // sent across (the sign-in carries over), instead of seeing a page that cannot do their job.
-  const elsewhere = state.phase === "ready" && (staff ? state.me.kind !== "staff" : state.me.kind === "staff") ? (staff ? "/" : "/admin/") : null;
-  useEffect(() => { if (elsewhere) goTo(elsewhere); }, [elsewhere, goTo]);
-
   const signedIn = useCallback(
     (token: string) => {
       setToken(token);
@@ -111,7 +102,6 @@ export function AuthGate({ staff = false, onHome, goTo = leave, children }: {
     if (forgot) return <ForgotPassword onDone={() => setForgot(false)} />;
     return <SignIn staff={staff} onSignedIn={signedIn} onForgot={() => setForgot(true)} />;
   }
-  if (elsewhere) return <p role="status" className="auth">Taking you to the right place…</p>;
   if (state.me.must_change_password) return <ChangePassword forced onChanged={signedIn} />;
   return <Ctx.Provider value={session}>{children}</Ctx.Provider>;
 }
