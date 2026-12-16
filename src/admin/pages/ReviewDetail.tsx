@@ -92,15 +92,15 @@ export function ReviewDetail() {
         </section>
       </div>
 
-      {review && a.status === "submitted" && <p><button className="btn" onClick={() => void act(() => api(`${base}/start-review`, { method: "POST" }))}>Start review</button></p>}
+      {review && a.status === "submitted" && <p className="review-actions"><button className="btn" onClick={() => void act(() => api(`${base}/start-review`, { method: "POST" }))}>Start review</button></p>}
 
       {review && a.status === "in_review" && (
         mode === "approve" ? (
-          <div className="row"><span>Approve this request?</span>
+          <div className="row review-actions"><span>Approve this request?</span>
             <button className="btn" onClick={() => void act(() => api(`${base}/approve`, { method: "POST" }))}>Yes, approve</button>
             <button className="linkish" onClick={() => setMode("")}>Cancel</button></div>
         ) : mode === "reject" || mode === "info" ? (
-          <form className="card" onSubmit={withNote(mode === "reject" ? "reject" : "request-info")}>
+          <form className="card review-actions" onSubmit={withNote(mode === "reject" ? "reject" : "request-info")}>
             <div className="field">
               <label htmlFor="note">Note to the employee</label>
               <textarea id="note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -109,7 +109,7 @@ export function ReviewDetail() {
               <button type="button" className="linkish" onClick={() => setMode("")}>Cancel</button></div>
           </form>
         ) : (
-          <div className="row" style={{ justifyContent: "flex-start" }}>
+          <div className="row review-actions">
             <button className="btn" onClick={() => setMode("approve")}>Approve</button>
             <button className="btn ghost" onClick={() => setMode("info")}>Ask for information</button>
             <button className="btn ghost" onClick={() => setMode("reject")}>Reject</button>
@@ -118,7 +118,7 @@ export function ReviewDetail() {
       )}
 
       {can("policy.issue") && a.status === "approved" && a.consent_given && (
-        <form className="card" onSubmit={issue}>
+        <form className="card review-actions" onSubmit={issue}>
           <h2>Issue the policy</h2>
           <Field label="Policy number" value={number} onChange={(e) => setNumber(e.target.value)} required />
           <Field label="Start date" type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
