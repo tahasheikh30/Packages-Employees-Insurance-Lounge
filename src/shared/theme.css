@@ -255,15 +255,26 @@ fieldset.prov .field { background: none; border: 0; padding: 0; box-shadow: none
 .company { margin-top: 28px; }
 .company-h { margin: 0 0 14px; font-size: 20px; }
 
-/* Site footer */
-.foot-site .cols { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px 24px; }
-.foot-site .about { grid-column: span 2; max-width: 440px; }
-.foot-site .about .logos { margin-bottom: 12px; }
-.foot-site .about p { margin: 0 0 14px; line-height: 1.55; }
-.foot-site ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.foot-site a { text-underline-offset: 3px; }
-.foot-site .legal { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 12px; line-height: 1.5; }
-@media (max-width: 640px) { .foot-site .about { grid-column: auto; } }
+/* Site footer: one even row on wide screens, two columns on tablets, one on phones */
+.foot-site .cols { display: grid; grid-template-columns: minmax(280px, 1.7fr) 0.8fr 0.8fr minmax(300px, 1.6fr) 1.4fr; gap: 32px 36px; align-items: start; }
+.foot-site b { font-size: 15px; margin-bottom: 12px; }
+.foot-site .about .logos { display: inline-flex; margin-bottom: 14px; cursor: default; }
+.foot-site .about p { margin: 0 0 16px; line-height: 1.6; max-width: 38ch; }
+.foot-site .about .store-btns { justify-content: flex-start; gap: 10px; }
+.foot-site .about .store-btn img { height: 38px; }
+.foot-site ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.foot-site a { text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.35); }
+.foot-site a:hover { text-decoration-color: currentColor; }
+.foot-site ul a { text-decoration: none; }
+.foot-site ul a:hover { text-decoration: underline; }
+.foot-site dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; }
+.foot-site dt { color: rgba(255, 255, 255, 0.6); white-space: nowrap; }
+.foot-site dd { margin: 0; }
+@media (max-width: 600px) { .foot-site dd { overflow-wrap: anywhere; } }
+.foot-site address { font-style: normal; line-height: 1.65; }
+.foot-site .legal { margin: 32px 0 0; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 12px; line-height: 1.5; }
+@media (max-width: 1100px) { .foot-site .cols { grid-template-columns: 1fr 1fr; } .foot-site .about { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .foot-site .cols { grid-template-columns: 1fr; } }
 
 /* IGI Securities page: a full page around one external link */
 .sec-hero { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 18px; }
