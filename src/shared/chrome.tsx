@@ -21,7 +21,7 @@ export const COMPANY_SITES: [string, string][] = [
 ];
 const PORTAL_LINKS: [string, string][] = [
   ["Products", "/"], ["My policies", "/policies"], ["Claims", "/claims"], ["My requests", "/applications"],
-  ["My family", "/family"], ["IGI Securities account", "/securities"], ["Settings", "/settings"],
+  ["My family", "/family"], ["Securities account", "/securities"], ["Settings", "/settings"],
 ];
 
 export function Footer() {
@@ -46,23 +46,24 @@ export function Footer() {
             <b>IGI companies</b>
             <ul>{COMPANY_SITES.map(([t, href]) => <li key={t}><a href={href} target="_blank" rel="noopener noreferrer">{t}{" "}<span className="sr-only">(opens in a new tab)</span></a></li>)}</ul>
           </div>
-          <div>
-            <b>Call centre and customer service</b>
-            <a href="tel:+9221111308308">+92-21-111-308-308</a><br />
-            Motor claims <a href="tel:+9221111567567">021-111-567-567</a><br />
-            Health approvals <a href="tel:+924234503333">042-345-03333</a><br />
-            Life claims 021-35369600 ext 624 / 638
-          </div>
-          <div>
-            <b>Email</b>
-            <a href="mailto:contact.center@igi.com.pk">contact.center@igi.com.pk</a><br />
-            <a href="mailto:claims@igi.com.pk">claims@igi.com.pk</a> (health claims)<br />
-            <a href="mailto:services.life@igi.com.pk">services.life@igi.com.pk</a> (life)
+          <div className="contact">
+            <b>Contact us</b>
+            <dl>
+              <dt>Call centre</dt><dd><a href="tel:+9221111308308">+92-21-111-308-308</a></dd>
+              <dt>Motor claims</dt><dd><a href="tel:+9221111567567">021-111-567-567</a></dd>
+              <dt>Health approvals</dt><dd><a href="tel:+924234503333">042-345-03333</a></dd>
+              <dt>Life claims</dt><dd>021-35369600 ext 624 / 638</dd>
+              <dt>Email</dt><dd><a href="mailto:contact.center@igi.com.pk">contact.center@igi.com.pk</a></dd>
+              <dt>Health claims</dt><dd><a href="mailto:claims@igi.com.pk">claims@igi.com.pk</a></dd>
+              <dt>Life</dt><dd><a href="mailto:services.life@igi.com.pk">services.life@igi.com.pk</a></dd>
+            </dl>
           </div>
           <div>
             <b>Head office and registered office</b>
-            Karachi Branch<br />7th Floor, The Forum, Suite 701-713, G-20, Block 9,<br />Khayaban-e-Jami, Clifton, Karachi 75600, Pakistan<br />
-            <a href="tel:+922135301729">+92-21-35301729</a>
+            <address>
+              Karachi Branch<br />7th Floor, The Forum, Suite 701-713, G-20, Block 9, Khayaban-e-Jami, Clifton, Karachi 75600, Pakistan<br />
+              <a href="tel:+922135301729">+92-21-35301729</a>
+            </address>
           </div>
         </div>
         <p className="legal">© {new Date().getFullYear()} IGI. All rights reserved. Insurance Lounge is for Packages Group employees. Cover is subject to underwriting approval and the terms of each policy.</p>
