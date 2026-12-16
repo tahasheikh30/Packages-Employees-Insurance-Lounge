@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { AccountMenu } from "../shared/AccountMenu";
 import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
@@ -85,5 +85,7 @@ function Shell() {
 }
 
 export function App() {
-  return <AuthGate staff><Shell /></AuthGate>;
+  const navigate = useNavigate();
+  const home = useCallback(() => navigate("/", { replace: true }), [navigate]);
+  return <AuthGate staff onHome={home}><Shell /></AuthGate>;
 }

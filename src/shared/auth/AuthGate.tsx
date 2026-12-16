@@ -40,7 +40,11 @@ function adopt(me: Me): Me {
 
 type State = { phase: "loading" } | { phase: "anonymous" } | { phase: "ready"; me: Me };
 
-export function AuthGate({ staff = false, children }: { staff?: boolean; children: ReactNode }) {
+/**
+ * `onHome` takes the browser back to the portal's home page. It runs on every sign-in and sign-out, because the address
+ * stays where the last person left it and the next account would otherwise open on their page.
+ */
+export function AuthGate({ staff = false, onHome, children }: { staff?: boolean; onHome?: () => void; children: ReactNode }) {
   const [state, setState] = useState<State>(getToken() ? { phase: "loading" } : { phase: "anonymous" });
   const [forgot, setForgot] = useState(false);
 
@@ -74,17 +78,19 @@ export function AuthGate({ staff = false, children }: { staff?: boolean; childre
   const signedIn = useCallback(
     (token: string) => {
       setToken(token);
+      onHome?.();
       setState({ phase: "loading" });
       void load();
     },
-    [load],
+    [load, onHome],
   );
 
   const signOut = useCallback(() => {
     void authApi.logout().catch(() => undefined);
     setToken(null);
+    onHome?.();
     setState({ phase: "anonymous" });
-  }, []);
+  }, [onHome]);
 
   const session = useMemo<Session | null>(
     () => (state.phase === "ready" ? { me: state.me, can: (p, t) => canDo(state.me.privileges, p, t), signOut } : null),
