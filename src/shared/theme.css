@@ -360,3 +360,9 @@ details.faq[open] summary::after { content: "\2212"; }
    (the base style top-aligns cells, and the links carry their own padding, which pushed them lower). */
 .staffwrap main.page .tw td { vertical-align: middle; }
 .staffwrap main.page .tw td .linkish + .linkish { margin-left: 14px; }
+
+/* Staff portal: the inline edit row. Every field is the same height (the hint under the date hangs below instead of
+   making that field taller), so the inputs, Save and Cancel all sit on one line. */
+.edit-row { padding-bottom: 22px; }
+.edit-row .field { position: relative; margin-bottom: 0; }
+.edit-row .field .hint { position: absolute; top: 100%; left: 0; margin-top: 4px; white-space: nowrap; }
