@@ -13,7 +13,7 @@ import { useSearchParams } from "react-router-dom";
 
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
-  review_note: string | null; policy: { policy_number: string; product: string; plan: string }; provider: string;
+  review_note: string | null; policy: { policy_number: string; product: string; category?: string | null; icon?: string | null; plan: string }; provider: string;
   documents?: { id: string; filename: string }[];
 };
 
@@ -167,7 +167,7 @@ export function Claims() {
                 {claims.data!.map((c) => (
                   <article key={c.id} className="box" style={{ marginBottom: 10 }} aria-label={c.reference}>
                     <div className="claim-item" style={{ border: 0, padding: 0 }}>
-                      <span className={`ptile ${metaFor(c.policy.product).h}`}><Icon name={metaFor(c.policy.product).icon} size={20} /></span>
+                      <span className={`ptile ${metaFor({ name: c.policy.product, category: c.policy.category, icon: c.policy.icon }).h}`}><Icon name={metaFor({ name: c.policy.product, category: c.policy.category, icon: c.policy.icon }).icon} size={20} /></span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <b>{c.reference}</b>
                         <div className="muted" style={{ fontSize: 13 }}>{c.claim_type} · {c.policy.product} · {day(c.incident_date)}</div>

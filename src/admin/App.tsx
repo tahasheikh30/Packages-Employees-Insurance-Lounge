@@ -19,12 +19,18 @@ import { Payroll } from "./pages/Payroll";
 import { Enrollments } from "./pages/Enrollments";
 import { Reconcile } from "./pages/Reconcile";
 import { Integrations } from "./pages/Integrations";
+import { Catalogue } from "./pages/Catalogue";
+import { ProductPage } from "./pages/ProductPage";
+import { PlanEditor } from "./pages/PlanEditor";
+import { CatalogueSettings } from "./pages/CatalogueSettings";
+import { useLoadCustomIcons } from "../shared/customIcons";
 import { NAV, navGroups } from "./nav";
 import { Icon } from "../shared/Icon";
 import { Footer, Logos } from "../shared/chrome";
 
 function Shell() {
   const { me, can, signOut } = useSession();
+  useLoadCustomIcons();
   const links = NAV.filter((n) => n.needs.some((p) => can(p)));
   const [open, setOpen] = useState(false);
   return (
@@ -67,6 +73,10 @@ function Shell() {
                 <Route path="/applications" element={<ReviewQueue />} />
                 <Route path="/applications/:id" element={<ReviewDetail />} />
                 <Route path="/claims" element={<ClaimsDesk />} />
+                <Route path="/catalogue" element={<Catalogue />} />
+                <Route path="/catalogue/:id" element={<ProductPage />} />
+                <Route path="/catalogue/:productId/plans/:planId" element={<PlanEditor />} />
+                <Route path="/catalogue-settings" element={<CatalogueSettings />} />
                 <Route path="/securities" element={<SecuritiesDesk />} />
                 <Route path="/accounts" element={<Accounts />} />
                 <Route path="/accounts/:id" element={<PrivilegeEditor />} />
