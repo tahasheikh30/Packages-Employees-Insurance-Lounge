@@ -6,7 +6,7 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 
-type Emp = { id: string; employee_no: string; full_name: string; department: string | null; grade: string | null; is_active: boolean; work_email: string };
+type Emp = { id: string; employee_no: string; full_name: string; department: string | null; grade: string | null; status: "active" | "inactive"; work_email: string };
 type Rejected = { row: number; field: string; message: string };
 type Summary = { total: number; created: number; updated: number; rejected_count: number; rejected: Rejected[] };
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
@@ -187,11 +187,11 @@ export function Employees() {
                 ) : (
                   <tr key={e.id}>
                     <td>{e.employee_no}</td><td>{e.full_name}</td><td>{e.department}</td><td>{e.grade}</td>
-                    <td>{e.is_active ? "Active" : "Left"}</td>
+                    <td>{e.status === "active" ? "Active" : "Left"}</td>
                     {manage && (
                       <td>
-                        {e.is_active && removing !== e.id && <button className="linkish" aria-label={`Edit ${e.full_name}`} onClick={() => setEditing(e.id)}>Edit</button>}{" "}
-                        {e.is_active && (removing === e.id ? (
+                        {e.status === "active" && removing !== e.id && <button className="linkish" aria-label={`Edit ${e.full_name}`} onClick={() => setEditing(e.id)}>Edit</button>}{" "}
+                        {e.status === "active" && (removing === e.id ? (
                           <span className="row">
                             <button className="btn" onClick={() => void remove(e.id)}>Yes, remove</button>
                             <button className="linkish" onClick={() => setRemoving(null)}>Keep</button>
