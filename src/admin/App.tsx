@@ -16,6 +16,9 @@ import { CompanyGate } from "./pages/CompanyGate";
 import { Deductions } from "./pages/Deductions";
 import { Employees } from "./pages/Employees";
 import { Payroll } from "./pages/Payroll";
+import { Catalogue } from "./pages/Catalogue";
+import { ProductPage } from "./pages/ProductPage";
+import { PlanEditor } from "./pages/PlanEditor";
 import { NAV, navGroups } from "./nav";
 import { Icon } from "../shared/Icon";
 import { Footer, Logos } from "../shared/chrome";
@@ -64,6 +67,9 @@ function Shell() {
                 <Route path="/applications" element={<ReviewQueue />} />
                 <Route path="/applications/:id" element={<ReviewDetail />} />
                 <Route path="/claims" element={<ClaimsDesk />} />
+                <Route path="/catalogue" element={<Catalogue />} />
+                <Route path="/catalogue/:id" element={<ProductPage />} />
+                <Route path="/catalogue/:productId/plans/:planId" element={<PlanEditor />} />
                 <Route path="/securities" element={<SecuritiesDesk />} />
                 <Route path="/accounts" element={<Accounts />} />
                 <Route path="/accounts/:id" element={<PrivilegeEditor />} />

@@ -4,6 +4,7 @@ export type NavItem = { to: string; label: string; needs: string[]; group: strin
 export const NAV: NavItem[] = [
   { to: "/applications", label: "Applications", needs: ["application.read"], group: "Work" },
   { to: "/claims", label: "Claims", needs: ["claim.read"], group: "Work" },
+  { to: "/catalogue", label: "Catalogue", needs: ["plan.read"], group: "Work" },
   { to: "/securities", label: "Securities", needs: ["securities.read"], group: "Work" },
   { to: "/employees", label: "Employees", needs: ["employment.read"], group: "People and payroll" },
   { to: "/deductions", label: "Deductions", needs: ["deduction.read"], group: "People and payroll" },

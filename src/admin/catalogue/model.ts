@@ -1,0 +1,110 @@
+// What the catalogue screens read from the API, and the plain conversions between form fields and the terms and
+// rate rows the API stores. Nothing here is specific to one product: the pricing methods and their choices come from
+// GET /api/underwriting/options.
+
+export type Strategy = {
+  name: string; label: string; summary: string; rate_method: string; rate_shape: "tracker" | "pricing_keys" | "age_band"; term_keys: string[];
+};
+export type Options = {
+  providers: { id: string; code: string; name: string; kind: string }[]; categories: string[]; icons: string[]; strategies: Strategy[];
+};
+export type ProductRecord = {
+  id: string; code: string; name: string; category: string; provider: string; provider_id: string; provider_name: string;
+  pricing_strategy: string; description: string | null; icon: string | null; is_active: boolean; discount_percent: string;
+};
+export type Criteria = Record<string, string | number | boolean>;
+export type Rate = { method: string; criteria: Criteria; amount: string };
+export type Terms = Record<string, unknown>;
+export type PlanRecord = {
+  id: string; product_id: string; code: string; name: string; description: string | null; sum_insured: string | null; terms: Terms;
+  is_active: boolean; effective_from: string; effective_to: string | null; version: number; rates: Rate[];
+};
+
+// ------------------------------------------------------------------ plan terms
+export type Question = { key: string; options: string };      // options: comma separated, blank means any answer is accepted
+export type Detail = { key: string; kind: "text" | "money" };
+export type TermsForm = {
+  period: string; benefits: string; exclusions: string; roundTo: string; ageBasis: string;
+  adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
+};
+
+export const emptyTerms = (): TermsForm => ({
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [],
+});
+
+const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
+/** Whole numbers stay numbers, because rates and answers are matched exactly. */
+export const asValue = (t: string): string | number => (/^\d+$/.test(t) ? Number(t) : t);
+const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+const ages = (v: unknown): [string, string] => (Array.isArray(v) && v.length === 2 ? [String(v[0]), String(v[1])] : ["", ""]);
+
+export function formFromTerms(terms: Terms): TermsForm {
+  const options = (terms.input_options ?? {}) as Record<string, unknown[]>;
+  const details = (terms.detail_keys ?? {}) as Record<string, string>;
+  const [adultFrom, adultTo] = ages(terms.adult_ages);
+  const [childFrom, childTo] = ages(terms.child_ages);
+  return {
+    period: String(terms.period ?? "year"),
+    benefits: list(terms.benefits).join("\n"),
+    exclusions: list(terms.exclusions).join("\n"),
+    roundTo: terms.round_to == null ? "" : String(terms.round_to),
+    ageBasis: String(terms.age_basis ?? ""),
+    adultFrom, adultTo, childFrom, childTo,
+    questions: list(terms.pricing_keys).map((key) => ({ key, options: (options[key] ?? []).map(String).join(", ") })),
+    details: Object.entries(details).map(([key, kind]) => ({ key, kind: kind === "money" ? "money" : "text" })),
+  };
+}
+
+/** Only the keys the pricing method accepts are sent, so an unused field can never be rejected. */
+export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
+  const out: Terms = {};
+  const put = (key: string, value: unknown) => { if (allowed.includes(key)) out[key] = value; };
+  put("period", f.period);
+  put("benefits", lines(f.benefits));
+  put("exclusions", lines(f.exclusions));
+  if (f.roundTo.trim()) put("round_to", Number(f.roundTo));
+  if (f.ageBasis) put("age_basis", f.ageBasis);
+  if (f.adultFrom.trim() && f.adultTo.trim()) put("adult_ages", [Number(f.adultFrom), Number(f.adultTo)]);
+  if (f.childFrom.trim() && f.childTo.trim()) put("child_ages", [Number(f.childFrom), Number(f.childTo)]);
+  const questions = f.questions.map((q) => ({ ...q, key: q.key.trim() })).filter((q) => q.key);
+  put("pricing_keys", questions.map((q) => q.key));
+  put("input_options", Object.fromEntries(questions.filter((q) => q.options.trim()).map((q) => [q.key, q.options.split(",").map((o) => o.trim()).filter(Boolean).map(asValue)])));
+  put("detail_keys", Object.fromEntries(f.details.map((d) => ({ ...d, key: d.key.trim() })).filter((d) => d.key).map((d) => [d.key, d.kind])));
+  return out;
+}
+
+// ------------------------------------------------------------------ rate table
+export type Column = { key: string; label: string; choices?: { value: string; label: string }[]; number?: boolean };
+export type RateRow = { cells: string[]; amount: string };
+
+/** The columns a rate row has: set by the pricing method, and for fixed-amount products by the plan's own questions. */
+export function rateColumns(shape: Strategy["rate_shape"], terms: Terms): Column[] {
+  if (shape === "tracker") {
+    return [{ key: "tracker", label: "Tracker fitted", choices: [{ value: "", label: "Either" }, { value: "true", label: "Yes" }, { value: "false", label: "No" }] }];
+  }
+  if (shape === "age_band") return [{ key: "age_min", label: "Age from", number: true }, { key: "age_max", label: "Age to", number: true }];
+  const options = (terms.input_options ?? {}) as Record<string, unknown[]>;
+  return list(terms.pricing_keys).map((key) => ({
+    key, label: key,
+    choices: options[key]?.length ? [{ value: "", label: "Any" }, ...options[key].map((o) => ({ value: String(o), label: String(o) }))] : undefined,
+  }));
+}
+
+export function rowsFromRates(columns: Column[], rates: Rate[]): RateRow[] {
+  return rates.map((r) => ({ cells: columns.map((c) => (c.key in r.criteria ? String(r.criteria[c.key]) : "")), amount: r.amount }));
+}
+
+export function ratesFromRows(method: string, columns: Column[], terms: Terms, rows: RateRow[]): Rate[] {
+  const options = (terms.input_options ?? {}) as Record<string, unknown[]>;
+  return rows.map((row) => {
+    const criteria: Criteria = {};
+    columns.forEach((c, i) => {
+      const cell = row.cells[i].trim();
+      if (!cell) return;
+      if (c.key === "tracker") criteria[c.key] = cell === "true";
+      else if (c.number) criteria[c.key] = Number(cell);
+      else criteria[c.key] = (options[c.key]?.find((o) => String(o) === cell) as string | number | undefined) ?? asValue(cell);
+    });
+    return { method, criteria, amount: row.amount.trim() };
+  });
+}
