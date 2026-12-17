@@ -351,3 +351,7 @@ details.faq[open] summary::after { content: "\2212"; }
 .staffwrap main.page > .in > h1 + .hint { margin-top: 8px; }   /* the intro hugs the title */
 .staffwrap main.page > .in > .hint + .tw { margin-top: 8px; }  /* "Showing 1 of 5" hugs its table */
 .staffwrap main.page .card > .hint + .btn, .staffwrap main.page .card > .hint + button { margin-top: 12px; }
+
+/* Staff portal: the page title carries its own gap, so it has room beneath it whatever block follows
+   (a card, a table, an intro line, a month picker). */
+.staffwrap main.page h1 { margin-bottom: 16px; }
