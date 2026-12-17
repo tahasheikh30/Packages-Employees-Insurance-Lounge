@@ -12,6 +12,7 @@ import { metaFor } from "../productMeta";
 
 type Plan = {
   id: string; name: string; period: string;
+  family_cover: boolean; // health and life plans where underwriting allows family members
   inputs: {
     pricing_keys: string[]; input_options: Record<string, (string | number | boolean)[]>; detail_keys: Record<string, string>;
     optional_keys?: string[];
@@ -168,10 +169,11 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
           ),
         )}
         {Object.entries(details).map(([k, kind]) => (
-          <Field key={k} label={words(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
+          <Field key={k} label={kind === "imei" ? "Device IMEI" : words(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
+            inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
             value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
         ))}
-        {(deps.data?.length ?? 0) > 0 && (
+        {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
           <fieldset>
             <legend>Who else is covered</legend>
             {deps.data!.map((d) => (

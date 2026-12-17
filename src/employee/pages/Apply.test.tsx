@@ -13,6 +13,7 @@ const travel = {
   plans: [{
     id: "pl1", code: "t1", name: "Europe Plus", description: null, sum_insured: null, period: "trip", benefits: [], exclusions: [],
     inputs: { pricing_keys: ["trip", "duration_days"], input_options: { trip: ["single", "annual"] }, detail_keys: { destination: "text" } },
+    family_cover: true,
   }],
 };
 const quoteReply = {
@@ -114,6 +115,33 @@ describe("Apply", () => {
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
       plan_id: "pl1", inputs: { trip: "single", duration_days: 10, destination: "Paris" }, member_ids: ["d1"],
     });
+  });
+
+  it("hides who else is covered when the plan does not allow family members", async () => {
+    mockApi({
+      "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], family_cover: false }] }] }),
+      "GET /api/dependents": () => ({ body: deps }),
+    });
+    renderApply();
+    await screen.findByLabelText(/^trip/i);
+    expect(screen.queryByRole("group", { name: /who else is covered/i })).not.toBeInTheDocument();
+  });
+
+  it("asks a phone plan for the device IMEI", async () => {
+    const handset = { ...travel, plans: [{ ...travel.plans[0], family_cover: false,
+      inputs: { pricing_keys: [], input_options: {}, detail_keys: { imei: "imei", device_model: "text", device_value: "money" } } }] };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [handset] }),
+      "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.type(await screen.findByLabelText("Device IMEI"), "490154203237518");
+    await user.type(screen.getByLabelText(/device model/i), "Galaxy A55");
+    await user.type(screen.getByLabelText(/device value/i), "90000");
+    await screen.findByText(/you pay/i);
+    expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toMatchObject({ inputs: { imei: "490154203237518" } });
   });
 
   it("submits the request with the chosen payroll frequency and goes to my requests", async () => {

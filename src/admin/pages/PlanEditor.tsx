@@ -78,6 +78,13 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
           <span id="pl-exc-h" className="hint">One item per line.</span>
         </div>
 
+        {has("family_cover") && (product.category === "health" || product.category === "life") && (
+          <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+            <input type="checkbox" checked={terms.familyCover ?? product.category === "health"} onChange={(e) => set({ familyCover: e.target.checked })} />
+            Employees can cover family members on this plan
+          </label>
+        )}
+
         {has("round_to") && <Field label="Round the premium to the nearest (PKR)" type="number" min={1} max={1000} value={terms.roundTo} onChange={(e) => set({ roundTo: e.target.value })} hint="Leave empty for no rounding." />}
 
         {has("pricing_keys") && (

@@ -28,10 +28,11 @@ export type Detail = { key: string; kind: "text" | "money" };
 export type TermsForm = {
   period: string; benefits: string; exclusions: string; roundTo: string; ageBasis: string;
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
+  familyCover: boolean | null; // null: not set, so the category's default applies
 };
 
 export const emptyTerms = (): TermsForm => ({
-  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [],
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null,
 });
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -49,6 +50,7 @@ export function formFromTerms(terms: Terms): TermsForm {
     period: String(terms.period ?? "year"),
     benefits: list(terms.benefits).join("\n"),
     exclusions: list(terms.exclusions).join("\n"),
+    familyCover: typeof terms.family_cover === "boolean" ? terms.family_cover : null,
     roundTo: terms.round_to == null ? "" : String(terms.round_to),
     ageBasis: String(terms.age_basis ?? ""),
     adultFrom, adultTo, childFrom, childTo,
@@ -65,6 +67,7 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
   put("benefits", lines(f.benefits));
   put("exclusions", lines(f.exclusions));
   if (f.roundTo.trim()) put("round_to", Number(f.roundTo));
+  if (f.familyCover !== null) put("family_cover", f.familyCover);
   if (f.ageBasis) put("age_basis", f.ageBasis);
   if (f.adultFrom.trim() && f.adultTo.trim()) put("adult_ages", [Number(f.adultFrom), Number(f.adultTo)]);
   if (f.childFrom.trim() && f.childTo.trim()) put("child_ages", [Number(f.childFrom), Number(f.childTo)]);
