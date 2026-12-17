@@ -274,11 +274,11 @@ describe("Companies", () => {
       "POST /api/admin/companies": () => { list = [...list, { id: "C", code: "newco", name: "New Co", is_active: true }]; return { status: 201, body: {} }; },
     }, { "/companies": <Companies /> });
     const user = userEvent.setup();
-    expect(await screen.findByText("Packages Ltd")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("Packages Ltd")).toBeInTheDocument();      // managers edit names in place
     await user.type(screen.getByLabelText(/^code/i), "newco");
-    await user.type(screen.getByLabelText(/^name/i), "New Co");
+    await user.type(screen.getByLabelText("Name"), "New Co");
     await user.click(screen.getByRole("button", { name: /add company/i }));
-    expect(await screen.findByText("New Co")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("New Co")).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /api/admin/companies")?.body).toEqual({ code: "newco", name: "New Co" });
   });
 
