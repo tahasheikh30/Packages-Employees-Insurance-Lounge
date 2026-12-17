@@ -19,7 +19,7 @@ export function ProductDetail() {
   if (!products.data) return <div className="in"><p className="muted">Loading…</p></div>;
   if (!p) return <div className="in"><div className="box"><b>Product not found</b><p><Link to="/">Back to all products</Link></p></div></div>;
 
-  const m = metaFor(p.name);
+  const m = metaFor(p);
   const sums = p.plans.map((pl) => Number(pl.sum_insured)).filter((n) => n > 0);
   const from = sums.length ? Math.min(...sums) : null;
   const benefits = [...new Set(p.plans.flatMap((pl) => pl.benefits))];
