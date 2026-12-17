@@ -1,0 +1,258 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, ApiError } from "../../shared/api";
+import { useSession } from "../../shared/auth/AuthGate";
+import { words } from "../../shared/format";
+import { useLoad } from "../../shared/useLoad";
+import { ErrorBox, Field, Notice } from "../../shared/ui";
+import { emptyTerms, formFromTerms, ratesFromRows, rateColumns, rowsFromRates, termsFromForm } from "../catalogue/model";
+import type { Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
+
+const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
+const PERIODS: [string, string][] = [["year", "Per year, taken from salary monthly, quarterly, half-yearly or yearly"], ["month", "Per month"], ["trip", "Per trip, paid once"]];
+
+function PlanForm({ product, strategy, plan, manage, onSaved }: {
+  product: ProductRecord; strategy: Strategy; plan: PlanRecord | null; manage: boolean; onSaved: (p: PlanRecord, message: string) => void;
+}) {
+  const navigate = useNavigate();
+  const [name, setName] = useState(plan?.name ?? "");
+  const [code, setCode] = useState(plan?.code ?? "");
+  const [description, setDescription] = useState(plan?.description ?? "");
+  const [sum, setSum] = useState(plan?.sum_insured ? String(Number(plan.sum_insured)) : "");
+  const [from, setFrom] = useState(plan?.effective_from ?? "");
+  const [to, setTo] = useState(plan?.effective_to ?? "");
+  const [terms, setTerms] = useState<TermsForm>(plan ? formFromTerms(plan.terms) : emptyTerms());
+  const [problem, setProblem] = useState("");
+  const has = (key: string) => strategy.term_keys.includes(key);
+  const set = (patch: Partial<TermsForm>) => setTerms({ ...terms, ...patch });
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setProblem("");
+    const common = { name: name.trim(), description: description.trim() || null, sum_insured: sum.trim() || null, terms: termsFromForm(terms, strategy.term_keys) };
+    try {
+      if (!plan) {
+        const made = await api<PlanRecord>("/api/underwriting/plans", {
+          method: "POST", body: { ...common, product_id: product.id, code: code.trim(), ...(from ? { effective_from: from } : {}) },
+        });
+        navigate(`/catalogue/${product.id}/plans/${made.id}`, { replace: true, state: { added: true } });
+      } else {
+        const saved = await api<PlanRecord>(`/api/underwriting/plans/${plan.id}`, {
+          method: "PATCH", body: { ...common, version: plan.version, effective_from: from || undefined, effective_to: to || null },
+        });
+        onSaved(saved, "Plan saved.");
+      }
+    } catch (err) { setProblem(say(err)); }
+  }
+
+  return (
+    <form className="cat-section stack" onSubmit={save} aria-labelledby="plan-h">
+      <h2 id="plan-h">{plan ? "Plan details" : "New plan"}</h2>
+      <ErrorBox>{problem}</ErrorBox>
+      <fieldset className="stack" disabled={!manage}>
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} hint="Shown to employees." />
+        <Field label="Code" value={code} onChange={(e) => setCode(e.target.value)} required disabled={!!plan} hint="Lowercase letters, digits and dashes. It cannot be changed later." />
+        <div className="field">
+          <label htmlFor="pl-desc">Description</label>
+          <textarea id="pl-desc" rows={2} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <Field label="Sum insured (PKR)" type="number" min={0} step="0.01" value={sum} onChange={(e) => setSum(e.target.value)} hint="Leave empty when the cover has no single limit." />
+        <div className="field">
+          <label htmlFor="pl-period">How the premium is counted</label>
+          <select id="pl-period" value={terms.period} onChange={(e) => set({ period: e.target.value })}>
+            {PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </div>
+        <Field label="On sale from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} hint={plan ? undefined : "Leave empty to start today."} />
+        {plan && <Field label="On sale until" type="date" value={to} onChange={(e) => setTo(e.target.value)} hint="Leave empty for no end date." />}
+
+        <div className="field">
+          <label htmlFor="pl-ben">What it covers</label>
+          <textarea id="pl-ben" rows={4} value={terms.benefits} onChange={(e) => set({ benefits: e.target.value })} aria-describedby="pl-ben-h" />
+          <span id="pl-ben-h" className="hint">One item per line.</span>
+        </div>
+        <div className="field">
+          <label htmlFor="pl-exc">What it does not cover</label>
+          <textarea id="pl-exc" rows={4} value={terms.exclusions} onChange={(e) => set({ exclusions: e.target.value })} aria-describedby="pl-exc-h" />
+          <span id="pl-exc-h" className="hint">One item per line.</span>
+        </div>
+
+        {has("round_to") && <Field label="Round the premium to the nearest (PKR)" type="number" min={1} max={1000} value={terms.roundTo} onChange={(e) => set({ roundTo: e.target.value })} hint="Leave empty for no rounding." />}
+
+        {has("pricing_keys") && (
+          <fieldset className="stack">
+            <legend>Questions that decide the price</legend>
+            <p className="hint">The employee answers these. Each answer picks a row of the rate table. Use a short name with letters and underscores, such as trip or tier. List the answers allowed, separated by commas, or leave them empty to accept any answer.</p>
+            {terms.questions.map((q, i) => (
+              <div className="row-edit" key={i}>
+                <Field label={`Question ${i + 1} name`} value={q.key} onChange={(e) => set({ questions: terms.questions.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)) })} />
+                <Field label={`Question ${i + 1} allowed answers`} value={q.options} onChange={(e) => set({ questions: terms.questions.map((x, j) => (j === i ? { ...x, options: e.target.value } : x)) })} />
+                <button type="button" className="btn ghost" onClick={() => set({ questions: terms.questions.filter((_, j) => j !== i) })}>Remove question {i + 1}</button>
+              </div>
+            ))}
+            <div><button type="button" className="btn ghost" onClick={() => set({ questions: [...terms.questions, { key: "", options: "" }] })}>Add a question</button></div>
+          </fieldset>
+        )}
+
+        {has("detail_keys") && (
+          <fieldset className="stack">
+            <legend>Details collected for underwriting</legend>
+            <p className="hint">Asked on the purchase form and shown to the underwriter, but they do not change the price.</p>
+            {terms.details.map((d, i) => (
+              <div className="row-edit" key={i}>
+                <Field label={`Detail ${i + 1} name`} value={d.key} onChange={(e) => set({ details: terms.details.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)) })} />
+                <div className="field">
+                  <label htmlFor={`dk-${i}`}>Detail {i + 1} type</label>
+                  <select id={`dk-${i}`} value={d.kind} onChange={(e) => set({ details: terms.details.map((x, j) => (j === i ? { ...x, kind: e.target.value as "text" | "money" } : x)) })}>
+                    <option value="text">Text</option><option value="money">Amount</option>
+                  </select>
+                </div>
+                <button type="button" className="btn ghost" onClick={() => set({ details: terms.details.filter((_, j) => j !== i) })}>Remove detail {i + 1}</button>
+              </div>
+            ))}
+            <div><button type="button" className="btn ghost" onClick={() => set({ details: [...terms.details, { key: "", kind: "text" }] })}>Add a detail</button></div>
+          </fieldset>
+        )}
+
+        {has("age_basis") && (
+          <div className="field">
+            <label htmlFor="pl-basis">Age counts on</label>
+            <select id="pl-basis" value={terms.ageBasis} onChange={(e) => set({ ageBasis: e.target.value })}>
+              <option value="">Age today</option><option value="last_birthday">Last birthday</option><option value="next_birthday">Next birthday</option>
+            </select>
+          </div>
+        )}
+        {has("adult_ages") && (
+          <div className="row-edit">
+            <Field label="Adults eligible from age" type="number" min={0} max={120} value={terms.adultFrom} onChange={(e) => set({ adultFrom: e.target.value })} />
+            <Field label="Adults eligible up to age" type="number" min={0} max={120} value={terms.adultTo} onChange={(e) => set({ adultTo: e.target.value })} />
+          </div>
+        )}
+        {has("child_ages") && (
+          <div className="row-edit">
+            <Field label="Children eligible from age" type="number" min={0} max={120} value={terms.childFrom} onChange={(e) => set({ childFrom: e.target.value })} />
+            <Field label="Children eligible up to age" type="number" min={0} max={120} value={terms.childTo} onChange={(e) => set({ childTo: e.target.value })} />
+          </div>
+        )}
+      </fieldset>
+      {manage && <div><button className="btn">{plan ? "Save plan" : "Add plan"}</button></div>}
+    </form>
+  );
+}
+
+function RateTable({ plan, strategy, manage, onSaved }: { plan: PlanRecord; strategy: Strategy; manage: boolean; onSaved: (p: PlanRecord, message: string) => void }) {
+  const columns = rateColumns(strategy.rate_shape, plan.terms);
+  const [rows, setRows] = useState<RateRow[]>(() => rowsFromRates(columns, plan.rates));
+  const [problem, setProblem] = useState("");
+  const percent = strategy.rate_method === "percent_of_value";
+  const cell = (i: number, c: number, value: string) => setRows(rows.map((r, j) => (j === i ? { ...r, cells: r.cells.map((x, k) => (k === c ? value : x)) } : r)));
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setProblem("");
+    try {
+      const saved = await api<PlanRecord>(`/api/underwriting/plans/${plan.id}/rates`, {
+        method: "PUT", body: { rates: ratesFromRows(strategy.rate_method, columns, plan.terms, rows) },
+      });
+      onSaved(saved, "Rates saved.");
+    } catch (err) { setProblem(say(err)); }
+  }
+  return (
+    <form className="cat-section stack" onSubmit={save} aria-labelledby="rates-h">
+      <h2 id="rates-h">Rates</h2>
+      <p className="hint">
+        {percent ? "Each row is a percentage of the insured value. " : "Each row is a fixed amount in PKR. "}
+        Saving replaces the whole table. The columns follow the saved plan, so save the plan first after changing its questions.
+        {strategy.rate_shape === "pricing_keys" && " Leave an answer on Any to match whatever the employee chooses; the most specific row wins."}
+      </p>
+      <ErrorBox>{problem}</ErrorBox>
+      {plan.rates.length === 0 && rows.length === 0 && <p>No rates yet. Employees cannot buy this plan until it has rates.</p>}
+      <div className="tw" tabIndex={0} role="region" aria-label="Rates, scrolls sideways when narrow">
+        <table>
+          <thead><tr>{columns.map((c) => <th key={c.key}>{words(c.label)}</th>)}<th>{percent ? "Rate (%)" : "Amount (PKR)"}</th><th><span className="sr-only">Remove</span></th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i}>
+                {columns.map((c, k) => (
+                  <td key={c.key}>
+                    {c.choices ? (
+                      <select aria-label={`${words(c.label)}, row ${i + 1}`} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage}>
+                        {c.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    ) : (
+                      <input aria-label={`${words(c.label)}, row ${i + 1}`} type={c.number ? "number" : "text"} min={c.number ? 0 : undefined} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage} />
+                    )}
+                  </td>
+                ))}
+                <td><input aria-label={`${percent ? "Rate" : "Amount"}, row ${i + 1}`} inputMode="decimal" value={r.amount} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} disabled={!manage} required /></td>
+                <td>{manage && <button type="button" className="btn ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove row {i + 1}</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {manage && (
+        <div className="row review-actions" style={{ marginTop: 8 }}>
+          <button type="button" className="btn ghost" onClick={() => setRows([...rows, { cells: columns.map(() => ""), amount: "" }])}>Add a row</button>
+          <button className="btn" disabled={rows.length === 0}>Save rates</button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+export function PlanEditor() {
+  const { productId, planId } = useParams();
+  const { can } = useSession();
+  const adding = planId === "new";
+  const products = useLoad<ProductRecord[]>("/api/underwriting/products");
+  const plans = useLoad<PlanRecord[]>(`/api/underwriting/plans?product_id=${productId}`);
+  const options = useLoad<Options>("/api/underwriting/options");
+  const [latest, setLatest] = useState<PlanRecord | null>(null);
+  const [notice, setNotice] = useState("");
+  const [problem, setProblem] = useState("");
+
+  const product = products.data?.find((p) => p.id === productId);
+  const strategy = options.data?.strategies.find((s) => s.name === product?.pricing_strategy);
+  const loaded = plans.data?.find((p) => p.id === planId);
+  const plan = latest && latest.id === planId ? latest : loaded ?? null;
+  const back = <Link to={`/catalogue/${productId}`}>Back to {product?.name ?? "product"}</Link>;
+
+  if (!product || !strategy || (!adding && !plan)) {
+    const waiting = !(products.error || plans.error || options.error) && (!products.data || !plans.data || !options.data);
+    return <>{back}<ErrorBox>{products.error || plans.error || options.error}</ErrorBox>{!waiting && !products.error && !plans.error && !options.error && <p>This plan is not available.</p>}</>;
+  }
+  const manage = can("plan.manage", product.provider_id);
+  const saved = (p: PlanRecord, message: string) => { setLatest(p); setNotice(message); setProblem(""); };
+
+  async function toggleSale() {
+    if (!plan) return;
+    setProblem(""); setNotice("");
+    try {
+      const r = plan.is_active
+        ? await api<PlanRecord>(`/api/underwriting/plans/${plan.id}`, { method: "DELETE" })
+        : await api<PlanRecord>(`/api/underwriting/plans/${plan.id}`, { method: "PATCH", body: { version: plan.version, is_active: true, effective_to: null } });
+      saved(r, plan.is_active ? "The plan is retired. Existing policies are not affected." : "The plan is back on sale.");
+    } catch (err) { setProblem(say(err)); }
+  }
+
+  return (
+    <>
+      {back}
+      <h1 className="review-title">{adding ? `New plan for ${product.name}` : plan!.name}</h1>
+      {!adding && (
+        <p className="review-status"><span className="pill">{plan!.is_active ? "On sale" : "Retired"}</span> {product.name}</p>
+      )}
+      <ErrorBox>{problem}</ErrorBox>
+      <Notice>{notice}</Notice>
+      {!adding && manage && (
+        <div className="review-actions" style={{ marginTop: 0 }}>
+          <button type="button" className="btn ghost" onClick={() => void toggleSale()}>{plan!.is_active ? "Retire this plan" : "Put back on sale"}</button>
+        </div>
+      )}
+      <PlanForm key={plan ? `${plan.id}-${plan.version}` : "new"} product={product} strategy={strategy} plan={adding ? null : plan} manage={manage} onSaved={saved} />
+      {!adding && plan && <RateTable key={`r-${plan.id}-${plan.version}`} plan={plan} strategy={strategy} manage={manage} onSaved={saved} />}
+    </>
+  );
+}
