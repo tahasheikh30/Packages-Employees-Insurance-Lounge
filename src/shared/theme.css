@@ -338,3 +338,16 @@ details.faq[open] summary::after { content: "\2212"; }
 .row-edit .ptile, .icon-pick .ptile { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .row-edit .btn { margin-bottom: 14px; }
 .row-edit .check { min-height: 44px; margin-bottom: 14px; }
+
+/* ---- Staff portal: space between the blocks of a page ----
+   The base styles zero every paragraph and heading margin, so the title, intro, month picker, summary line,
+   table and paging buttons of a staff page sat flush against each other. This gives them a steady rhythm. */
+.staffwrap main.page > .in > * + * { margin-top: 16px; }
+.staffwrap main.page > .in > h1 + * { margin-top: 14px; }
+.staffwrap main.page > .in > h2 { margin-top: 28px; }
+.staffwrap main.page > .in > h2 + * { margin-top: 10px; }
+.staffwrap main.page > .in > .hint + * { margin-top: 14px; }
+.staffwrap main.page > .in > .hint + h1 { margin-top: 2px; }   /* the company name sits right above the title */
+.staffwrap main.page > .in > h1 + .hint { margin-top: 8px; }   /* the intro hugs the title */
+.staffwrap main.page > .in > .hint + .tw { margin-top: 8px; }  /* "Showing 1 of 5" hugs its table */
+.staffwrap main.page .card > .hint + .btn, .staffwrap main.page .card > .hint + button { margin-top: 12px; }
