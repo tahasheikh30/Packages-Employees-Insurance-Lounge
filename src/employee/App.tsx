@@ -8,6 +8,7 @@ import { Dependents } from "./pages/Dependents";
 import { Home } from "./pages/Home";
 import { ProductDetail } from "./pages/ProductDetail";
 import { Footer } from "../shared/chrome";
+import { useLoadCustomIcons } from "../shared/customIcons";
 import { SettingsPage } from "../shared/SettingsPage";
 import { useCallback } from "react";
 import type { ReactNode } from "react";
@@ -21,6 +22,7 @@ function Boxed({ children }: { children: ReactNode }) {
 }
 
 function Routed() {
+  useLoadCustomIcons();
   return (
     <Shell>
       <Routes>

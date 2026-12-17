@@ -17,7 +17,7 @@ describe("employee portal", () => {
     expect(screen.getByRole("navigation", { name: /main/i })).toBeInTheDocument();
   });
 
-  const prod = (id: string, name: string, provider: string, category: string, extra = {}) => ({ id, code: id, name, category, icon: null, description: null, provider, discount_percent: "0.00", plans: [], ...extra });
+  const prod = (id: string, name: string, provider: string, category: string, extra = {}) => ({ id, code: id, name, category, category_label: category[0].toUpperCase() + category.slice(1), category_chip: category[0].toUpperCase() + category.slice(1), category_order: 10, icon: null, description: null, provider, discount_percent: "0.00", plans: [], ...extra });
   const catalogue = [prod("p1", "Motor Comprehensive (Car)", "igi-general", "vehicle"), prod("p2", "Term Life", "igi-life", "life"), prod("p3", "Family Health (Takaful)", "igi-life", "health")];
 
   it("keeps IGI General, IGI Life and IGI Securities products apart, and hides Securities when filtering to one cover type", async () => {
@@ -39,17 +39,21 @@ describe("employee portal", () => {
     expect(screen.getByRole("group", { name: "IGI Securities" })).toBeInTheDocument();
   });
 
-  it("shows a product staff added in the Catalogue by its own category and description, not its name", async () => {
+  it("shows a product staff added in the Catalogue by its own category, chip and description, not its name", async () => {
     setToken("T");
-    const added = prod("p9", "Pet Shield", "igi-general", "travel", { icon: "plane", description: "Vet bills and boarding for your pet." });
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [...catalogue, added] }), "GET /api/policies": () => ({ body: [] }) });
+    const added = prod("p9", "Pet Shield", "igi-general", "pets", { icon: "paw", description: "Vet bills and boarding for your pet.", category_label: "Pet care", category_chip: "Pets and more", category_order: 80 });
+    mockApi({
+      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [...catalogue, added] }), "GET /api/policies": () => ({ body: [] }),
+      "GET /api/catalogue/icons": () => ({ body: { paw: "M4 4 L20 20" } }),
+    });
     const user = userEvent.setup();
     render(<MemoryRouter><App /></MemoryRouter>);
     const card = await screen.findByRole("button", { name: "Pet Shield" });
     expect(within(card).getByText("Vet bills and boarding for your pet.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Home and travel" }));
+    await user.click(screen.getByRole("button", { name: "Pets and more" }));
     expect(screen.getByRole("button", { name: "Pet Shield" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Motor Comprehensive (Car)" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Pet care")).toBeInTheDocument();      // listed among the cover areas
   });
 
   it("shows one company at a time when it is chosen", async () => {

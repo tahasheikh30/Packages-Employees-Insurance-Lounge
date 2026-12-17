@@ -6,7 +6,7 @@ import { Icon } from "../../shared/Icon";
 import { day, money, providerName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
-import { AREAS, CATS, NUDGE_ORDER, metaFor, onPolicy } from "../productMeta";
+import { areasOf, chipsOf, labelsOf, metaFor, onPolicy } from "../productMeta";
 import type { Product } from "../productMeta";
 import type { Policy } from "./Policies";
 import { HeroSlideshow } from "../../shared/HeroSlideshow";
@@ -68,9 +68,10 @@ function SecuritiesCard() {
 
 export function Nudges({ products, policies, except, n = 3 }: { products: Product[]; policies: Policy[]; except?: string; n?: number }) {
   const go = useNavigate();
-  const have = new Set(policies.filter((p) => p.status === "active").map((p) => metaFor(onPolicy(p)).area));
+  const labels = labelsOf(products);
+  const have = new Set(policies.filter((p) => p.status === "active").map((p) => metaFor(onPolicy(p, labels)).area));
   const picks: Product[] = [];
-  for (const area of NUDGE_ORDER) {
+  for (const area of areasOf(products)) {
     if (have.has(area)) continue;
     const p = products.find((x) => metaFor(x).area === area && x.id !== except);
     if (p) picks.push(p);
@@ -104,12 +105,13 @@ export function Home() {
   const dues = active.map((p) => ({ p, d: daysUntil(p.renewal_date ?? p.end_date) })).filter((x) => x.d !== null && x.d >= 0).sort((a, b) => a.d! - b.d!);
   const next = dues[0];
   const monthly = active.reduce((s, p) => s + Number(p.premium_net) / (p.frequency === "monthly" ? 1 : 12), 0);
-  const covered = new Set(active.map((p) => metaFor(onPolicy(p)).area));
+  const labels = labelsOf(products.data ?? []);
+  const covered = new Set(active.map((p) => metaFor(onPolicy(p, labels)).area));
+  const AREAS = areasOf(products.data ?? []);
   const c = AREAS.filter((a) => covered.has(a)).length;
   // The cover-type chips only list types the chosen company actually sells, so IGI Life never offers Vehicle.
   const ofCompany = (products.data ?? []).filter((p) => company === "all" || p.provider === company);
-  const sold = new Set(ofCompany.map((p) => metaFor(p).cat));
-  const cats = CATS.filter(([k]) => k === "all" || sold.has(k));
+  const cats: [string, string][] = [["all", "All products"], ...chipsOf(ofCompany).map((k): [string, string] => [k, k])];
   const activeFilter = cats.some(([k]) => k === filter) ? filter : "all";
   const shown = ofCompany.filter((p) => activeFilter === "all" || metaFor(p).cat === activeFilter);
   const urgency = next ? (next.d! <= 7 ? "urgent" : next.d! <= 30 ? "due" : "") : "";
@@ -156,7 +158,7 @@ export function Home() {
             <div>
               <h2>Your protection at a glance</h2>
               <p className="muted">You are covered in {c} of {AREAS.length} areas. Add the rest whenever it suits you.</p>
-              <div className="meter" role="img" aria-label={`${c} of ${AREAS.length} areas covered`}><i style={{ width: `${(c / AREAS.length) * 100}%` }} /></div>
+              <div className="meter" role="img" aria-label={`${c} of ${AREAS.length} areas covered`}><i style={{ width: `${AREAS.length ? (c / AREAS.length) * 100 : 0}%` }} /></div>
               <ul className="areas">{AREAS.map((a) => <li key={a} className={covered.has(a) ? "on" : ""}><Icon name={covered.has(a) ? "check" : "plus"} size={14} />{a}</li>)}</ul>
             </div>
             <div>
