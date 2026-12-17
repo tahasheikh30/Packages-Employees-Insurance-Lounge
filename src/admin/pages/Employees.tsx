@@ -123,7 +123,7 @@ function EditEmployee({ companyId, e, onSaved, onCancel }: { companyId: string; 
       <td colSpan={6}>
         <form onSubmit={save} aria-label={`Edit ${e.full_name}`}>
           <ErrorBox>{problem}</ErrorBox>
-          <div className="row" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+          <div className="row edit-row" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
             <Field label="Work email" type="email" value={email} onChange={(x) => setEmail(x.target.value)} required />
             <Field label="Department" value={dept} onChange={(x) => setDept(x.target.value)} />
             <Field label="Grade" value={grade} onChange={(x) => setGrade(x.target.value)} />
