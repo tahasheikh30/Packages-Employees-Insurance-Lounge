@@ -54,7 +54,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
 
   const me = useOptionalSession()?.me;
-  const meta = metaFor(product.name);
+  const meta = metaFor(product);
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const optional = plan.inputs.optional_keys ?? [];
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setError(""); };

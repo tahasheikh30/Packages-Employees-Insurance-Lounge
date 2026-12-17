@@ -6,11 +6,11 @@ import { Icon } from "../../shared/Icon";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
-import { metaFor } from "../productMeta";
+import { metaFor, onPolicy } from "../productMeta";
 import { daysUntil } from "./Home";
 
 export type Policy = {
-  id: string; status: string; policy_number: string | null; product: string; plan: string; provider: string;
+  id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
   premium_net: string; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
   claim_types: string[]; members: { relation: string; full_name: string }[];
 };
@@ -66,7 +66,7 @@ function Card({ p }: { p: Policy }) {
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID());
   const st = stateOf(p);
-  const m = metaFor(p.product);
+  const m = metaFor(onPolicy(p));
 
   async function renew() {
     setBusy(true);
