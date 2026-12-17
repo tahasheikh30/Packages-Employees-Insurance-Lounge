@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { to: "/companies", label: "Companies", needs: ["company.read"], group: "Administration" },
   { to: "/providers", label: "Providers", needs: ["provider.read"], group: "Administration" },
   { to: "/accounts", label: "Accounts", needs: ["user.read", "privilege.read"], group: "Administration" },
+  { to: "/catalogue-settings", label: "Categories and icons", needs: ["provider.manage"], group: "Administration" },
   { to: "/integrations", label: "Integrations", needs: ["integration.read"], group: "Administration" },
   { to: "/audit", label: "Audit", needs: ["audit.read"], group: "Administration" },
 ];

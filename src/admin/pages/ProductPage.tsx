@@ -39,7 +39,8 @@ function Details({ product, options, manage, onSaved }: { product: ProductRecord
       <div className="field">
         <label htmlFor="pd-cat">Category</label>
         <select id="pd-cat" value={category} onChange={(e) => setCategory(e.target.value)} disabled={!manage}>
-          {options.categories.map((c) => <option key={c} value={c}>{words(c)}</option>)}
+          {!options.categories.some((c) => c.code === product.category) && <option value={product.category}>{words(product.category)} (retired)</option>}
+          {options.categories.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </select>
       </div>
       <IconPicker id="pd-icon" icons={options.icons} value={icon} onChange={setIcon} />

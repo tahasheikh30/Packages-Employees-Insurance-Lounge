@@ -334,3 +334,7 @@ details.faq[open] summary::after { content: "\2212"; }
 .cat-section textarea, .cat-section select, .cat-section .tw input { color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 .cat-section .tw td { vertical-align: middle; }
 .cat-section .tw td:last-child { white-space: nowrap; }
+.row-edit > .ptile, .row-edit > .btn, .row-edit > .check { flex: 0 0 auto; }
+.row-edit .ptile, .icon-pick .ptile { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.row-edit .btn { margin-bottom: 14px; }
+.row-edit .check { min-height: 44px; margin-bottom: 14px; }

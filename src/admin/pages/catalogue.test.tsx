@@ -4,10 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { all, openAt } from "./testkit";
 import { Catalogue } from "./Catalogue";
 import { PlanEditor } from "./PlanEditor";
+import { CatalogueSettings } from "./CatalogueSettings";
 
 const options = {
   providers: [{ id: "pv1", code: "igi-general", name: "IGI General Takaful", kind: "general" }],
-  categories: ["vehicle", "travel"], icons: ["car", "plane"],
+  categories: [{ code: "vehicle", label: "Vehicle", chip: "Vehicle", sort_order: 10, is_active: true }], icons: [{ code: "car", label: "Car", path: null }],
   strategies: [
     { name: "age_band", label: "By age band", summary: "Fixed amount by age.", rate_method: "fixed", rate_shape: "age_band", term_keys: ["period", "age_basis", "adult_ages", "child_ages", "benefits", "exclusions"] },
     { name: "vehicle_value", label: "Percent of value", summary: "Percent.", rate_method: "percent_of_value", rate_shape: "tracker", term_keys: ["period", "round_to", "benefits", "exclusions"] },
@@ -77,5 +78,29 @@ describe("PlanEditor", () => {
     await screen.findByRole("heading", { name: "Gold" });
     expect(screen.queryByRole("button", { name: "Save plan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save rates" })).not.toBeInTheDocument();
+  });
+});
+
+describe("CatalogueSettings", () => {
+  it("adds a category and an icon, and refuses to preview anything but path data", async () => {
+    const user = userEvent.setup();
+    const { calls } = openAt("/catalogue-settings", [all("provider.manage"), all("provider.read")], {
+      "GET /api/admin/catalogue/categories": () => ({ body: [{ code: "vehicle", label: "Vehicle", chip: "Vehicle", sort_order: 10, is_active: true }] }),
+      "GET /api/admin/catalogue/icons": () => ({ body: [{ code: "car", label: "Car", path: null }] }),
+      "POST /api/admin/catalogue/categories": () => ({ status: 201, body: {} }),
+      "POST /api/admin/catalogue/icons": () => ({ status: 201, body: {} }),
+      "GET /api/catalogue/icons": () => ({ body: { paw: "M4 4 L20 20" } }),
+    }, { "/catalogue-settings": <CatalogueSettings /> });
+    await screen.findByLabelText("Name of vehicle");
+    expect(screen.getByText(/built in/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("New category name"), "Pet care");
+    await user.click(screen.getByRole("button", { name: "Add category" }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/admin/catalogue/categories")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/admin/catalogue/categories")?.body).toMatchObject({ code: "pet-care", label: "Pet care", chip: "Pet care" });
+
+    await user.type(screen.getByLabelText("New icon name"), "Paw");
+    await user.type(screen.getByLabelText("New icon drawing"), "<script>");
+    expect(screen.getByText(/not plain path data/)).toBeInTheDocument();
   });
 });

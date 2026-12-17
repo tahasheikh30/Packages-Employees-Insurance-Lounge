@@ -5,8 +5,10 @@
 export type Strategy = {
   name: string; label: string; summary: string; rate_method: string; rate_shape: "tracker" | "pricing_keys" | "age_band"; term_keys: string[];
 };
+export type Category = { code: string; label: string; chip: string; sort_order: number; is_active: boolean };
+export type IconOption = { code: string; label: string; path: string | null };   // path is null for the built-in icons
 export type Options = {
-  providers: { id: string; code: string; name: string; kind: string }[]; categories: string[]; icons: string[]; strategies: Strategy[];
+  providers: { id: string; code: string; name: string; kind: string }[]; categories: Category[]; icons: IconOption[]; strategies: Strategy[];
 };
 export type ProductRecord = {
   id: string; code: string; name: string; category: string; provider: string; provider_id: string; provider_name: string;

@@ -6,7 +6,7 @@ import { words } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
-import type { Options, PlanRecord, ProductRecord } from "../catalogue/model";
+import type { IconOption, Options, PlanRecord, ProductRecord } from "../catalogue/model";
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
@@ -56,7 +56,7 @@ function AddProduct({ options }: { options: Options }) {
         <label htmlFor="np-category">Category</label>
         <select id="np-category" value={category} onChange={(e) => setCategory(e.target.value)} required>
           <option value="">Choose</option>
-          {options.categories.map((c) => <option key={c} value={c}>{words(c)}</option>)}
+          {options.categories.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </select>
       </div>
       <div className="field">
@@ -77,14 +77,14 @@ function AddProduct({ options }: { options: Options }) {
   );
 }
 
-export function IconPicker({ id, icons, value, onChange }: { id: string; icons: string[]; value: string; onChange: (v: string) => void }) {
+export function IconPicker({ id, icons, value, onChange }: { id: string; icons: IconOption[]; value: string; onChange: (v: string) => void }) {
   return (
     <div className="field">
       <label htmlFor={id}>Icon</label>
       <div className="icon-pick">
         <span className="ptile" aria-hidden="true"><Icon name={value} size={22} /></span>
         <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-          {icons.map((i) => <option key={i} value={i}>{words(i)}</option>)}
+          {icons.map((i) => <option key={i.code} value={i.code}>{i.label}</option>)}
         </select>
       </div>
     </div>
