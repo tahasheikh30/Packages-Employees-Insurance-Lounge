@@ -51,7 +51,7 @@ describe("Employees", () => {
     let active = true;
     const calls = setup([grant("employment.read", "A"), grant("employment.manage", "A")], {
       "GET /api/companies/A/employments?limit=50&offset=0": () => ({ body: { total: 1, items: [
-        { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: "Finance", grade: "M2", is_active: active, work_email: "a@x.pk" }] } }),
+        { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: "Finance", grade: "M2", status: active ? "active" : "inactive", work_email: "a@x.pk" }] } }),
       "POST /api/companies/A/employments/e1/deactivate": () => { active = false; return { body: {} }; },
     }, <Employees />).calls;
     const user = userEvent.setup();
@@ -66,7 +66,7 @@ describe("Employees", () => {
   it("hides removal from someone who can only read", async () => {
     setup([grant("employment.read", "A")], {
       "GET /api/companies/A/employments?limit=50&offset=0": () => ({ body: { total: 1, items: [
-        { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: null, grade: null, is_active: true, work_email: "a@x.pk" }] } }),
+        { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: null, grade: null, status: "active", work_email: "a@x.pk" }] } }),
     }, <Employees />);
     await screen.findByRole("row", { name: /E1001/ });
     expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();

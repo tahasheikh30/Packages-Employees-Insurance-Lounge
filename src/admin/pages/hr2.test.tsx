@@ -51,7 +51,7 @@ describe("Companies", () => {
 
 describe("Employees, add and upload", () => {
   const list = { "GET /api/companies/A/employments?limit=50&offset=0": () => ({ body: { total: 1, items: [
-    { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: "Finance", grade: "M2", is_active: true, work_email: "a@x.pk" }] } }) };
+    { id: "e1", employee_no: "E1001", full_name: "Amna Khan", department: "Finance", grade: "M2", status: "active", work_email: "a@x.pk" }] } }) };
 
   it("adds one employee, sending only what was filled in", async () => {
     const user = userEvent.setup();
