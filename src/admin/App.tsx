@@ -16,6 +16,9 @@ import { CompanyGate } from "./pages/CompanyGate";
 import { Deductions } from "./pages/Deductions";
 import { Employees } from "./pages/Employees";
 import { Payroll } from "./pages/Payroll";
+import { Enrollments } from "./pages/Enrollments";
+import { Reconcile } from "./pages/Reconcile";
+import { Integrations } from "./pages/Integrations";
 import { Catalogue } from "./pages/Catalogue";
 import { ProductPage } from "./pages/ProductPage";
 import { PlanEditor } from "./pages/PlanEditor";
@@ -82,6 +85,9 @@ function Shell() {
                 <Route path="/audit" element={<AuditLog />} />
                 <Route path="/employees" element={<CompanyGate><Employees /></CompanyGate>} />
                 <Route path="/deductions" element={<CompanyGate><Deductions /></CompanyGate>} />
+                <Route path="/enrollments" element={<CompanyGate><Enrollments /></CompanyGate>} />
+                <Route path="/reconcile" element={<CompanyGate><Reconcile /></CompanyGate>} />
+                <Route path="/integrations" element={<Integrations />} />
                 <Route path="/payroll" element={<CompanyGate><Payroll /></CompanyGate>} />
                 <Route path="*" element={<h1>Welcome</h1>} />
               </Routes>
