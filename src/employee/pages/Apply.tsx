@@ -152,6 +152,8 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         setError(`Your request was sent, but these documents could not be uploaded: ${failed.join(", ")}. Press the button again to retry them.`);
         return;
       }
+      // Underwriting is emailed now, with the PDF and whatever was sent. Not for plans that take no documents.
+      if (motor) await api(`/api/applications/${made.id}/documents-done`, { method: "POST" });
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
   }
@@ -202,8 +204,8 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <Field label="NTN" value={job.profile?.ntn ?? "Not on record"} disabled />
                 <Field label="Source of income" value={job.profile?.source_of_income ?? "Not on record"} disabled />
                 <Field label="Profile of customer" value={job.profile?.customer_profile ?? "Not on record"} disabled />
-                <Field label="Politically exposed person" value={yesNo(job.profile?.politically_exposed)} disabled />
-                <Field label="Related to a politically exposed person" value={yesNo(job.profile?.related_to_pep)} disabled />
+                <Field label="Politically exposed person (PEP)" value={yesNo(job.profile?.politically_exposed)} disabled />
+                <Field label="Related to a PEP" value={yesNo(job.profile?.related_to_pep)} disabled />
               </>}
             </div>
           </div>
