@@ -400,3 +400,9 @@ fieldset.consent label:has(input:checked) { border: 0; background: none; }
 
 /* Search forms: the button lines up with the bottom of the field, not the middle of label plus field. */
 .row.search-row { align-items: flex-end; flex-wrap: nowrap; justify-content: flex-start; }
+
+/* Papers and pictures on the motor form: two columns on a wide screen, one on a phone. */
+.docs { margin-top: 8px; }
+.docs h3 { font-size: 16px; margin: 0; }
+.docs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
+.docs-grid .field { margin: 0 0 12px; }

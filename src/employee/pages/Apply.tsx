@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, ApiError, upload } from "../../shared/api";
 import { money, providerName, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
@@ -10,6 +10,7 @@ import { Icon } from "../../shared/Icon";
 import { useOptionalSession } from "../../shared/auth/AuthGate";
 import { metaFor } from "../productMeta";
 import { CarCompanyField } from "../CarCompanyField";
+import { DOCUMENT_SLOTS, MotorDocuments, documentProblem } from "../MotorDocuments";
 
 type Plan = {
   id: string; name: string; period: string;
@@ -23,12 +24,24 @@ type Product = { id: string; name: string; provider: string; plans: Plan[] };
 type Employment = {
   id: string; company_name: string; employee_no: string; department: string | null; grade: string | null; status: string;
   full_name: string; work_email: string; mobile: string | null; cnic_last4: string;
+  date_of_birth?: string | null; gender?: string | null; profile?: Record<string, string>;
 };
 type Dependent = { id: string; relation: string; full_name: string };
 type Quote = {
   gross: string; discount_percent: string; net: string; consent_text_version: string; lines: { label: string; amount: string }[];
   payroll_options: { frequency: string; count: number; first_amount: string; total: string }[];
 };
+
+// What the IGI form calls each vehicle question. Anything not listed falls back to the key spelled out.
+const LABELS: Record<string, string> = {
+  vehicle_value: "Invoice price (Rs.)", accessories_value: "Accessories value (Rs.)", model_year: "Vehicle manufacture year",
+  vehicle_color: "Vehicle color", vehicle_use: "Use of vehicle", filer: "Filer status", tracker: "Tracker device",
+  tracker_vendor: "Tracker vendor", engine_no: "Vehicle engine number", chassis_no: "Vehicle chassis number",
+  registration_no: "Vehicle registration number",
+};
+const labelFor = (k: string) => LABELS[k] ?? words(k);
+const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, i) => String(new Date().getFullYear() + 1 - i));
+const yesNo = (v?: string) => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not on record");
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
@@ -55,11 +68,23 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
+  const [files, setFiles] = useState<Record<string, File | undefined>>({});
+  const [fileProblems, setFileProblems] = useState<Record<string, string>>({});
+  const sent = useRef(new Set<string>()); // documents already uploaded, so a retry sends only what is missing
+  const pick = (kind: string, file: File | undefined) => {
+    setFiles((f) => ({ ...f, [kind]: file }));
+    setFileProblems((p) => ({ ...p, [kind]: file ? documentProblem(file) : "" }));
+    sent.current.delete(kind);
+  };
 
   const me = useOptionalSession()?.me;
   const meta = metaFor(product);
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const optional = plan.inputs.optional_keys ?? [];
+  const motor = "model_year" in details; // vehicle plans ask for the full motor form and take documents
+  const hasTracker = answers.tracker === "true";
+  // The tracker vendor is only asked when a tracker is fitted, and then it is needed.
+  const shown = Object.entries(details).filter(([k]) => k !== "tracker_vendor" || hasTracker);
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setError(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setError(""); };
 
@@ -76,7 +101,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
       if (raw === undefined || raw === "") continue;
       out[k] = options[k] ? (options[k].find((o) => String(o) === raw) ?? raw) : /^\d+$/.test(raw) ? Number(raw) : raw;
     }
-    for (const k of Object.keys(details)) {
+    for (const [k] of shown) {
       const raw = (answers[k] ?? "").trim();
       if (raw !== "") out[k] = raw;
     }
@@ -85,7 +110,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
 
   // The price is worked out by itself once every required question is answered, and again whenever an answer changes,
   // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
-  const ready = [...pricing, ...Object.keys(details)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const ready = [...pricing, ...shown.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
   const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: members });
   useEffect(() => {
     if (!ready) return;
@@ -110,12 +135,23 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!quote || !chosen || agreed !== terms) return;
+    if (Object.values(fileProblems).some(Boolean)) { setError("Fix or remove the documents marked above, then send again."); return; }
     setBusy(true); setError("");
     try {
-      await api("/api/applications", {
+      const made = await api<{ id: string }>("/api/applications", {
         method: "POST", idempotent: key.current,
         body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
+      const failed: string[] = [];
+      for (const { kind, label } of DOCUMENT_SLOTS) {
+        const file = files[kind];
+        if (!motor || !file || sent.current.has(kind)) continue;
+        try { await upload(`/api/applications/${made.id}/documents/${kind}`, file); sent.current.add(kind); } catch { failed.push(label); }
+      }
+      if (failed.length) {
+        setError(`Your request was sent, but these documents could not be uploaded: ${failed.join(", ")}. Press the button again to retry them.`);
+        return;
+      }
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
   }
@@ -155,29 +191,65 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
               <Field label="Work email" value={job.work_email} disabled />
               <Field label="Mobile" value={job.mobile ?? "Not on record"} disabled />
               <Field label="CNIC" value={`Ending in ${job.cnic_last4}`} disabled />
+              {motor && <>
+                <Field label="Father / husband name" value={job.profile?.father_name ?? "Not on record"} disabled />
+                <Field label="Gender" value={job.gender ? words(job.gender) : "Not on record"} disabled />
+                <Field label="Date of birth" value={job.date_of_birth ?? "Not on record"} disabled />
+                <Field label="CNIC issuance date" value={job.profile?.cnic_issue_date ?? "Not on record"} disabled />
+                <Field label="Telephone" value={job.profile?.telephone ?? "Not on record"} disabled />
+                <Field label="City" value={job.profile?.city ?? "Not on record"} disabled />
+                <Field label="Residential address" value={job.profile?.address ?? "Not on record"} disabled />
+                <Field label="NTN" value={job.profile?.ntn ?? "Not on record"} disabled />
+                <Field label="Source of income" value={job.profile?.source_of_income ?? "Not on record"} disabled />
+                <Field label="Profile of customer" value={job.profile?.customer_profile ?? "Not on record"} disabled />
+                <Field label="Politically exposed person" value={yesNo(job.profile?.politically_exposed)} disabled />
+                <Field label="Related to a politically exposed person" value={yesNo(job.profile?.related_to_pep)} disabled />
+              </>}
             </div>
           </div>
         )}
         {pricing.map((k) =>
           options[k] ? (
             <div className="field" key={k}>
-              <label htmlFor={`in-${k}`}>{words(k)}</label>
+              <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
               <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
                 <option value="">Choose</option>
                 {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
               </select>
             </div>
           ) : (
-            <Field key={k} label={words(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
+            <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
           ),
         )}
-        {Object.entries(details).map(([k, kind]) => kind === "car_make" ? (
-          <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={!optional.includes(k)} />
-        ) : (
-          <Field key={k} label={kind === "imei" ? "Device IMEI" : words(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
-            inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
-            value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
-        ))}
+        {shown.map(([k, kind]) => {
+          const required = !optional.includes(k) || k === "tracker_vendor";
+          if (kind === "car_make") return <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={required} />;
+          if (kind === "year" || kind === "choice") {
+            const list = kind === "year" ? YEARS : (options[k] ?? []).map(String);
+            return (
+              <div className="field" key={k}>
+                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+                <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required}>
+                  <option value="">Choose</option>
+                  {list.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </div>
+            );
+          }
+          if (kind === "long_text") {
+            return (
+              <div className="field" key={k}>
+                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+                <textarea id={`in-${k}`} rows={3} maxLength={250} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
+              </div>
+            );
+          }
+          return (
+            <Field key={k} label={kind === "imei" ? "Device IMEI" : labelFor(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
+              inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
+              value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
+          );
+        })}
         {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
           <fieldset>
             <legend>Who else is covered</legend>
@@ -189,6 +261,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </fieldset>
         )}
+        {motor && <MotorDocuments files={files} problems={fileProblems} onPick={pick} />}
         </section>
 
         <section className="wcard stack" aria-label="Payment details">

@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, ApiError, downloadFile } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -13,6 +13,7 @@ type Detail = {
   submitted_at: string; consent_given: boolean;
   employee: { full_name: string; employee_no: string; department: string | null; company: string; cnic_last4: string | null; date_of_birth: string | null };
   members: { relation: string; full_name: string }[];
+  documents?: { kind: string; filename: string; mime_type: string; size_bytes: number }[];
   policy: { policy_number: string | null; status: string } | null;
 };
 
@@ -21,9 +22,15 @@ const text = (v: unknown): string => (v === null || v === undefined || v === "" 
 const shown = (inputs: unknown): Record<string, string> => Object.fromEntries(Object.entries(inputs && typeof inputs === "object" ? (inputs as object) : {}).map(([k, v]) => [k, text(v)]));
 const lines = (l: unknown): { label: string; amount: string }[] => (Array.isArray(l) ? l.filter((x) => x && typeof x === "object" && "label" in x) : []).map((x) => ({ label: String(x.label), amount: String(x.amount ?? "") }));
 
+const DOCUMENT_NAMES: Record<string, string> = {
+  delivery_order: "Delivery order", registration_certificate: "Registration certificate", cnic_front: "CNIC copy, front", cnic_back: "CNIC copy, back",
+};
+const documentName = (kind: string) => DOCUMENT_NAMES[kind] ?? words(kind);
+type Download = (path: string, name: string) => Promise<void> | void;
+
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
-export function ReviewDetail() {
+export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Download } = {}) {
   const { id } = useParams();
   const base = `/api/underwriting/applications/${id}`;
   const { data: a, error, reload } = useLoad<Detail>(base);
@@ -85,6 +92,22 @@ export function ReviewDetail() {
             <>
               <h3>Price breakdown</h3>
               <dl className="facts">{lines(a.details.lines).map((l, i) => (<Fragment key={i}><dt>{l.label}</dt><dd>{l.amount}</dd></Fragment>))}</dl>
+            </>
+          )}
+          {(a.documents?.length ?? 0) > 0 && (
+            <>
+              <h3>Documents sent with the request</h3>
+              <ul style={{ listStyle: "none", padding: 0 }}>
+                {a.documents!.map((d) => (
+                  <li key={d.kind}>
+                    <button type="button" className="linkish" aria-label={`Download ${documentName(d.kind)}`}
+                      onClick={() => { setProblem(""); Promise.resolve(onDownload(`${base}/documents/${d.kind}`, d.filename)).catch((e) => setProblem(say(e))); }}>
+                      {documentName(d.kind)}
+                    </button>
+                    <span className="hint"> {d.filename}</span>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
           {a.reply_note && <p><strong>Employee reply:</strong> {a.reply_note}</p>}
