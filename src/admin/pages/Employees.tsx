@@ -120,7 +120,7 @@ function EditEmployee({ companyId, e, onSaved, onCancel }: { companyId: string; 
   }
   return (
     <tr>
-      <td colSpan={6}>
+      <td colSpan={5}>
         <form onSubmit={save} aria-label={`Edit ${e.full_name}`}>
           <ErrorBox>{problem}</ErrorBox>
           <div className="row edit-row" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
@@ -180,13 +180,13 @@ export function Employees() {
           <p className="hint">Showing {data.items.length} of {data.total}</p>
           <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
             <table>
-              <thead><tr><th>No.</th><th>Name</th><th>Department</th><th>Grade</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+              <thead><tr><th>No.</th><th>Department</th><th>Grade</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
               <tbody>
                 {data.items.map((e) => editing === e.id ? (
                   <EditEmployee key={e.id} companyId={company.id} e={e} onCancel={() => setEditing(null)} onSaved={(m) => { setEditing(null); setNote(m); reload(); }} />
                 ) : (
                   <tr key={e.id}>
-                    <td>{e.employee_no}</td><td>{e.full_name}</td><td>{e.department}</td><td>{e.grade}</td>
+                    <td>{e.employee_no}</td><td>{e.department}</td><td>{e.grade}</td>
                     <td>{e.status === "active" ? "Active" : "Left"}</td>
                     {manage && (
                       <td>

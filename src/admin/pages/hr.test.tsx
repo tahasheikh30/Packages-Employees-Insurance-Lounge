@@ -56,7 +56,8 @@ describe("Employees", () => {
     }, <Employees />).calls;
     const user = userEvent.setup();
     const row = await screen.findByRole("row", { name: /E1001/ });
-    expect(within(row).getByText("Amna Khan")).toBeInTheDocument();
+    expect(within(row).getByText("E1001")).toBeInTheDocument();
+    expect(within(row).queryByText("Amna Khan")).not.toBeInTheDocument();
     await user.click(within(row).getByRole("button", { name: /remove amna khan/i }));
     expect(calls.some((c) => c.key.endsWith("/deactivate"))).toBe(false);
     await user.click(screen.getByRole("button", { name: /yes, remove/i }));
