@@ -129,16 +129,13 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             <span className="chip acc"><Icon name="lock" size={13} /> Signed in{me ? ` · ${me.username}` : ""}</span>
           </div>
           <div className="ttl"><span className="ptile"><Icon name={meta.icon} size={24} /></span><h1>{product.name}: {plan.name}</h1></div>
-          <ol className="stepper">
-            <li className="cur"><span className="n"><Icon name="file" size={12} /></span><b>Your details and payment</b></li>
-          </ol>
         </div>
       </div>
       <div className="in"><div className="wiz"><div>
       <form className="wcard stack" onSubmit={send} style={{ marginBottom: 40 }}>
         {job && (
-          <fieldset className="mine" aria-describedby="mine-note">
-            <legend>Your details</legend>
+          <section className="mine stack" aria-labelledby="mine-title" aria-describedby="mine-note">
+            <h2 id="mine-title">Your details</h2>
             <p className="hint" id="mine-note">These come from your employee record and cannot be changed here. If something is wrong, ask HR to correct it.</p>
             {active.length > 1 && (
               <div className="field">
@@ -158,7 +155,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
               <Field label="Mobile" value={job.mobile ?? "Not on record"} disabled />
               <Field label="CNIC" value={`Ending in ${job.cnic_last4}`} disabled />
             </div>
-          </fieldset>
+          </section>
         )}
         {pricing.map((k) =>
           options[k] ? (
