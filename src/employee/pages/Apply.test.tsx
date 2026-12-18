@@ -257,6 +257,7 @@ describe("Apply", () => {
       "POST /api/applications": () => ({ status: 201, body: { id: "app1" } }),
       "POST /api/applications/app1/documents/cnic_front": () => ({ status: 201, body: {} }),
       "POST /api/applications/app1/documents/picture_3": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents-done": () => ({ body: { notified: true } }),
     });
     const user = userEvent.setup();
     const { container } = renderApply();
@@ -265,7 +266,7 @@ describe("Apply", () => {
     expect(within(group).getByLabelText("Father / husband name")).toHaveValue("Raza Khan");
     expect(within(group).getByLabelText("City")).toHaveValue("Karachi");
     expect(within(group).getByLabelText("NTN")).toHaveValue("Not on record");
-    expect(within(group).getByLabelText("Politically exposed person")).toHaveValue("No");
+    expect(within(group).getByLabelText("Politically exposed person (PEP)")).toHaveValue("No");
     expect(within(group).getByLabelText("Date of birth")).toBeDisabled();
     expect(await axe(container)).toHaveNoViolations();
 
@@ -289,6 +290,7 @@ describe("Apply", () => {
     const keys = calls.map((c) => c.key);
     expect(keys.indexOf("POST /api/applications")).toBeLessThan(keys.indexOf("POST /api/applications/app1/documents/cnic_front"));
     expect(keys).toContain("POST /api/applications/app1/documents/picture_3");
+    expect(keys.indexOf("POST /api/applications/app1/documents-done")).toBeGreaterThan(keys.indexOf("POST /api/applications/app1/documents/picture_3"));
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({
       inputs: { tracker: true, car_company: "Toyota", vehicle_color: "White", filer: "Filer", tracker_vendor: "Tracker Co", vehicle_value: "3200000", registration_no: "ABC-123" },
     });
