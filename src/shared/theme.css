@@ -388,3 +388,10 @@ select:disabled { background-color: var(--surface-2); opacity: .65; cursor: not-
 select:required:invalid { color: var(--ink-3); }              /* the "Choose a ..." line looks like a placeholder */
 select option { background: var(--surface); color: var(--ink); }
 select option:disabled { color: var(--ink-3); }
+
+/* Payroll consent on the purchase form: the wording reads as a quiet block, with room before the tick box and the button. */
+fieldset.consent { margin: 24px 0 8px; }
+fieldset.consent > legend { margin-bottom: 12px; }
+fieldset.consent > p { margin: 0 0 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; font-size: 14.5px; color: var(--ink-2); }
+fieldset.consent label { margin-bottom: 0; min-height: 44px; }
+.wcard .btn.lg { margin-top: 12px; }
