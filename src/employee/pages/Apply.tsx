@@ -9,6 +9,7 @@ import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { useOptionalSession } from "../../shared/auth/AuthGate";
 import { metaFor } from "../productMeta";
+import { CarCompanyField } from "../CarCompanyField";
 
 type Plan = {
   id: string; name: string; period: string;
@@ -172,7 +173,9 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             <Field key={k} label={words(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
           ),
         )}
-        {Object.entries(details).map(([k, kind]) => (
+        {Object.entries(details).map(([k, kind]) => kind === "car_make" ? (
+          <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={!optional.includes(k)} />
+        ) : (
           <Field key={k} label={kind === "imei" ? "Device IMEI" : words(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
             inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
             value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
