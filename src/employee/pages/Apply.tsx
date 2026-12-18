@@ -25,7 +25,7 @@ type Employment = {
 };
 type Dependent = { id: string; relation: string; full_name: string };
 type Quote = {
-  gross: string; discount_percent: string; net: string; lines: { label: string; amount: string }[];
+  gross: string; discount_percent: string; net: string; consent_text_version: string; lines: { label: string; amount: string }[];
   payroll_options: { frequency: string; count: number; first_amount: string; total: string }[];
 };
 
@@ -50,6 +50,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [members, setMembers] = useState<string[]>([]);
   const [result, setResult] = useState<{ body: string; quote: Quote | null; error: string } | null>(null);
   const [frequency, setFrequency] = useState("");
+  const [agreed, setAgreed] = useState(""); // the price and instalments the consent box was ticked for
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
@@ -102,14 +103,17 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const payrollOptions = quote?.payroll_options ?? [];
   const chosen = payrollOptions.some((o) => o.frequency === frequency) ? frequency : payrollOptions.length === 1 ? payrollOptions[0].frequency : "";
 
+  // The tick belongs to one price and one way of paying it: change either and it has to be given again.
+  const terms = `${body}|${chosen}`;
+
   async function send(e: FormEvent) {
     e.preventDefault();
-    if (!quote || !chosen) return;
+    if (!quote || !chosen || agreed !== terms) return;
     setBusy(true); setError("");
     try {
       await api("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
+        body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
@@ -206,12 +210,26 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                     </label>
                   ))}
                 </fieldset>
+                {chosen && (
+                  <fieldset>
+                    <legend>Payroll consent</legend>
+                    <p>
+                      I authorise my employer to deduct the premium of {money(quote.net)} for this insurance from my salary, in the
+                      instalments I chose ({words(chosen).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
+                      before it is approved. (Wording version {quote.consent_text_version})
+                    </p>
+                    <label className="check">
+                      <input type="checkbox" checked={agreed === terms} onChange={(e) => setAgreed(e.target.checked ? terms : "")} required />
+                      <span>I have read and understood this, and I agree</span>
+                    </label>
+                  </fieldset>
+                )}
               </>
             )}
           </div>
           <ErrorBox>{current?.error || error}</ErrorBox>
           <button className="btn pri lg" disabled={busy || !quote}>Get plan</button>
-          <p className="hint">Underwriting reviews your request. You give payroll consent from My requests.</p>
+          <p className="hint">Underwriting reviews your request. Follow it from My requests.</p>
         </section>
       </form>
       </div>

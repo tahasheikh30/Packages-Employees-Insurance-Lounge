@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api, ApiError } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -7,7 +7,7 @@ import { PageHeading } from "../../shared/chrome";
 
 type App = {
   id: string; status: string; product: string; plan: string; premium_net: string; frequency: string;
-  review_note: string | null; consent_given: boolean; consent_text_version: string; submitted_at: string;
+  review_note: string | null; submitted_at: string;
   members: { full_name: string }[];
 };
 
@@ -15,23 +15,15 @@ const OPEN = ["submitted", "in_review", "info_requested", "approved"];
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 function Card({ a, reload }: { a: App; reload: () => void }) {
-  const [mode, setMode] = useState<"" | "consent" | "withdraw">("");
-  const [read, setRead] = useState(false);
+  const [mode, setMode] = useState<"" | "withdraw">("");
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const key = useRef(crypto.randomUUID());
 
   async function act(job: () => Promise<unknown>, done: string) {
     setError("");
     try { await job(); setNote(done); setMode(""); reload(); } catch (e) { setError(say(e)); }
   }
-  const consent = () => {
-    if (!read) return setError("Please tick the box to confirm you have read the wording.");
-    void act(() => api(`/api/applications/${a.id}/consent`, {
-      method: "POST", idempotent: key.current, body: { accept: true, text_version: a.consent_text_version },
-    }), "Consent recorded.");
-  };
 
   return (
     <article className="card stack" aria-label={a.product}>
@@ -52,32 +44,14 @@ function Card({ a, reload }: { a: App; reload: () => void }) {
         </form>
       )}
 
-      {mode === "consent" ? (
-        <div>
-          <p>
-            I authorise my employer to deduct the premium of {money(a.premium_net)} for this insurance from my salary, in the
-            instalments I chose ({words(a.frequency).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
-            before it is approved. (Wording version {a.consent_text_version})
-          </p>
-          <label className="check">
-            <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />
-            <span>I have read and understood this</span>
-          </label>
-          <div className="row"><button className="btn" onClick={consent}>I agree</button>
-            <button className="linkish" onClick={() => setMode("")}>Cancel</button></div>
-        </div>
-      ) : mode === "withdraw" ? (
+      {mode === "withdraw" ? (
         <div className="row">
           <span>Withdraw this request?</span>
           <button className="btn" onClick={() => void act(() => api(`/api/applications/${a.id}/withdraw`, { method: "POST" }), "Request withdrawn.")}>Yes, withdraw</button>
           <button className="linkish" onClick={() => setMode("")}>Keep it</button>
         </div>
       ) : (
-        <div className="row">
-          {OPEN.includes(a.status) && !a.consent_given && <button className="btn" onClick={() => setMode("consent")}>Give payroll consent</button>}
-          {a.consent_given && <span className="pill good">Payroll consent given</span>}
-          {OPEN.includes(a.status) && <button className="linkish" onClick={() => setMode("withdraw")}>Withdraw request</button>}
-        </div>
+        OPEN.includes(a.status) && <div className="row"><button className="linkish" onClick={() => setMode("withdraw")}>Withdraw request</button></div>
       )}
     </article>
   );

@@ -105,7 +105,7 @@ await step("quote and apply: Travel (choices, family)", async () => {
   }
   await amna.getByText(/you pay/i).waitFor(); await shot(amna, "employee-quote");
   await amna.getByRole("radio").first().check();
-  await amna.getByRole("button", { name: /get plan/i }).click();
+  await amna.getByRole("checkbox", { name: /i have read/i }).check(); await amna.getByRole("button", { name: /get plan/i }).click();
   await amna.getByRole("heading", { name: /my requests/i }).waitFor();
   await amna.getByRole("article", { name: /travel/i }).waitFor();
 });
@@ -117,7 +117,7 @@ await step("quote and apply: Motor", async () => {
   await shot(amna, "employee-motor-form");
   await amna.getByText(/you pay/i).waitFor();
   await amna.getByRole("radio").first().check();
-  await amna.getByRole("button", { name: /get plan/i }).click();
+  await amna.getByRole("checkbox", { name: /i have read/i }).check(); await amna.getByRole("button", { name: /get plan/i }).click();
   await amna.getByRole("heading", { name: /my requests/i }).waitFor();
   await shot(amna, "employee-requests-submitted");
 });
@@ -144,17 +144,13 @@ await step("ask Travel for more information", async () => {
   await uw.getByText(/information requested|info requested/i).first().waitFor(); await shot(uw, "staff-info-requested");
 });
 
-// ------------------------------------------------------------------ employee: reply, consent
-await step("employee replies and gives payroll consent", async () => {
+// ------------------------------------------------------------------ employee: reply
+await step("employee replies", async () => {
   await amna.reload();
   await amna.getByRole("link", { name: /my requests/i }).click();
   await amna.getByRole("article", { name: /travel/i }).getByLabel(/your reply/i).fill("Passport number ends 4321, copy sent by email.");
   await shot(amna, "employee-info-request");
   await amna.getByRole("button", { name: /send reply/i }).click(); await amna.getByText(/reply sent/i).waitFor();
-  await amna.getByRole("article", { name: /motor/i }).getByRole("button", { name: /give payroll consent/i }).click();
-  await shot(amna, "employee-consent");
-  await amna.getByRole("checkbox", { name: /i have read/i }).check(); await amna.getByRole("button", { name: /i agree/i }).click();
-  await amna.getByText(/consent recorded/i).waitFor(); await shot(amna, "employee-consent-done");
 });
 
 // ------------------------------------------------------------------ underwriter issues
