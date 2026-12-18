@@ -18,7 +18,7 @@ const travel = {
 };
 const quoteReply = {
   plan_id: "pl1", plan: "Europe Plus", product: "Travel Insurance", period: "trip", gross: "5000.00", discount_percent: "10.00", net: "4500.00",
-  lines: [{ label: "Premium", amount: "5000.00" }],
+  lines: [{ label: "Premium", amount: "5000.00" }], consent_text_version: "2026-12-v1",
   payroll_options: [{ frequency: "annual", count: 1, first_amount: "4500.00", total: "4500.00" }],
 };
 type Dep = { id: string; relation: string; full_name: string; date_of_birth: string; id_number_masked: string | null };
@@ -86,6 +86,7 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText(/duration days/i), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await screen.findByText(/you pay/i);
+    await user.click(screen.getByRole("checkbox", { name: /i have read/i }));
     await user.click(screen.getByRole("button", { name: /get plan/i }));
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/applications")).toBe(true));
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ employment_id: "e2" });
@@ -157,9 +158,13 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText(/duration days/i), "365");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(await screen.findByRole("radio", { name: /1 payment/i }));
+    // nothing is sent until the payroll consent under the payment details is ticked
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    expect(calls.some((c) => c.key === "POST /api/applications")).toBe(false);
+    await user.click(screen.getByRole("checkbox", { name: /i have read/i }));
     await user.click(screen.getByRole("button", { name: /get plan/i }));
     expect(await screen.findByRole("heading", { name: /my requests/i })).toBeInTheDocument();
-    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ plan_id: "pl1", frequency: "annual" });
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ plan_id: "pl1", frequency: "annual", consent_text_version: "2026-12-v1" });
   });
 
   it("shows the server's reason when no price can be given", async () => {
@@ -238,29 +243,11 @@ describe("Applications", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("records payroll consent only after the wording is read and ticked", async () => {
-    let given = false;
-    const calls = mockApi({
-      "GET /api/applications": () => ({ body: [app({ consent_given: given })] }),
-      "POST /api/applications/a1/consent": () => { given = true; return { status: 201, body: {} }; },
-    });
-    const user = userEvent.setup();
+  it("shows requests without any payroll consent controls", async () => {
+    mockApi({ "GET /api/applications": () => ({ body: [app({ consent_given: false }), app({ id: "a2", consent_given: true, product: "Motor" })] }) });
     render(<MemoryRouter><Applications /></MemoryRouter>);
-    await user.click(await screen.findByRole("button", { name: /give payroll consent/i }));
-    expect(screen.getByText(/deduct .* from my salary/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /i agree/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/tick the box/i);
-    await user.click(screen.getByRole("checkbox", { name: /i have read/i }));
-    await user.click(screen.getByRole("button", { name: /i agree/i }));
-    expect(await screen.findByText(/consent recorded/i)).toBeInTheDocument();
-    expect(calls.find((c) => c.key.endsWith("/consent"))?.body).toEqual({ accept: true, text_version: "2026-12-v1" });
-  });
-
-  it("does not offer consent twice, or on closed requests", async () => {
-    mockApi({ "GET /api/applications": () => ({ body: [app({ consent_given: true }), app({ id: "a2", status: "rejected", product: "Motor" })] }) });
-    render(<MemoryRouter><Applications /></MemoryRouter>);
-    await screen.findAllByRole("article");
-    expect(screen.queryByRole("button", { name: /give payroll consent/i })).not.toBeInTheDocument();
+    expect(await screen.findAllByRole("button", { name: /withdraw request/i })).toHaveLength(2);
+    expect(screen.queryByText(/payroll consent/i)).not.toBeInTheDocument();
   });
 
   it("lets the employee answer an information request", async () => {
