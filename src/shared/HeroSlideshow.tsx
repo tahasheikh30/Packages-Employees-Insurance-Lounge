@@ -6,8 +6,8 @@ import fallback from "./assets/home-hero.webp";
 const found = import.meta.glob("./assets/hero/*.{png,jpg,jpeg,webp,avif}", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const FROM_FOLDER = Object.keys(found).sort().map((k) => found[k]);
 
-export const HERO_IMAGES = FROM_FOLDER.length ? FROM_FOLDER : [fallback];
-export const HERO_ALT = "Packages Group: 70 years of building the future";
+const HERO_IMAGES = FROM_FOLDER.length ? FROM_FOLDER : [fallback];
+const HERO_ALT = "Packages Group: 70 years of building the future";
 const SLIDE_MS = 5000;
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

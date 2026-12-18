@@ -14,7 +14,7 @@ export type ProductRecord = {
   id: string; code: string; name: string; category: string; provider: string; provider_id: string; provider_name: string;
   pricing_strategy: string; description: string | null; icon: string | null; is_active: boolean; discount_percent: string;
 };
-export type Criteria = Record<string, string | number | boolean>;
+type Criteria = Record<string, string | number | boolean>;
 export type Rate = { method: string; criteria: Criteria; amount: string };
 export type Terms = Record<string, unknown>;
 export type PlanRecord = {
@@ -23,8 +23,8 @@ export type PlanRecord = {
 };
 
 // ------------------------------------------------------------------ plan terms
-export type Question = { key: string; options: string };      // options: comma separated, blank means any answer is accepted
-export type Detail = { key: string; kind: "text" | "money" };
+type Question = { key: string; options: string };      // options: comma separated, blank means any answer is accepted
+type Detail = { key: string; kind: "text" | "money" };
 export type TermsForm = {
   period: string; benefits: string; exclusions: string; roundTo: string; ageBasis: string;
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
