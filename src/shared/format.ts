@@ -4,7 +4,7 @@ export const money = (amount: string | number) =>
 export const day = (iso: string | null | undefined) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
 
-export const words = (s: string) => s === "imei" ? "IMEI" : s.replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const words = (s: string) => s === "imei" ? "IMEI" : s === "make_model" ? "Car model" : s === "car_company" ? "Car company" : s.replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 /** "igi-life" becomes "IGI Life": the catalogue sends provider codes, people read names. */
 export const providerName = (code: string) =>

@@ -208,6 +208,33 @@ describe("Apply", () => {
     });
   });
 
+  it("offers a list of car companies, and an Other choice that opens a box to type one", async () => {
+    const motor = {
+      id: "pr2", code: "motor", name: "Motor", category: "vehicle", provider: "igi-general", discount_percent: "0.00",
+      plans: [{
+        id: "pl1", code: "c", name: "Comprehensive", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [],
+        inputs: { pricing_keys: [], input_options: {}, detail_keys: { vehicle_value: "money", car_company: "car_make" }, optional_keys: ["car_company"] },
+      }],
+    };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [motor] }), "GET /api/dependents": () => ({ body: [] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    const list = await screen.findByLabelText("Car company");
+    expect(within(list).getByRole("option", { name: "Toyota" })).toBeInTheDocument();
+    expect(within(list).getByRole("option", { name: "Suzuki" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Car company name")).not.toBeInTheDocument();
+    await user.selectOptions(list, "Other");
+    await user.type(await screen.findByLabelText("Car company name"), "Dongfeng");
+    await user.type(screen.getByLabelText(/vehicle value/i), "3200000");
+    await screen.findByText(/you pay/i);
+    expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toMatchObject({ inputs: { vehicle_value: "3200000", car_company: "Dongfeng" } });
+    await user.selectOptions(list, "Honda");
+    expect(screen.queryByLabelText("Car company name")).not.toBeInTheDocument();
+  });
+
   it("does not ask for a price, or allow the request, until every required question is answered", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }), "GET /api/dependents": () => ({ body: [] }),
