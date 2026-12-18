@@ -16,6 +16,7 @@ import { Claims } from "./pages/Claims";
 import { Policies } from "./pages/Policies";
 import { Securities } from "./pages/Securities";
 import { Shell } from "./Shell";
+import { ScrollToTop } from "../shared/ScrollToTop";
 
 function Boxed({ children }: { children: ReactNode }) {
   return <><div className="in" style={{ paddingBottom: 40 }}>{children}</div><Footer /></>;
@@ -25,6 +26,7 @@ function Routed() {
   useLoadCustomIcons();
   return (
     <Shell>
+      <ScrollToTop />
       <Routes>
         <Route path="/catalogue" element={<Navigate to="/#catalogue" replace />} />
         <Route path="/settings" element={<SettingsPage />} />

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import { ScrollToTop } from "../shared/ScrollToTop";
 import { AccountMenu } from "../shared/AccountMenu";
 import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
@@ -61,6 +62,7 @@ function Shell() {
           </aside>
         )}
         <main className="page">
+          <ScrollToTop />
           <div className="in">
             {links.length === 0 ? (
               <Routes>
