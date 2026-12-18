@@ -211,14 +211,14 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                   ))}
                 </fieldset>
                 {chosen && (
-                  <fieldset>
+                  <fieldset className="consent">
                     <legend>Payroll consent</legend>
                     <p>
                       I authorise my employer to deduct the premium of {money(quote.net)} for this insurance from my salary, in the
                       instalments I chose ({words(chosen).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
                       before it is approved. (Wording version {quote.consent_text_version})
                     </p>
-                    <label className="check">
+                    <label>
                       <input type="checkbox" checked={agreed === terms} onChange={(e) => setAgreed(e.target.checked ? terms : "")} required />
                       <span>I have read and understood this, and I agree</span>
                     </label>
