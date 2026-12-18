@@ -14,7 +14,7 @@ export function Logos({ onClick }: { onClick?: () => void }) {
 }
 
 /** Company websites. Kept in one place so a changed address is a one-line fix. */
-export const COMPANY_SITES: [string, string][] = [
+const COMPANY_SITES: [string, string][] = [
   ["IGI General", "https://www.igi.com.pk"],
   ["IGI Life", "https://www.igilife.com.pk"],
   ["IGI Securities", "https://www.igisecurities.com.pk"],
