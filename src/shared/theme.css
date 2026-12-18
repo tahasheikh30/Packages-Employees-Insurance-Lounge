@@ -390,8 +390,9 @@ select option { background: var(--surface); color: var(--ink); }
 select option:disabled { color: var(--ink-3); }
 
 /* Payroll consent on the purchase form: one bordered block holds the wording and the tick box. */
-fieldset.consent { margin: 24px 0 8px; padding: 16px 18px 6px; border: 1px solid var(--line); border-radius: 12px; }
-fieldset.consent > legend { padding: 0 6px; margin-bottom: 4px; }
+fieldset.consent { margin: 24px 0 8px; padding: 18px 18px 6px; border: 1px solid var(--line); border-radius: 12px; }
+fieldset.consent > legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; }  /* floated so the title sits inside the border, not on it */
+fieldset.consent > legend + * { clear: both; }
 fieldset.consent > p { margin: 0 0 12px; line-height: 1.6; font-size: 14.5px; color: var(--ink-2); }
 fieldset.consent label { margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; min-height: 44px; }
 fieldset.consent label:has(input:checked) { border: 0; background: none; }
