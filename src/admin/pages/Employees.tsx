@@ -167,7 +167,7 @@ export function Employees() {
       {manage && <AddEmployee companyId={company.id} onAdded={(m) => { setNote(m); reload(); }} />}
       {manage && <UploadEmployees companyId={company.id} onDone={reload} />}
       <Notice>{note}</Notice>
-      <form className="row" onSubmit={(e: FormEvent) => { e.preventDefault(); setApplied(q.trim()); }} role="search">
+      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setApplied(q.trim()); }} role="search">
         <div className="field" style={{ flex: 1, margin: 0 }}>
           <label htmlFor="emp-q">Search by name or employee number</label>
           <input id="emp-q" value={q} onChange={(e) => setQ(e.target.value)} />

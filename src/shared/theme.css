@@ -397,3 +397,6 @@ fieldset.consent label { margin: 0; padding: 10px 0; border: 0; border-radius: 0
 fieldset.consent label:has(input:checked) { border: 0; background: none; }
 .wcard .btn.lg { margin-top: 12px; }
 .wcard .btn.lg + .hint { margin-top: 14px; }
+
+/* Search forms: the button lines up with the bottom of the field, not the middle of label plus field. */
+.row.search-row { align-items: flex-end; flex-wrap: nowrap; justify-content: flex-start; }
