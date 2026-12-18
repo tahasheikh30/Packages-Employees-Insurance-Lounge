@@ -588,3 +588,11 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:-.012em}
 .more{padding-block:8px 20px}.more h2{font-size:24px;margin-bottom:14px}.donec+.tl{margin-bottom:0}
 @media (max-width:860px){.gcard{grid-template-columns:1fr;padding:22px;gap:24px}}
 section.sec.grow{padding-top:96px;padding-bottom:8px}section.sec#how-it-works{padding-top:48px}
+
+/* Product header: the price and the button share one row, lined up under the title text and centred on each other. */
+.pd-cta{align-items:center;gap:20px}
+.pd-cta .price{margin-right:0;display:grid;gap:2px;align-content:center}
+.pd-cta .price small{line-height:1.2}
+.pd-cta .price b{line-height:1.1}
+.pd-cta .btn{margin:0;align-self:center}
+@media (min-width:640px){.pd-cta{padding-left:84px}}
