@@ -50,7 +50,7 @@ describe("Apply", () => {
     });
     const user = userEvent.setup();
     const { container } = renderApply();
-    const group = await screen.findByRole("group", { name: /your details/i });
+    const group = await screen.findByRole("region", { name: /your details/i });
     for (const [label, value] of [["Full name", "Amna Khan"], ["Employee number", "9001"], ["Company", "Packages Ltd"], ["Department", "Finance"],
       ["Grade", "M3"], ["Work email", "amna@packages.example"], ["Mobile", "0300-1112223"], ["CNIC", "Ending in 4567"]]) {
       const box = within(group).getByLabelText(label);
@@ -105,7 +105,7 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(screen.getByRole("checkbox", { name: /sana/i }));
     expect(await axe(container)).toHaveNoViolations();
-    expect(screen.getAllByRole("listitem").filter((li) => li.closest("ol.stepper"))).toHaveLength(1);
+    expect(container.querySelector(".stepper")).toBeNull();
     // the form and the payment details are one page with one button, and no separate quote or send step
     expect(screen.getByRole("heading", { name: "Payment details" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /get plan/i })).toHaveLength(1);
