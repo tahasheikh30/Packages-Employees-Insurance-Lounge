@@ -159,12 +159,12 @@ main.page .in > *, main.page .in form { min-width: 0; max-width: 100%; }
 }
 /* mid widths: the name gives way to the avatar so the nav is never clipped */
 @media (min-width: 861px) and (max-width: 1100px) { .amenu-name, .amenu-btn > .ic { display: none; } .amenu-btn { padding: 3px; } }
-section.mine { margin: 0 0 8px; min-width: 0; }
-section.mine .mine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
-section.mine input:disabled { background: var(--soft, #eef2f6); color: var(--ink-2); cursor: not-allowed; opacity: 1; -webkit-text-fill-color: var(--ink-2); }
-section.mine .mine-grid > .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 10px; }
-@media (max-width: 600px) { section.mine .mine-grid { grid-template-columns: 1fr; } }
-section.mine label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
+div.mine { margin: 0 0 8px; min-width: 0; }
+div.mine .mine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+div.mine input:disabled { background: var(--soft, #eef2f6); color: var(--ink-2); cursor: not-allowed; opacity: 1; -webkit-text-fill-color: var(--ink-2); }
+div.mine .mine-grid > .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 10px; }
+@media (max-width: 600px) { div.mine .mine-grid { grid-template-columns: 1fr; } }
+div.mine label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
 
 /* The "IGI Securities" link inside the home page perks list reads as part of the sentence. */
 .perks .perklink { color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
@@ -388,8 +388,8 @@ select:required:invalid { color: var(--ink-3); }              /* the "Choose a .
 select option { background: var(--surface); color: var(--ink); }
 select option:disabled { color: var(--ink-3); }
 
-/* Payroll consent on the purchase form: one bordered block holds the wording and the tick box. */
-fieldset.consent { margin: 24px 0 8px; padding: 18px 18px 6px; border: 1px solid var(--line); border-radius: 12px; }
+/* Payroll consent sits inside the payment details border, set off by a rule, not a second box. */
+fieldset.consent { margin: 8px 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 fieldset.consent > legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; }  /* floated so the title sits inside the border, not on it */
 fieldset.consent > legend + * { clear: both; }
 fieldset.consent > p { margin: 0 0 12px; line-height: 1.6; font-size: 14.5px; color: var(--ink-2); }

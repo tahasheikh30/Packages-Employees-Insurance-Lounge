@@ -132,10 +132,11 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         </div>
       </div>
       <div className="in"><div className="wiz"><div>
-      <form className="wcard stack" onSubmit={send} style={{ marginBottom: 40 }}>
+      <form className="stack" onSubmit={send} style={{ marginBottom: 40, gap: 24 }}>
+        <section className="wcard stack" aria-labelledby="details-title">
+        <h2 id="details-title">Your details</h2>
         {job && (
-          <section className="mine stack" aria-labelledby="mine-title" aria-describedby="mine-note">
-            <h2 id="mine-title">Your details</h2>
+          <div className="mine stack" aria-describedby="mine-note">
             <p className="hint" id="mine-note">These come from your employee record and cannot be changed here. If something is wrong, ask HR to correct it.</p>
             {active.length > 1 && (
               <div className="field">
@@ -155,7 +156,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
               <Field label="Mobile" value={job.mobile ?? "Not on record"} disabled />
               <Field label="CNIC" value={`Ending in ${job.cnic_last4}`} disabled />
             </div>
-          </section>
+          </div>
         )}
         {pricing.map((k) =>
           options[k] ? (
@@ -188,8 +189,9 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </fieldset>
         )}
+        </section>
 
-        <section className="stack" aria-label="Payment details" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
+        <section className="wcard stack" aria-label="Payment details">
           <h2>Payment details</h2>
           <div className="stack" aria-live="polite">
             {!ready && <p className="hint">Answer the questions above and your price and payment options will appear here.</p>}

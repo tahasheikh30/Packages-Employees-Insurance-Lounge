@@ -50,7 +50,8 @@ describe("Apply", () => {
     });
     const user = userEvent.setup();
     const { container } = renderApply();
-    const group = await screen.findByRole("region", { name: /your details/i });
+    await screen.findByLabelText("Full name");
+    const group = screen.getByRole("region", { name: /your details/i });
     for (const [label, value] of [["Full name", "Amna Khan"], ["Employee number", "9001"], ["Company", "Packages Ltd"], ["Department", "Finance"],
       ["Grade", "M3"], ["Work email", "amna@packages.example"], ["Mobile", "0300-1112223"], ["CNIC", "Ending in 4567"]]) {
       const box = within(group).getByLabelText(label);
