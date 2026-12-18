@@ -201,7 +201,7 @@ describe("Apply", () => {
     renderApply();
     await user.selectOptions(await screen.findByLabelText(/^tracker/i), "Yes");
     await user.selectOptions(screen.getByLabelText(/cover days/i), "10");
-    await user.type(screen.getByLabelText(/vehicle value/i), "3200000");
+    await user.type(screen.getByLabelText(/invoice price/i), "3200000");
     expect(screen.getByLabelText(/accessories value/i)).not.toBeRequired();
     await screen.findByText(/you pay/i);
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toEqual({
@@ -229,11 +229,82 @@ describe("Apply", () => {
     expect(screen.queryByLabelText("Car company name")).not.toBeInTheDocument();
     await user.selectOptions(list, "Other");
     await user.type(await screen.findByLabelText("Car company name"), "Dongfeng");
-    await user.type(screen.getByLabelText(/vehicle value/i), "3200000");
+    await user.type(screen.getByLabelText(/invoice price/i), "3200000");
     await screen.findByText(/you pay/i);
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toMatchObject({ inputs: { vehicle_value: "3200000", car_company: "Dongfeng" } });
     await user.selectOptions(list, "Honda");
     expect(screen.queryByLabelText("Car company name")).not.toBeInTheDocument();
+  });
+
+  it("asks the IGI motor questions, shows the SAP details read-only, and uploads the chosen documents after the request is made", async () => {
+    const motor = {
+      id: "pr2", code: "motor", name: "Motor", category: "vehicle", provider: "igi-general", discount_percent: "0.00",
+      plans: [{
+        id: "pl1", code: "c", name: "Comprehensive", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [],
+        inputs: {
+          pricing_keys: ["tracker"],
+          input_options: { tracker: [true, false], vehicle_color: ["White", "Black"], vehicle_use: ["Private", "Commercial"], filer: ["Filer", "Non-filer"] },
+          detail_keys: { car_company: "car_make", model_year: "year", vehicle_color: "choice", vehicle_use: "choice", filer: "choice",
+            tracker_vendor: "text", description: "long_text", vehicle_value: "money", engine_no: "text", chassis_no: "text", registration_no: "text" },
+          optional_keys: ["vehicle_use", "tracker_vendor", "description", "engine_no", "chassis_no", "registration_no"],
+        },
+      }],
+    };
+    const sap = { ...job, date_of_birth: "1990-05-20", gender: "female", profile: { father_name: "Raza Khan", city: "Karachi", politically_exposed: "no" } };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [motor] }), "GET /api/dependents": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [sap] }), "POST /api/quotes": () => ({ body: quoteReply }),
+      "POST /api/applications": () => ({ status: 201, body: { id: "app1" } }),
+      "POST /api/applications/app1/documents/cnic_front": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents/picture_3": () => ({ status: 201, body: {} }),
+    });
+    const user = userEvent.setup();
+    const { container } = renderApply();
+    const group = await screen.findByRole("region", { name: /your details/i });
+    await within(group).findByLabelText("Father / husband name");
+    expect(within(group).getByLabelText("Father / husband name")).toHaveValue("Raza Khan");
+    expect(within(group).getByLabelText("City")).toHaveValue("Karachi");
+    expect(within(group).getByLabelText("NTN")).toHaveValue("Not on record");
+    expect(within(group).getByLabelText("Politically exposed person")).toHaveValue("No");
+    expect(within(group).getByLabelText("Date of birth")).toBeDisabled();
+    expect(await axe(container)).toHaveNoViolations();
+
+    expect(screen.queryByLabelText("Tracker vendor")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Tracker device"), "true");
+    expect(screen.getByLabelText("Tracker vendor")).toBeRequired();
+    await user.selectOptions(screen.getByLabelText("Car company"), "Toyota");
+    await user.selectOptions(screen.getByLabelText("Vehicle manufacture year"), String(new Date().getFullYear()));
+    await user.selectOptions(screen.getByLabelText("Vehicle color"), "White");
+    await user.selectOptions(screen.getByLabelText("Filer status"), "Filer");
+    await user.type(screen.getByLabelText("Tracker vendor"), "Tracker Co");
+    await user.type(screen.getByLabelText(/invoice price/i), "3200000");
+    await user.type(screen.getByLabelText("Vehicle registration number"), "ABC-123");
+
+    await user.upload(screen.getByLabelText("CNIC copy, front"), new File(["x"], "front.png", { type: "image/png" }));
+    await user.upload(screen.getByLabelText("Picture 3"), new File(["x"], "car.jpg", { type: "image/jpeg" }));
+    await screen.findByText(/you pay/i);
+    await user.click(screen.getByLabelText(/I agree/i));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    await screen.findByRole("heading", { name: "My requests" });
+    const keys = calls.map((c) => c.key);
+    expect(keys.indexOf("POST /api/applications")).toBeLessThan(keys.indexOf("POST /api/applications/app1/documents/cnic_front"));
+    expect(keys).toContain("POST /api/applications/app1/documents/picture_3");
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({
+      inputs: { tracker: true, car_company: "Toyota", vehicle_color: "White", filer: "Filer", tracker_vendor: "Tracker Co", vehicle_value: "3200000", registration_no: "ABC-123" },
+    });
+  });
+
+  it("refuses a document of the wrong type before anything is sent", async () => {
+    const motor = {
+      id: "pr2", code: "motor", name: "Motor", category: "vehicle", provider: "igi-general", discount_percent: "0.00",
+      plans: [{ id: "pl1", code: "c", name: "Comprehensive", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [],
+        inputs: { pricing_keys: [], input_options: {}, detail_keys: { model_year: "year", vehicle_value: "money" }, optional_keys: [] } }],
+    };
+    mockApi({ "GET /api/catalogue/products": () => ({ body: [motor] }), "GET /api/dependents": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [job] }) });
+    const user = userEvent.setup({ applyAccept: false });
+    renderApply();
+    await user.upload(await screen.findByLabelText("Delivery order"), new File(["x"], "run.exe", { type: "application/x-msdownload" }));
+    expect(await screen.findByText(/choose a pdf, jpeg or png/i)).toBeInTheDocument();
   });
 
   it("does not ask for a price, or allow the request, until every required question is answered", async () => {

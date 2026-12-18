@@ -79,6 +79,18 @@ describe("ReviewDetail", () => {
     expect(screen.queryByRole("button", { name: /approve|reject|start review/i })).not.toBeInTheDocument();
   });
 
+  it("lists the papers and pictures the employee sent so the underwriter can open them", async () => {
+    open("/applications/a1", [g("application.read")], {
+      [url]: () => ({ body: detail({ documents: [
+        { kind: "cnic_front", filename: "front.png", mime_type: "image/png", size_bytes: 10 },
+        { kind: "picture_3", filename: "car.jpg", mime_type: "image/jpeg", size_bytes: 10 },
+      ] }) }),
+    });
+    expect(await screen.findByRole("button", { name: "Download CNIC copy, front" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download Picture 3" })).toBeInTheDocument();
+    expect(screen.getByText("front.png")).toBeInTheDocument();
+  });
+
   it("starts a review on a submitted request", async () => {
     let status = "submitted";
     const { calls } = open("/applications/a1", [g("application.read"), g("application.review")], {
