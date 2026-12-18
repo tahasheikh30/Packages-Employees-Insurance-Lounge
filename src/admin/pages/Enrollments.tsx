@@ -24,7 +24,7 @@ export function Enrollments() {
     <>
       <h1>Enrollments</h1>
       <p className="hint" style={{ maxWidth: "62ch" }}>Who has enrolled in which cover, and what it costs through payroll. Medical details are never shown here.</p>
-      <form className="row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
+      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
         <div className="field" style={{ flex: 1, margin: 0 }}>
           <label htmlFor="enr-q">Search by name, employee number or policy number</label>
           <input id="enr-q" value={q} onChange={(e) => setQ(e.target.value)} />
