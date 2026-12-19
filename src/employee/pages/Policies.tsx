@@ -13,6 +13,7 @@ export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
   premium_net: string; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
   claim_types: string[]; members: { relation: string; full_name: string }[];
+  bought_for?: { relation: string; full_name: string } | null;
 };
 
 type State = { k: "act" | "due" | "exp" | "stop"; label: string; cls: string; days: number | null };
@@ -90,7 +91,7 @@ function Card({ p }: { p: Policy }) {
       </div>
       <div className="nums">
         <div><small>Policy no.</small><b className="num">{p.policy_number}</b></div>
-        <div><small>Covered</small><b>{p.members.map((x) => x.full_name).join(", ")}</b></div>
+        <div><small>{p.bought_for ? "Bought for" : "Covered"}</small><b>{p.members.map((x) => x.full_name).join(", ")}</b></div>
         <div><small>Premium</small><b className="num">{money(p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
         <div><small>Valid</small><b>{day(p.start_date)} to {day(p.end_date)}</b></div>
       </div>

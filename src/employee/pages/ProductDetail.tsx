@@ -58,6 +58,7 @@ export function ProductDetail() {
                       <h3>{pl.name}</h3>
                       {pl.description && <p>{pl.description}</p>}
                       {pl.sum_insured && <small>Sum insured {money(pl.sum_insured)}</small>}
+                      {pl.buy_for_family !== false && <small className="hint" style={{ display: "block" }}>Can be bought for yourself or for a family member</small>}
                     </div>
                     <Link className="btn pri sm" to={`/apply/${pl.id}`} aria-label={`Get plan for ${pl.name}`}>Get plan <Icon name="arrow" size={16} /></Link>
                   </article>
@@ -77,7 +78,7 @@ export function ProductDetail() {
             {exclusions.length > 0 && (
               <section className="two">
                 <div className="box"><h3>Not covered</h3><ul className="lst no">{exclusions.map((x) => <li key={x}><Icon name="x" size={16} /><span>{x}</span></li>)}</ul></div>
-                <div className="box"><h3>Who can buy</h3><ul className="lst info"><li><Icon name="check" size={16} /><span>Packages Group employees</span></li><li><Icon name="check" size={16} /><span>Family members you add under My family</span></li></ul></div>
+                <div className="box"><h3>Who can buy</h3><ul className="lst info"><li><Icon name="check" size={16} /><span>Packages Group employees</span></li><li><Icon name="check" size={16} /><span>{p.plans.some((pl) => pl.buy_for_family !== false) ? "Yourself, or a family member you add under My family and pay for" : "Family members you add under My family"}</span></li></ul></div>
               </section>
             )}
           </div>

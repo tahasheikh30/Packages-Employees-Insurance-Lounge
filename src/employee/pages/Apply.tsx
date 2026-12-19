@@ -14,6 +14,7 @@ import { type DocumentSlot, MotorDocuments, documentProblem, slotsFor } from "..
 type Plan = {
   id: string; name: string; period: string;
   family_cover: boolean; // health and life plans where underwriting allows family members
+  buy_for_family?: boolean; // underwriting lets the employee buy this plan for a family member they pay for
   inputs: {
     pricing_keys: string[]; input_options: Record<string, (string | number | boolean)[]>; detail_keys: Record<string, string>;
     optional_keys?: string[];
@@ -75,6 +76,8 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [jobId, setJobId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<string[]>([]);
+  const [buyFor, setBuyFor] = useState<"self" | "family">("self"); // who the plan is bought for; the employee pays either way
+  const [insured, setInsured] = useState("");
   const [result, setResult] = useState<{ body: string; quote: Quote | null; error: string } | null>(null);
   const [frequency, setFrequency] = useState("");
   const [agreed, setAgreed] = useState(""); // the price and instalments the consent box was ticked for
@@ -128,8 +131,10 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
 
   // The price is worked out by itself once every required question is answered, and again whenever an answer changes,
   // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
-  const ready = [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
-  const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: members });
+  const forFamily = buyFor === "family" && plan.buy_for_family !== false;
+  const insuredId = forFamily && insured ? { insured_dependent_id: insured } : {};
+  const ready = !(forFamily && !insured) && [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId });
   useEffect(() => {
     if (!ready) return;
     let stale = false;
@@ -160,7 +165,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     try {
       const made = await api<{ id: string }>("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
+        body: { plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       const failed: string[] = [];
       for (const { kind, label } of slots) {
@@ -242,7 +247,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   );
   const familyPicker = (
     <>
-        {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
+        {plan.family_cover && !forFamily && (deps.data?.length ?? 0) > 0 && (
           <fieldset>
             <legend>Who else is covered</legend>
             {deps.data!.map((d) => (
@@ -317,6 +322,29 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <Field label="NTN" value={job.profile?.ntn ?? "Not on record"} disabled />
               </>}
             </div>
+          </div>
+        )}
+        {plan.buy_for_family !== false && (
+          <div className="ask-grid">
+            <div className="field">
+              <label htmlFor="in-buying-for">Buying for</label>
+              <select id="in-buying-for" value={buyFor} onChange={(e) => { setBuyFor(e.target.value as "self" | "family"); setInsured(""); setError(""); }}>
+                <option value="self">Myself</option>
+                <option value="family">A family member</option>
+              </select>
+            </div>
+            {buyFor === "family" && (deps.data?.length ?? 0) > 0 && (
+              <div className="field">
+                <label htmlFor="in-insured">Family member</label>
+                <select id="in-insured" value={insured} onChange={(e) => { setInsured(e.target.value); setError(""); }} required>
+                  <option value="">Choose</option>
+                  {deps.data!.map((d) => <option key={d.id} value={d.id}>{d.full_name} ({words(d.relation)})</option>)}
+                </select>
+              </div>
+            )}
+            {buyFor === "family" && deps.data && deps.data.length === 0 && (
+              <p className="hint">You have not added anyone yet. <Link to="/family">Add a family member</Link> first, then come back to this plan. You pay the premium from your payroll.</p>
+            )}
           </div>
         )}
         {profileAsked.length > 0 && (

@@ -8,6 +8,14 @@ describe("plan terms", () => {
     detail_keys: { imei: "text", device_value: "money" },
   };
 
+  it("keeps the buy-for-family setting only when the underwriter set it and the strategy allows it", () => {
+    expect(formFromTerms(handset).buyForFamily).toBeNull();
+    const off = formFromTerms({ ...handset, buy_for_family: false });
+    expect(off.buyForFamily).toBe(false);
+    expect(termsFromForm(off, ["period", "buy_for_family"])).toMatchObject({ buy_for_family: false });
+    expect(termsFromForm(off, ["period"])).not.toHaveProperty("buy_for_family");
+  });
+
   it("turns stored terms into form fields and back without changing them", () => {
     const form = formFromTerms(handset);
     expect(form.benefits).toBe("Theft\nScreen");

@@ -29,10 +29,11 @@ export type TermsForm = {
   period: string; benefits: string; exclusions: string; roundTo: string; ageBasis: string;
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
   familyCover: boolean | null; // null: not set, so the category's default applies
+  buyForFamily: boolean | null; // null: not set, so employees can buy for a family member
 };
 
 export const emptyTerms = (): TermsForm => ({
-  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null,
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null,
 });
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -51,6 +52,7 @@ export function formFromTerms(terms: Terms): TermsForm {
     benefits: list(terms.benefits).join("\n"),
     exclusions: list(terms.exclusions).join("\n"),
     familyCover: typeof terms.family_cover === "boolean" ? terms.family_cover : null,
+    buyForFamily: typeof terms.buy_for_family === "boolean" ? terms.buy_for_family : null,
     roundTo: terms.round_to == null ? "" : String(terms.round_to),
     ageBasis: String(terms.age_basis ?? ""),
     adultFrom, adultTo, childFrom, childTo,
@@ -68,6 +70,7 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
   put("exclusions", lines(f.exclusions));
   if (f.roundTo.trim()) put("round_to", Number(f.roundTo));
   if (f.familyCover !== null) put("family_cover", f.familyCover);
+  if (f.buyForFamily !== null) put("buy_for_family", f.buyForFamily);
   if (f.ageBasis) put("age_basis", f.ageBasis);
   if (f.adultFrom.trim() && f.adultTo.trim()) put("adult_ages", [Number(f.adultFrom), Number(f.adultTo)]);
   if (f.childFrom.trim() && f.childTo.trim()) put("child_ages", [Number(f.childFrom), Number(f.childTo)]);

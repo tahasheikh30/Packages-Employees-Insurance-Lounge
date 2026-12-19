@@ -9,6 +9,7 @@ type App = {
   id: string; status: string; product: string; plan: string; premium_net: string; frequency: string;
   review_note: string | null; submitted_at: string;
   members: { full_name: string }[];
+  bought_for?: { relation: string; full_name: string } | null;
 };
 
 const OPEN = ["submitted", "in_review", "info_requested", "approved"];
@@ -29,7 +30,7 @@ function Card({ a, reload }: { a: App; reload: () => void }) {
     <article className="card stack" aria-label={a.product}>
       <div className="row"><h2>{a.product}</h2><span className="pill">{words(a.status)}</span></div>
       <p>{a.plan} · {money(a.premium_net)} · {words(a.frequency)}</p>
-      <p className="hint">Sent {day(a.submitted_at.slice(0, 10))} · Covers {a.members.map((m) => m.full_name).join(", ")}</p>
+      <p className="hint">Sent {day(a.submitted_at.slice(0, 10))} · {a.bought_for ? "Bought for" : "Covers"} {a.members.map((m) => m.full_name).join(", ")}</p>
       {a.review_note && <p><strong>Note from underwriting:</strong> {a.review_note}</p>}
       <ErrorBox>{error}</ErrorBox>
       <Notice>{note}</Notice>

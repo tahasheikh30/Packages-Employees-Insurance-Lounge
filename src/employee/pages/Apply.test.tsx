@@ -119,6 +119,42 @@ describe("Apply", () => {
     });
   });
 
+  it("lets the employee buy for a family member they pay for, and sends only that member", async () => {
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: deps }),
+      "GET /api/me/employments": () => ({ body: [job] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    const buying = await screen.findByLabelText("Buying for");
+    expect(buying).toHaveValue("self");
+    expect(screen.queryByLabelText("Family member")).not.toBeInTheDocument();
+    await user.selectOptions(buying, "family");
+    await user.selectOptions(await screen.findByLabelText("Family member"), "d1");
+    expect(screen.queryByRole("checkbox", { name: /sana/i })).not.toBeInTheDocument();   // family cover is a different question
+    expect(screen.getByLabelText("Full name")).toHaveValue("Amna Khan");                  // the employee's details stay as they are
+    await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText("Days"), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    await screen.findByText(/you pay/i);
+    expect(calls.filter((c) => c.key === "POST /api/quotes").pop()?.body).toEqual({
+      plan_id: "pl1", inputs: { trip: "single", duration_days: 10, destination: "Paris" }, member_ids: [], insured_dependent_id: "d1",
+    });
+  });
+
+  it("does not offer buying for a family member when underwriting has turned it off", async () => {
+    mockApi({
+      "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], buy_for_family: false }] }] }),
+      "GET /api/dependents": () => ({ body: deps }),
+      "GET /api/me/employments": () => ({ body: [job] }),
+    });
+    renderApply();
+    await screen.findByLabelText("Full name");
+    expect(screen.queryByLabelText("Buying for")).not.toBeInTheDocument();
+  });
+
   it("hides who else is covered when the plan does not allow family members", async () => {
     mockApi({
       "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], family_cover: false }] }] }),
