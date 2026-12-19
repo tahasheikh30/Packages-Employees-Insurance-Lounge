@@ -162,6 +162,65 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
   }
 
+  const questions = (
+    <>
+        {pricing.map((k) =>
+          options[k] ? (
+            <div className="field" key={k}>
+              <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
+                <option value="">Choose</option>
+                {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
+              </select>
+            </div>
+          ) : (
+            <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
+          ),
+        )}
+        {shown.map(([k, kind]) => {
+          const required = !optional.includes(k) || k === "tracker_vendor";
+          if (kind === "car_make") return <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={required} />;
+          if (kind === "year" || kind === "choice") {
+            const list = kind === "year" ? YEARS : (options[k] ?? []).map(String);
+            return (
+              <div className="field" key={k}>
+                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+                <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required}>
+                  <option value="">Choose</option>
+                  {list.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </div>
+            );
+          }
+          if (kind === "long_text") {
+            return (
+              <div className="field" key={k}>
+                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+                <textarea id={`in-${k}`} rows={3} maxLength={250} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
+              </div>
+            );
+          }
+          return (
+            <Field key={k} label={kind === "imei" ? "Device IMEI" : labelFor(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
+              inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
+              value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
+          );
+        })}
+        {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
+          <fieldset>
+            <legend>Who else is covered</legend>
+            {deps.data!.map((d) => (
+              <label key={d.id} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+                <input type="checkbox" checked={members.includes(d.id)} onChange={() => toggle(d.id)} />
+                {d.full_name} ({d.relation})
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {motor && <MotorDocuments files={files} problems={fileProblems} onPick={pick} />}
+    </>
+  );
+
   return (
     <>
       <div className={`wiz-head ${meta.h}`}>
@@ -225,62 +284,14 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </div>
         )}
-        {motor && <h3 className="sub-head">Vehicle details</h3>}
-        {pricing.map((k) =>
-          options[k] ? (
-            <div className="field" key={k}>
-              <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
-              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
-                <option value="">Choose</option>
-                {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
-              </select>
-            </div>
-          ) : (
-            <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
-          ),
-        )}
-        {shown.map(([k, kind]) => {
-          const required = !optional.includes(k) || k === "tracker_vendor";
-          if (kind === "car_make") return <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={required} />;
-          if (kind === "year" || kind === "choice") {
-            const list = kind === "year" ? YEARS : (options[k] ?? []).map(String);
-            return (
-              <div className="field" key={k}>
-                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
-                <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required}>
-                  <option value="">Choose</option>
-                  {list.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              </div>
-            );
-          }
-          if (kind === "long_text") {
-            return (
-              <div className="field" key={k}>
-                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
-                <textarea id={`in-${k}`} rows={3} maxLength={250} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
-              </div>
-            );
-          }
-          return (
-            <Field key={k} label={kind === "imei" ? "Device IMEI" : labelFor(k)} type={kind === "money" ? "number" : "text"} min={kind === "money" ? 1 : undefined}
-              inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
-              value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
-          );
-        })}
-        {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
-          <fieldset>
-            <legend>Who else is covered</legend>
-            {deps.data!.map((d) => (
-              <label key={d.id} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
-                <input type="checkbox" checked={members.includes(d.id)} onChange={() => toggle(d.id)} />
-                {d.full_name} ({d.relation})
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {motor && <MotorDocuments files={files} problems={fileProblems} onPick={pick} />}
+        {!motor && questions}
         </section>
+        {motor && (
+        <section className="wcard stack" aria-labelledby="vehicle-title">
+        <h2 id="vehicle-title">Vehicle details</h2>
+        {questions}
+        </section>
+        )}
 
         <section className="wcard stack" aria-label="Payment details">
           <h2>Payment details</h2>
