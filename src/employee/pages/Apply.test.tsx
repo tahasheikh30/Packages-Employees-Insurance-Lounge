@@ -268,6 +268,7 @@ describe("Apply", () => {
     expect(within(group).getByLabelText("Father / husband name")).toHaveValue("Raza Khan");
     expect(within(group).getByLabelText("City")).toHaveValue("Karachi");
     expect(within(group).getByLabelText("NTN")).toHaveValue("Not on record");
+    expect(within(group).getByRole("heading", { name: "Vehicle details" })).toBeInTheDocument();
     expect(within(group).getByLabelText("Politically exposed person (PEP)")).toBeRequired();   // asked, not read from SAP
     expect(within(group).getByLabelText("Politically exposed person (PEP)")).toBeEnabled();
     expect(within(group).getByLabelText("Date of birth")).toBeDisabled();
