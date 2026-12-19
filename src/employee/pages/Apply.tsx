@@ -37,11 +37,11 @@ const LABELS: Record<string, string> = {
   vehicle_value: "Invoice price (Rs.)", accessories_value: "Accessories value (Rs.)", model_year: "Vehicle manufacture year",
   vehicle_color: "Vehicle color", vehicle_use: "Use of vehicle", filer: "Filer status", tracker: "Tracker device",
   tracker_vendor: "Tracker vendor", engine_no: "Vehicle engine number", chassis_no: "Vehicle chassis number",
-  registration_no: "Vehicle registration number",
+  registration_no: "Vehicle registration number", source_of_income: "Source of income", customer_profile: "Profile of customer",
+  politically_exposed: "Politically exposed person (PEP)", related_to_pep: "Related to a PEP",
 };
 const labelFor = (k: string) => LABELS[k] ?? words(k);
 const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, i) => String(new Date().getFullYear() + 1 - i));
-const yesNo = (v?: string) => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not on record");
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
@@ -202,10 +202,6 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <Field label="City" value={job.profile?.city ?? "Not on record"} disabled />
                 <Field label="Residential address" value={job.profile?.address ?? "Not on record"} disabled />
                 <Field label="NTN" value={job.profile?.ntn ?? "Not on record"} disabled />
-                <Field label="Source of income" value={job.profile?.source_of_income ?? "Not on record"} disabled />
-                <Field label="Profile of customer" value={job.profile?.customer_profile ?? "Not on record"} disabled />
-                <Field label="Politically exposed person (PEP)" value={yesNo(job.profile?.politically_exposed)} disabled />
-                <Field label="Related to a PEP" value={yesNo(job.profile?.related_to_pep)} disabled />
               </>}
             </div>
           </div>

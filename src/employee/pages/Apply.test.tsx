@@ -243,9 +243,11 @@ describe("Apply", () => {
         id: "pl1", code: "c", name: "Comprehensive", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [],
         inputs: {
           pricing_keys: ["tracker"],
-          input_options: { tracker: [true, false], vehicle_color: ["White", "Black"], vehicle_use: ["Private", "Commercial"], filer: ["Filer", "Non-filer"] },
+          input_options: { tracker: [true, false], vehicle_color: ["White", "Black"], vehicle_use: ["Private", "Commercial"], filer: ["Filer", "Non-filer"],
+            politically_exposed: ["Yes", "No"], related_to_pep: ["Yes", "No"] },
           detail_keys: { car_company: "car_make", model_year: "year", vehicle_color: "choice", vehicle_use: "choice", filer: "choice",
-            tracker_vendor: "text", description: "long_text", vehicle_value: "money", engine_no: "text", chassis_no: "text", registration_no: "text" },
+            tracker_vendor: "text", description: "long_text", vehicle_value: "money", engine_no: "text", chassis_no: "text", registration_no: "text",
+            source_of_income: "text", customer_profile: "text", politically_exposed: "choice", related_to_pep: "choice" },
           optional_keys: ["vehicle_use", "tracker_vendor", "description", "engine_no", "chassis_no", "registration_no"],
         },
       }],
@@ -266,7 +268,8 @@ describe("Apply", () => {
     expect(within(group).getByLabelText("Father / husband name")).toHaveValue("Raza Khan");
     expect(within(group).getByLabelText("City")).toHaveValue("Karachi");
     expect(within(group).getByLabelText("NTN")).toHaveValue("Not on record");
-    expect(within(group).getByLabelText("Politically exposed person (PEP)")).toHaveValue("No");
+    expect(within(group).getByLabelText("Politically exposed person (PEP)")).toBeRequired();   // asked, not read from SAP
+    expect(within(group).getByLabelText("Politically exposed person (PEP)")).toBeEnabled();
     expect(within(group).getByLabelText("Date of birth")).toBeDisabled();
     expect(await axe(container)).toHaveNoViolations();
 
@@ -280,6 +283,10 @@ describe("Apply", () => {
     await user.type(screen.getByLabelText("Tracker vendor"), "Tracker Co");
     await user.type(screen.getByLabelText(/invoice price/i), "3200000");
     await user.type(screen.getByLabelText("Vehicle registration number"), "ABC-123");
+    await user.type(screen.getByLabelText("Source of income"), "Salary");
+    await user.type(screen.getByLabelText("Profile of customer"), "Salaried");
+    await user.selectOptions(screen.getByLabelText("Politically exposed person (PEP)"), "No");
+    await user.selectOptions(screen.getByLabelText("Related to a PEP"), "Yes");
 
     await user.upload(screen.getByLabelText("CNIC copy, front"), new File(["x"], "front.png", { type: "image/png" }));
     await user.upload(screen.getByLabelText("Picture 3"), new File(["x"], "car.jpg", { type: "image/jpeg" }));
@@ -292,7 +299,8 @@ describe("Apply", () => {
     expect(keys).toContain("POST /api/applications/app1/documents/picture_3");
     expect(keys.indexOf("POST /api/applications/app1/documents-done")).toBeGreaterThan(keys.indexOf("POST /api/applications/app1/documents/picture_3"));
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({
-      inputs: { tracker: true, car_company: "Toyota", vehicle_color: "White", filer: "Filer", tracker_vendor: "Tracker Co", vehicle_value: "3200000", registration_no: "ABC-123" },
+      inputs: { tracker: true, car_company: "Toyota", vehicle_color: "White", filer: "Filer", tracker_vendor: "Tracker Co", vehicle_value: "3200000", registration_no: "ABC-123",
+        source_of_income: "Salary", customer_profile: "Salaried", politically_exposed: "No", related_to_pep: "Yes" },
     });
   });
 
