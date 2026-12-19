@@ -40,6 +40,8 @@ const LABELS: Record<string, string> = {
   registration_no: "Vehicle registration number", source_of_income: "Source of income", customer_profile: "Profile of customer",
   politically_exposed: "Politically exposed person (PEP)", related_to_pep: "Related to a PEP",
 };
+// SAP does not hold these, so the employee answers them. They sit with the employee's own details, not the vehicle questions.
+const PROFILE_KEYS = ["source_of_income", "customer_profile", "politically_exposed", "related_to_pep"];
 const labelFor = (k: string) => LABELS[k] ?? words(k);
 const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, i) => String(new Date().getFullYear() + 1 - i));
 
@@ -84,7 +86,9 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const motor = "model_year" in details; // vehicle plans ask for the full motor form and take documents
   const hasTracker = answers.tracker === "true";
   // The tracker vendor is only asked when a tracker is fitted, and then it is needed.
-  const shown = Object.entries(details).filter(([k]) => k !== "tracker_vendor" || hasTracker);
+  const asked = Object.entries(details).filter(([k]) => k !== "tracker_vendor" || hasTracker);
+  const shown = asked.filter(([k]) => !PROFILE_KEYS.includes(k));
+  const profileAsked = PROFILE_KEYS.filter((k) => k in details);
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setError(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setError(""); };
 
@@ -101,7 +105,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
       if (raw === undefined || raw === "") continue;
       out[k] = options[k] ? (options[k].find((o) => String(o) === raw) ?? raw) : /^\d+$/.test(raw) ? Number(raw) : raw;
     }
-    for (const [k] of shown) {
+    for (const [k] of asked) {
       const raw = (answers[k] ?? "").trim();
       if (raw !== "") out[k] = raw;
     }
@@ -110,7 +114,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
 
   // The price is worked out by itself once every required question is answered, and again whenever an answer changes,
   // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
-  const ready = [...pricing, ...shown.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const ready = [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
   const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: members });
   useEffect(() => {
     if (!ready) return;
@@ -204,6 +208,21 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <Field label="NTN" value={job.profile?.ntn ?? "Not on record"} disabled />
               </>}
             </div>
+          </div>
+        )}
+        {profileAsked.length > 0 && (
+          <div className="ask-grid">
+            {profileAsked.map((k) => details[k] === "choice" ? (
+              <div className="field" key={k}>
+                <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+                <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
+                  <option value="">Choose</option>
+                  {(options[k] ?? []).map((o) => <option key={String(o)} value={String(o)}>{String(o)}</option>)}
+                </select>
+              </div>
+            ) : (
+              <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
+            ))}
           </div>
         )}
         {pricing.map((k) =>
