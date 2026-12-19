@@ -1,4 +1,4 @@
-export type NavItem = { to: string; label: string; needs: string[]; group: string };
+type NavItem = { to: string; label: string; needs: string[]; group: string };
 
 /** A link shows when the account holds ANY of its permissions. */
 export const NAV: NavItem[] = [

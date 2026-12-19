@@ -5,7 +5,7 @@ import { AuthGate } from "../../shared/auth/AuthGate";
 import { mockApi } from "../../shared/testing";
 import { setToken } from "../../shared/session";
 
-export type Grant = { permission: string; all: boolean; targets: string[] };
+type Grant = { permission: string; all: boolean; targets: string[] };
 export const all = (permission: string): Grant => ({ permission, all: true, targets: [] });
 
 /** Signs in as staff holding `privileges`, serves `routes`, and renders `pages` at `path`. */

@@ -1,7 +1,7 @@
 import { api } from "../api";
 
-export type Challenge = { challenge_id: string; message: string };
-export type TokenReply = { access_token: string; token_type: "bearer"; must_change_password: boolean };
+type Challenge = { challenge_id: string; message: string };
+type TokenReply = { access_token: string; token_type: "bearer"; must_change_password: boolean };
 
 export const authApi = {
   methods: () => api<{ sso: boolean; password: boolean }>("/api/auth/methods"),

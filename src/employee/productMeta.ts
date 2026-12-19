@@ -1,6 +1,6 @@
 // How a product looks to employees. The catalogue holds the category, icon and description (staff set them in the
 // Catalogue screen); a product name is matched only as a fallback for products that have none of them.
-export type Meta = { cat: string; icon: string; h: string; blurb: string; nudge: string; area: string };
+type Meta = { cat: string; icon: string; h: string; blurb: string; nudge: string; area: string };
 
 const TABLE: [RegExp, Meta][] = [
   [/motor|car\b|vehicle/i, { cat: "vehicle", icon: "car", h: "h-motor", area: "Vehicle", blurb: "Comprehensive cover for your car against accidents, theft and natural events.", nudge: "Cover your car against accidents, theft and floods" }],
@@ -13,7 +13,7 @@ const TABLE: [RegExp, Meta][] = [
 const FALLBACK: Meta = { cat: "all", icon: "shield", h: "h-motor", area: "", blurb: "Cover at employee rates.", nudge: "Cover at employee rates" };
 
 /** What the API says about a product's look. Everything but the name may be missing. */
-export type Look = {
+type Look = {
   name: string; category?: string | null; icon?: string | null; description?: string | null;
   category_label?: string | null; category_chip?: string | null;
 };
