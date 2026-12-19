@@ -225,6 +225,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </div>
         )}
+        {motor && <h3 className="sub-head">Vehicle details</h3>}
         {pricing.map((k) =>
           options[k] ? (
             <div className="field" key={k}>
