@@ -61,7 +61,7 @@ describe("Apply", () => {
     expect(within(group).queryByText(/4567/, { selector: "label" })).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
     await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
-    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText("Days"), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await screen.findByText(/you pay/i);
     // nothing about the employee travels with the request: the server uses the signed-in person
@@ -84,7 +84,7 @@ describe("Apply", () => {
     await user.selectOptions(await screen.findByLabelText(/buying through/i), "e2");
     expect(screen.getByLabelText("Employee number")).toHaveValue("77");
     await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
-    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText("Days"), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await screen.findByText(/you pay/i);
     await user.click(screen.getByRole("checkbox", { name: /i have read/i }));
@@ -102,7 +102,7 @@ describe("Apply", () => {
     const user = userEvent.setup();
     const { container } = renderApply();
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
-    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText("Days"), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(screen.getByRole("checkbox", { name: /sana/i }));
     expect(await axe(container)).toHaveNoViolations();
@@ -156,7 +156,7 @@ describe("Apply", () => {
     const user = userEvent.setup();
     renderApply();
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "annual");
-    await user.type(screen.getByLabelText(/duration days/i), "365");
+    await user.type(screen.getByLabelText("Days"), "365");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     await user.click(await screen.findByRole("radio", { name: /1 payment/i }));
     // nothing is sent until the payroll consent under the payment details is ticked
@@ -176,7 +176,7 @@ describe("Apply", () => {
     const user = userEvent.setup();
     renderApply();
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
-    await user.type(screen.getByLabelText(/duration days/i), "10");
+    await user.type(screen.getByLabelText("Days"), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");
     expect(await screen.findByRole("alert")).toHaveTextContent(/no rate is set/i);
   });
@@ -302,6 +302,77 @@ describe("Apply", () => {
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({
       inputs: { tracker: true, car_company: "Toyota", vehicle_color: "White", filer: "Filer", tracker_vendor: "Tracker Co", vehicle_value: "3200000", registration_no: "ABC-123",
         source_of_income: "Salary", customer_profile: "Salaried", politically_exposed: "No", related_to_pep: "Yes" },
+    });
+  });
+
+  it("asks the IGI travel questions in four section cards, needs the declarations and the three papers, and sends them", async () => {
+    const trip = {
+      id: "pr3", code: "travel", name: "Travel Sure", category: "travel", provider: "igi-general", discount_percent: "0.00",
+      plans: [{
+        id: "pl1", code: "t", name: "Majestic", description: null, sum_insured: null, period: "trip", benefits: [], exclusions: [], family_cover: true,
+        inputs: {
+          pricing_keys: ["trip", "traveller", "duration_days"],
+          input_options: { trip: ["single", "annual"], traveller: ["individual", "family"], duration_days: [7, 14] },
+          detail_keys: { travel_from: "date", destination: "text", passport_no: "text", mother_name: "text", beneficiary_name: "text",
+            beneficiary_cnic: "text", beneficiary_relationship: "text", beneficiary_address: "long_text",
+            declaration_not_for_treatment: "declaration", declaration_good_health: "declaration", medical_history: "long_text" },
+          optional_keys: ["beneficiary_cnic", "medical_history"],
+        },
+      }],
+    };
+    const sap = { ...job, date_of_birth: "1990-05-20", gender: "female", profile: { city: "Karachi", address: "House 1", telephone: "021-111", cnic_issue_date: "2019-03-04" } };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [trip] }), "GET /api/dependents": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [sap] }), "POST /api/quotes": () => ({ body: quoteReply }),
+      "POST /api/applications": () => ({ status: 201, body: { id: "app1" } }),
+      "POST /api/applications/app1/documents/passport": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents/cnic_front": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents/cnic_back": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents-done": () => ({ body: { notified: true } }),
+    });
+    const user = userEvent.setup();
+    const { container } = renderApply();
+    const mine = await screen.findByRole("region", { name: /your details/i });
+    await within(mine).findByLabelText("City");
+    expect(within(mine).getByLabelText("Address")).toHaveValue("House 1");
+    expect(within(mine).getByLabelText("Phone")).toHaveValue("021-111");
+    expect(within(mine).queryByLabelText("NTN")).not.toBeInTheDocument();
+    expect(within(mine).getByLabelText("Passport number")).toBeRequired();
+    expect(within(mine).getByLabelText("Mother's name")).toBeEnabled();
+    for (const name of ["Trip details", "Beneficiary details", "Declaration", "Documents"]) expect(screen.getByRole("region", { name })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    expect(screen.getByLabelText("Beneficiary CNIC")).not.toBeRequired();
+    expect(screen.getByLabelText(/not travelling to receive medical treatment/i)).toBeRequired();
+
+    await user.type(within(mine).getByLabelText("Passport number"), "AB1234567");
+    await user.type(within(mine).getByLabelText("Mother's name"), "Nasreen Khan");
+    await user.selectOptions(screen.getByLabelText("Trip type"), "single");
+    await user.selectOptions(screen.getByLabelText("Travel type"), "individual");
+    await user.selectOptions(screen.getByLabelText("Days"), "7");
+    await user.type(screen.getByLabelText("Travelling from"), new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10));
+    await user.type(screen.getByLabelText("Destination"), "Worldwide");
+    await user.type(screen.getByLabelText("Beneficiary name"), "Sana Khan");
+    await user.type(screen.getByLabelText("Beneficiary relationship"), "Spouse");
+    await user.type(screen.getByLabelText("Beneficiary address"), "House 1, Karachi");
+    await user.click(screen.getByLabelText(/not travelling to receive medical treatment/i));
+    await user.click(screen.getByLabelText(/in good health/i));
+    await screen.findByText(/you pay/i);
+    await user.click(screen.getByLabelText(/I agree/i));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    expect(await screen.findByText(/Please add: Passport, CNIC front side, CNIC back side/)).toBeInTheDocument();   // the three papers are needed
+    expect(calls.map((c) => c.key)).not.toContain("POST /api/applications");
+
+    const png = (n: string) => new File(["x"], n, { type: "image/png" });
+    await user.upload(screen.getByLabelText("Passport *"), png("pass.png"));
+    await user.upload(screen.getByLabelText("CNIC front side *"), png("f.png"));
+    await user.upload(screen.getByLabelText("CNIC back side *"), png("b.png"));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    await screen.findByRole("heading", { name: "My requests" });
+    const keys = calls.map((c) => c.key);
+    expect(keys.indexOf("POST /api/applications/app1/documents-done")).toBeGreaterThan(keys.indexOf("POST /api/applications/app1/documents/cnic_back"));
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({
+      inputs: { trip: "single", traveller: "individual", duration_days: 7, destination: "Worldwide", passport_no: "AB1234567", mother_name: "Nasreen Khan",
+        beneficiary_name: "Sana Khan", declaration_not_for_treatment: "Yes", declaration_good_health: "Yes" },
     });
   });
 

@@ -9,7 +9,7 @@ import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { metaFor } from "../productMeta";
 import { CarCompanyField } from "../CarCompanyField";
-import { DOCUMENT_SLOTS, MotorDocuments, documentProblem } from "../MotorDocuments";
+import { type DocumentSlot, MotorDocuments, documentProblem, slotsFor } from "../MotorDocuments";
 
 type Plan = {
   id: string; name: string; period: string;
@@ -38,9 +38,21 @@ const LABELS: Record<string, string> = {
   tracker_vendor: "Tracker vendor", engine_no: "Vehicle engine number", chassis_no: "Vehicle chassis number",
   registration_no: "Vehicle registration number", source_of_income: "Source of income", customer_profile: "Profile of customer",
   politically_exposed: "Politically exposed person (PEP)", related_to_pep: "Related to a PEP",
+  trip: "Trip type", traveller: "Travel type", duration_days: "Days", travel_from: "Travelling from", destination: "Destination",
+  passport_no: "Passport number", mother_name: "Mother's name", beneficiary_name: "Beneficiary name", beneficiary_cnic: "Beneficiary CNIC",
+  beneficiary_relationship: "Beneficiary relationship", beneficiary_address: "Beneficiary address",
+  medical_history: "Existing ailment or medical history, if any",
+};
+// What the employee declares on a travel request. Both boxes must be ticked.
+const DECLARATIONS: Record<string, string> = {
+  declaration_not_for_treatment: "I am not travelling to receive medical treatment, diagnosis or consultation.",
+  declaration_good_health: "I am in good health and have never been treated for or advised that I have heart disease, abnormal blood pressure, kidney disease, cancer or diabetes.",
 };
 // SAP does not hold these, so the employee answers them. They sit with the employee's own details, not the vehicle questions.
-const PROFILE_KEYS = ["source_of_income", "customer_profile", "politically_exposed", "related_to_pep"];
+const PROFILE_KEYS = ["source_of_income", "customer_profile", "politically_exposed", "related_to_pep", "passport_no", "mother_name"];
+const BENEFICIARY_KEYS = ["beneficiary_name", "beneficiary_cnic", "beneficiary_relationship", "beneficiary_address"];
+const DECLARATION_KEYS = [...Object.keys(DECLARATIONS), "medical_history"];
+const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 const labelFor = (k: string) => LABELS[k] ?? words(k);
 const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, i) => String(new Date().getFullYear() + 1 - i));
 
@@ -82,10 +94,14 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const optional = plan.inputs.optional_keys ?? [];
   const motor = "model_year" in details; // vehicle plans ask for the full motor form and take documents
+  const travel = "passport_no" in details; // travel plans ask for the trip, beneficiary and declarations and take documents
+  const slots = slotsFor(motor ? "motor" : travel ? "travel" : "");
   const hasTracker = answers.tracker === "true";
   // The tracker vendor is only asked when a tracker is fitted, and then it is needed.
   const asked = Object.entries(details).filter(([k]) => k !== "tracker_vendor" || hasTracker);
-  const shown = asked.filter(([k]) => !PROFILE_KEYS.includes(k));
+  const shown = asked.filter(([k]) => !PROFILE_KEYS.includes(k) && !BENEFICIARY_KEYS.includes(k) && !DECLARATION_KEYS.includes(k));
+  const beneficiary = asked.filter(([k]) => BENEFICIARY_KEYS.includes(k));
+  const declarations = asked.filter(([k]) => DECLARATION_KEYS.includes(k));
   const profileAsked = PROFILE_KEYS.filter((k) => k in details);
   const set = (k: string, v: string) => { setAnswers({ ...answers, [k]: v }); setError(""); };
   const toggle = (id: string) => { setMembers(members.includes(id) ? members.filter((m) => m !== id) : [...members, id]); setError(""); };
@@ -137,6 +153,8 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!quote || !chosen || agreed !== terms) return;
+    const missing = slots.filter((x: DocumentSlot) => x.required && !files[x.kind]).map((x: DocumentSlot) => x.label);
+    if (missing.length) { setError(`Please add: ${missing.join(", ")}.`); return; }
     if (Object.values(fileProblems).some(Boolean)) { setError("Fix or remove the documents marked above, then send again."); return; }
     setBusy(true); setError("");
     try {
@@ -145,9 +163,9 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         body: { plan_id: plan.id, inputs: inputs(), member_ids: members, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       const failed: string[] = [];
-      for (const { kind, label } of DOCUMENT_SLOTS) {
+      for (const { kind, label } of slots) {
         const file = files[kind];
-        if (!motor || !file || sent.current.has(kind)) continue;
+        if (!file || sent.current.has(kind)) continue;
         try { await upload(`/api/applications/${made.id}/documents/${kind}`, file); sent.current.add(kind); } catch { failed.push(label); }
       }
       if (failed.length) {
@@ -155,27 +173,12 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         return;
       }
       // Underwriting is emailed now, with the PDF and whatever was sent. Not for plans that take no documents.
-      if (motor) await api(`/api/applications/${made.id}/documents-done`, { method: "POST" });
+      if (slots.length) await api(`/api/applications/${made.id}/documents-done`, { method: "POST" });
       navigate("/applications");
     } catch (err) { setError(say(err)); } finally { setBusy(false); }
   }
 
-  const questions = (
-    <>
-        {pricing.map((k) =>
-          options[k] ? (
-            <div className="field" key={k}>
-              <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
-              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
-                <option value="">Choose</option>
-                {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
-              </select>
-            </div>
-          ) : (
-            <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
-          ),
-        )}
-        {shown.map(([k, kind]) => {
+  const renderDetail = (k: string, kind: string) => {
           const required = !optional.includes(k) || k === "tracker_vendor";
           if (kind === "car_make") return <CarCompanyField key={k} label="Car company" value={answers[k] ?? ""} onChange={(v) => set(k, v)} required={required} />;
           if (kind === "year" || kind === "choice") {
@@ -203,7 +206,42 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
               inputMode={kind === "imei" ? "numeric" : undefined} hint={kind === "imei" ? "15 digits. Dial *#06# on the phone to see it." : undefined}
               value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />
           );
-        })}
+  };
+  const renderExtra = (k: string, kind: string) => {
+    const required = !optional.includes(k);
+    if (kind === "declaration") {
+      return (
+        <label key={k} className="check">
+          <input type="checkbox" checked={answers[k] === "Yes"} onChange={(e) => set(k, e.target.checked ? "Yes" : "")} required />
+          <span>{DECLARATIONS[k] ?? labelFor(k)}</span>
+        </label>
+      );
+    }
+    if (kind === "date") {
+      return <Field key={k} label={labelFor(k)} type="date" min={isoDay(0)} max={isoDay(365)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={required} />;
+    }
+    return renderDetail(k, kind);
+  };
+
+  const pricingFields = (
+    <>
+        {pricing.map((k) =>
+          options[k] ? (
+            <div className="field" key={k}>
+              <label htmlFor={`in-${k}`}>{labelFor(k)}</label>
+              <select id={`in-${k}`} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)}>
+                <option value="">Choose</option>
+                {options[k].map((o) => <option key={String(o)} value={String(o)}>{label(o)}</option>)}
+              </select>
+            </div>
+          ) : (
+            <Field key={k} label={labelFor(k)} value={answers[k] ?? ""} onChange={(e) => set(k, e.target.value)} required={!optional.includes(k)} />
+          ),
+        )}
+    </>
+  );
+  const familyPicker = (
+    <>
         {plan.family_cover && (deps.data?.length ?? 0) > 0 && (
           <fieldset>
             <legend>Who else is covered</legend>
@@ -215,7 +253,14 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </fieldset>
         )}
-        {motor && <MotorDocuments files={files} problems={fileProblems} onPick={pick} />}
+    </>
+  );
+  const questions = (
+    <>
+        {pricingFields}
+        {shown.map(([k, kind]) => renderExtra(k, kind))}
+        {familyPicker}
+        {motor && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
     </>
   );
 
@@ -253,6 +298,14 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
               <Field label="Work email" value={job.work_email} disabled />
               <Field label="Mobile" value={job.mobile ?? "Not on record"} disabled />
               <Field label="CNIC" value={`Ending in ${job.cnic_last4}`} disabled />
+              {travel && <>
+                <Field label="Gender" value={job.gender ? words(job.gender) : "Not on record"} disabled />
+                <Field label="Date of birth" value={job.date_of_birth ?? "Not on record"} disabled />
+                <Field label="CNIC issuance date" value={job.profile?.cnic_issue_date ?? "Not on record"} disabled />
+                <Field label="Phone" value={job.profile?.telephone ?? "Not on record"} disabled />
+                <Field label="City" value={job.profile?.city ?? "Not on record"} disabled />
+                <Field label="Address" value={job.profile?.address ?? "Not on record"} disabled />
+              </>}
               {motor && <>
                 <Field label="Father / husband name" value={job.profile?.father_name ?? "Not on record"} disabled />
                 <Field label="Gender" value={job.gender ? words(job.gender) : "Not on record"} disabled />
@@ -281,8 +334,30 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             ))}
           </div>
         )}
-        {!motor && questions}
+        {!motor && !travel && questions}
         </section>
+        {travel && (
+          <>
+            <section className="wcard stack" aria-labelledby="trip-title">
+              <h2 id="trip-title">Trip details</h2>
+              {pricingFields}
+              {shown.map(([k, kind]) => renderExtra(k, kind))}
+              {familyPicker}
+            </section>
+            <section className="wcard stack" aria-labelledby="beneficiary-title">
+              <h2 id="beneficiary-title">Beneficiary details</h2>
+              {beneficiary.map(([k, kind]) => renderExtra(k, kind))}
+            </section>
+            <section className="wcard stack" aria-labelledby="declaration-title">
+              <h2 id="declaration-title">Declaration</h2>
+              {declarations.map(([k, kind]) => renderExtra(k, kind))}
+            </section>
+            <section className="wcard stack" aria-labelledby="documents-title">
+              <h2 id="documents-title">Documents</h2>
+              <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />
+            </section>
+          </>
+        )}
         {motor && (
         <section className="wcard stack" aria-labelledby="vehicle-title">
         <h2 id="vehicle-title">Vehicle details</h2>
