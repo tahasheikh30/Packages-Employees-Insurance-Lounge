@@ -12,7 +12,7 @@ type Detail = {
   premium_period: string; frequency: string; details: Record<string, unknown>; review_note: string | null; reply_note: string | null;
   submitted_at: string; consent_given: boolean;
   employee: { full_name: string; employee_no: string; department: string | null; company: string; cnic_last4: string | null; date_of_birth: string | null };
-  members: { relation: string; full_name: string }[];
+  members: { relation: string; full_name: string; insured?: boolean }[];
   documents?: { kind: string; filename: string; mime_type: string; size_bytes: number }[];
   policy: { policy_number: string | null; status: string } | null;
 };
@@ -84,6 +84,7 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
           <h2>Cover</h2>
           <dl className="facts">
             <dt>Premium</dt><dd>{money(a.premium_net)} ({words(a.frequency).toLowerCase()}), after {Number(a.discount_percent)}% discount</dd>
+            {a.members.some((m) => m.insured) && <><dt>Bought for</dt><dd>A family member, paid by the employee</dd></>}
             <dt>Covered</dt><dd>{a.members.map((m) => `${m.full_name} (${m.relation})`).join(", ")}</dd>
             {Object.entries(shown(a.details.inputs)).map(([k, v]) => (<Fragment key={k}><dt>{words(k)}</dt><dd>{v}</dd></Fragment>))}
             <dt>Payroll consent</dt><dd>{a.consent_given ? "Given" : "Not yet given"}</dd>

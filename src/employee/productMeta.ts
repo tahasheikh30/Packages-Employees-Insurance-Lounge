@@ -68,7 +68,7 @@ export const onPolicy = (
   category_chip: p.product_category ? labels?.get(p.product_category)?.category_chip : undefined,
 });
 
-type Plan = { id: string; name: string; description: string | null; sum_insured: string | null; benefits: string[]; exclusions: string[] };
+type Plan = { id: string; name: string; description: string | null; sum_insured: string | null; benefits: string[]; exclusions: string[]; buy_for_family?: boolean };
 export type Product = {
   id: string; name: string; provider: string; discount_percent: string; plans: Plan[];
   category?: string | null; icon?: string | null; description?: string | null;

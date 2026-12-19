@@ -85,6 +85,13 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
           </label>
         )}
 
+        {has("buy_for_family") && (
+          <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+            <input type="checkbox" checked={terms.buyForFamily ?? true} onChange={(e) => set({ buyForFamily: e.target.checked })} />
+            Employees can buy this plan for a family member they pay for
+          </label>
+        )}
+
         {has("round_to") && <Field label="Round the premium to the nearest (PKR)" type="number" min={1} max={1000} value={terms.roundTo} onChange={(e) => set({ roundTo: e.target.value })} hint="Leave empty for no rounding." />}
 
         {has("pricing_keys") && (
