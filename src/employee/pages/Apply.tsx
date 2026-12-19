@@ -7,7 +7,6 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
-import { useOptionalSession } from "../../shared/auth/AuthGate";
 import { metaFor } from "../productMeta";
 import { CarCompanyField } from "../CarCompanyField";
 import { DOCUMENT_SLOTS, MotorDocuments, documentProblem } from "../MotorDocuments";
@@ -79,7 +78,6 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     sent.current.delete(kind);
   };
 
-  const me = useOptionalSession()?.me;
   const meta = metaFor(product);
   const { pricing_keys: pricing, input_options: options, detail_keys: details } = plan.inputs;
   const optional = plan.inputs.optional_keys ?? [];
@@ -227,7 +225,6 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         <div className="in">
           <div className="row1">
             <button type="button" className="crumb" onClick={() => navigate(`/products/${product.id}`)}><Icon name="cl" size={18} /> {product.name}</button>
-            <span className="chip acc"><Icon name="lock" size={13} /> Signed in{me ? ` · ${me.username}` : ""}</span>
           </div>
           <div className="ttl"><span className="ptile"><Icon name={meta.icon} size={24} /></span><h1>{product.name}: {plan.name}</h1></div>
         </div>
