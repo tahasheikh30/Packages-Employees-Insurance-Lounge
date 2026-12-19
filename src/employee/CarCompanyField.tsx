@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Field } from "../shared/ui";
 
 /** Car makers sold or assembled in Pakistan, plus the common imports. Anything else goes under "Other". */
-export const CAR_COMPANIES = [
+const CAR_COMPANIES = [
   "Suzuki", "Toyota", "Honda", "Daihatsu", "Hyundai", "Kia", "Changan", "MG", "Haval", "DFSK", "FAW", "Proton",
   "Nissan", "Mitsubishi", "Mazda", "Subaru", "Lexus", "Isuzu", "Ford", "Chevrolet", "Volkswagen", "Peugeot", "BMW",
   "Mercedes-Benz", "Audi", "Land Rover", "Volvo", "Porsche", "Jaguar", "Chery", "Jetour", "BAIC", "GAC", "United", "Prince", "Master",

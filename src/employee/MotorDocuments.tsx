@@ -9,7 +9,7 @@ export const DOCUMENT_SLOTS: { kind: string; label: string }[] = [
   ...Array.from({ length: 8 }, (_, i) => ({ kind: `picture_${i + 1}`, label: `Picture ${i + 1}` })),
 ];
 
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
 /** A short message when the file cannot be sent, or "" when it can. The server checks again by the file's contents. */

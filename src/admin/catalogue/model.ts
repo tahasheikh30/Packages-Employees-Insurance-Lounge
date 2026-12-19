@@ -79,7 +79,7 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
 }
 
 // ------------------------------------------------------------------ rate table
-export type Column = { key: string; label: string; choices?: { value: string; label: string }[]; number?: boolean };
+type Column = { key: string; label: string; choices?: { value: string; label: string }[]; number?: boolean };
 export type RateRow = { cells: string[]; amount: string };
 
 /** The columns a rate row has: set by the pricing method, and for fixed-amount products by the plan's own questions. */

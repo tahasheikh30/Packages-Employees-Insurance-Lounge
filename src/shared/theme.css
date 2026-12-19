@@ -12,8 +12,6 @@
 .field label { font-weight: 600; font-size: 13.5px; }
 .field .hint { margin-top: 0; }
 .field select, .field textarea { width: 100%; }
-.btn:not(.pri):not(.sec):not(.ghost):not(.inv):not(.danger):not(.dsolid) { background: var(--accent); color: var(--accent-ink); }
-.btn:not(.pri):not(.sec):not(.ghost):not(.inv):not(.danger):not(.dsolid):hover { background: var(--accent-deep); color: #fff; }
 .btn.block { width: 100%; }
 .linkish { background: none; border: 0; padding: .5rem 0; color: var(--accent-deep); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .alert { background: var(--bad-soft); color: var(--bad); padding: 12px 14px; border-radius: 12px; margin-bottom: 16px; font-size: 13.5px; }
@@ -32,7 +30,6 @@ main.page > .in { padding-block: 8px 50px; }
 main.page > .in > h1:first-child, main.page > .in > .row:first-child h1 { margin: 24px 0 14px; font-size: clamp(28px, 4vw, 38px); font-weight: 800; }
 main.page h2 { font-size: 20px; margin: 22px 0 10px; }
 main.page h3 { font-size: 16px; }
-.admin-brand { font: 700 20px var(--f-d); }
 
 .field input:not([type=checkbox]):not([type=radio]):not([type=file]) { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
 .field input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -172,10 +169,6 @@ div.mine label { display: block; border: 0; padding: 0; min-height: 0; backgroun
 .perks .perklink { color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 
 /* Securities pictures: the prototype boxes every label inside a fieldset, so plain labels and a quiet frame are set here. */
-fieldset.pics { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 8px; margin: 0 0 12px; min-width: 0; }
-fieldset.pics legend { font-weight: 700; padding: 0 6px; }
-fieldset.pics label { display: block; border: 0; padding: 0; min-height: 0; background: none; box-shadow: none; font-weight: 600; margin-bottom: 4px; }
-fieldset.pics .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 14px; }
 
 /* ---- Staff portal: the menu is a sidebar, not a row in the header ---- */
 .staffwrap { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 28px; align-items: start; }

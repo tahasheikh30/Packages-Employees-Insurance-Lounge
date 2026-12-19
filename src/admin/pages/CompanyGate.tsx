@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 
-export type Company = { id: string; code: string; name: string; is_active: boolean };
+type Company = { id: string; code: string; name: string; is_active: boolean };
 const Ctx = createContext<Company | null>(null);
 export const useCompany = (): Company => {
   const c = useContext(Ctx);
