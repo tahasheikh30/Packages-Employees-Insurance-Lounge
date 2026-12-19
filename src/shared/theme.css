@@ -370,7 +370,8 @@ details.faq[open] summary::after { content: "\2212"; }
 
 /* ---- Dropdowns: one look for every <select>, in light and dark ----
    The browser's own arrow and box are replaced by the same field style as the text inputs plus a drawn chevron.
-   (The list that opens is drawn by the browser; it follows the page's light or dark scheme and the colours below.) */
+   The list that opens is styled too where the browser supports it (Chrome and Edge 135 or later, `appearance: base-select`);
+   elsewhere the browser draws the list itself and it follows the page's light or dark scheme and the colours below. */
 :root { --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2347606F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
 :root[data-theme="dark"] { --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A4BBCC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
 @media (prefers-color-scheme: dark) {
@@ -389,6 +390,23 @@ select:disabled { background-color: var(--surface-2); opacity: .65; cursor: not-
 select:required:invalid { color: var(--ink-3); }              /* the "Choose a ..." line looks like a placeholder */
 select option { background: var(--surface); color: var(--ink); }
 select option:disabled { color: var(--ink-3); }
+
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select:not([multiple]):not([size]) { background-image: none; padding-right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  select:not([multiple]):not([size])::picker-icon { content: ""; flex: 0 0 18px; width: 18px; height: 18px; background: var(--chev) center / contain no-repeat; transition: rotate .2s; }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  select::picker(select) {
+    box-sizing: border-box; min-width: anchor-size(width); max-height: min(320px, 50vh); margin-top: 6px; padding: 6px;
+    background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  }
+  select option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; font: inherit; cursor: pointer; }
+  select option:hover, select option:focus-visible { background: var(--accent-soft); color: var(--ink); outline: 0; }
+  select option:checked { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+  select option:disabled { cursor: not-allowed; }
+  select option[value=""] { color: var(--ink-3); }
+}
 
 /* Payroll consent sits inside the payment details border, set off by a rule, not a second box. */
 fieldset.consent { margin: 8px 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
