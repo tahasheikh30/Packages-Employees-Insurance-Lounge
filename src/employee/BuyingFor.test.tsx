@@ -51,8 +51,4 @@ describe("BuyingFor", () => {
     expect(screen.getByRole("link", { name: "add it under My family" })).toHaveAttribute("href", "/family");
   });
 
-  it("tells vehicle buyers to upload the insured person's papers", () => {
-    show({ buyFor: "family", insured: "d1", ownerPapers: true });
-    expect(screen.getByText(/registration documents must be in the name of the person being insured/)).toBeInTheDocument();
-  });
 });

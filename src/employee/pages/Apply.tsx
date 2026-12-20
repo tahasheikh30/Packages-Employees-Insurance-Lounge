@@ -265,11 +265,15 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         )}
     </>
   );
+  const ownerNote = motor && forFamily && insuredPerson && (
+    <p className="hint">These papers must be in {insuredPerson.full_name}'s name, the person being insured, not yours.</p>
+  );
   const questions = (
     <>
         {pricingFields}
         {shown.map(([k, kind]) => renderExtra(k, kind))}
         {familyPicker}
+        {ownerNote}
         {motor && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
     </>
   );
@@ -335,7 +339,6 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             insured={insured}
             dependents={deps.data}
             declared={declared}
-            ownerPapers={motor}
             onBuyFor={(v) => { setBuyFor(v); setInsured(""); setDeclared(false); setError(""); }}
             onInsured={(v) => { setInsured(v); setDeclared(false); setError(""); }}
             onDeclared={setDeclared}
@@ -376,6 +379,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             </section>
             <section className="wcard stack" aria-labelledby="documents-title">
               <h2 id="documents-title">Documents</h2>
+              {ownerNote}
               <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />
             </section>
           </>
