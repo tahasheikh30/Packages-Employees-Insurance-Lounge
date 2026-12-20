@@ -156,7 +156,8 @@ main.page .in > *, main.page .in form { min-width: 0; max-width: 100%; }
 }
 /* mid widths: the name gives way to the avatar so the nav is never clipped */
 @media (min-width: 861px) and (max-width: 1100px) { .amenu-name, .amenu-btn > .ic { display: none; } .amenu-btn { padding: 3px; } }
-div.mine { margin: 0 0 8px; min-width: 0; }
+div.mine { margin: 0 0 8px; min-width: 0; gap: 18px; }          /* room between the note and the first row of fields */
+div.mine > .hint { line-height: 1.55; margin: 2px 0 0; }
 div.mine .mine-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
 div.mine input:disabled { background: var(--soft, #eef2f6); color: var(--ink-2); cursor: not-allowed; opacity: 1; -webkit-text-fill-color: var(--ink-2); }
 div.mine .mine-grid > .field { background: none; border: 0; padding: 0; box-shadow: none; margin: 0 0 10px; }
