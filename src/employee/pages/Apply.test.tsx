@@ -133,8 +133,9 @@ describe("Apply", () => {
     expect(screen.queryByLabelText("Family member")).not.toBeInTheDocument();
     await user.selectOptions(buying, "family");
     await user.selectOptions(await screen.findByLabelText("Family member"), "d1");
-    expect(screen.queryByRole("checkbox", { name: /sana/i })).not.toBeInTheDocument();   // family cover is a different question
+    expect(screen.queryByRole("checkbox", { name: /^sana/i })).not.toBeInTheDocument();   // family cover is a different question
     expect(screen.getByLabelText("Full name")).toHaveValue("Amna Khan");                  // the employee's details stay as they are
+    await user.click(screen.getByLabelText(/knows about this cover and agrees/));         // the insurer needs the declaration
     await user.selectOptions(screen.getByLabelText(/^trip/i), "single");
     await user.type(screen.getByLabelText("Days"), "10");
     await user.type(screen.getByLabelText(/destination/i), "Paris");

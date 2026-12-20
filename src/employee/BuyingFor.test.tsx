@@ -4,12 +4,13 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { BuyingFor } from "./BuyingFor";
 
-const people = [{ id: "d1", full_name: "Sana Khan", relation: "spouse" }];
+const people = [{ id: "d1", full_name: "Sana Khan", relation: "spouse", id_number_masked: "*****-*******-3" }];
 const show = (props: Partial<React.ComponentProps<typeof BuyingFor>> = {}) => {
   const onBuyFor = vi.fn();
   const onInsured = vi.fn();
-  render(<MemoryRouter><BuyingFor buyFor="self" insured="" dependents={people} onBuyFor={onBuyFor} onInsured={onInsured} {...props} /></MemoryRouter>);
-  return { onBuyFor, onInsured };
+  const onDeclared = vi.fn();
+  render(<MemoryRouter><BuyingFor buyFor="self" insured="" dependents={people} declared={false} onBuyFor={onBuyFor} onInsured={onInsured} onDeclared={onDeclared} {...props} /></MemoryRouter>);
+  return { onBuyFor, onInsured, onDeclared };
 };
 
 describe("BuyingFor", () => {
@@ -36,5 +37,22 @@ describe("BuyingFor", () => {
     show({ buyFor: "family", dependents: undefined });
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Family member")).not.toBeInTheDocument();
+  });
+
+  it("asks for the declaration once a family member is chosen and reports it", async () => {
+    const { onDeclared } = show({ buyFor: "family", insured: "d1" });
+    await userEvent.click(screen.getByLabelText(/Sana Khan knows about this cover and agrees/));
+    expect(onDeclared).toHaveBeenCalledWith(true);
+  });
+
+  it("warns when the chosen person has no ID number on file", () => {
+    show({ buyFor: "family", insured: "d1", dependents: [{ ...people[0], id_number_masked: null }] });
+    expect(screen.getByRole("alert")).toHaveTextContent("no CNIC or B-form number");
+    expect(screen.getByRole("link", { name: "add it under My family" })).toHaveAttribute("href", "/family");
+  });
+
+  it("tells vehicle buyers to upload the insured person's papers", () => {
+    show({ buyFor: "family", insured: "d1", ownerPapers: true });
+    expect(screen.getByText(/registration documents must be in the name of the person being insured/)).toBeInTheDocument();
   });
 });

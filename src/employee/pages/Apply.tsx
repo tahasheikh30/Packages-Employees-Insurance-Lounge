@@ -27,7 +27,7 @@ type Employment = {
   full_name: string; work_email: string; mobile: string | null; cnic_last4: string;
   date_of_birth?: string | null; gender?: string | null; profile?: Record<string, string>;
 };
-type Dependent = { id: string; relation: string; full_name: string };
+type Dependent = { id: string; relation: string; full_name: string; id_number_masked?: string | null };
 type Quote = {
   gross: string; discount_percent: string; net: string; consent_text_version: string; lines: { label: string; amount: string }[];
   payroll_options: { frequency: string; count: number; first_amount: string; total: string }[];
@@ -79,6 +79,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [members, setMembers] = useState<string[]>([]);
   const [buyFor, setBuyFor] = useState<BuyFor>("self"); // who the plan is bought for; the employee pays either way
   const [insured, setInsured] = useState("");
+  const [declared, setDeclared] = useState(false); // the insured family member knows and agrees
   const [result, setResult] = useState<{ body: string; quote: Quote | null; error: string } | null>(null);
   const [frequency, setFrequency] = useState("");
   const [agreed, setAgreed] = useState(""); // the price and instalments the consent box was ticked for
@@ -134,7 +135,10 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
   const forFamily = buyFor === "family" && plan.buy_for_family !== false;
   const insuredId = forFamily && insured ? { insured_dependent_id: insured } : {};
-  const ready = !(forFamily && !insured) && [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const declaration = forFamily && insured ? { insured_declaration: declared } : {};
+  const insuredPerson = deps.data?.find((d) => d.id === insured);
+  const familyReady = !forFamily || (!!insuredPerson?.id_number_masked && declared);
+  const ready = familyReady && [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
   const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId });
   useEffect(() => {
     if (!ready) return;
@@ -166,7 +170,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     try {
       const made = await api<{ id: string }>("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
+        body: { plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId, ...declaration, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       const failed: string[] = [];
       for (const { kind, label } of slots) {
@@ -330,8 +334,11 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             buyFor={buyFor}
             insured={insured}
             dependents={deps.data}
-            onBuyFor={(v) => { setBuyFor(v); setInsured(""); setError(""); }}
-            onInsured={(v) => { setInsured(v); setError(""); }}
+            declared={declared}
+            ownerPapers={motor}
+            onBuyFor={(v) => { setBuyFor(v); setInsured(""); setDeclared(false); setError(""); }}
+            onInsured={(v) => { setInsured(v); setDeclared(false); setError(""); }}
+            onDeclared={setDeclared}
           />
         )}
         {profileAsked.length > 0 && (
