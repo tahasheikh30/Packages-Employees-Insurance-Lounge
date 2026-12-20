@@ -8,7 +8,7 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 
 type Detail = {
-  id: string; status: string; product: string; plan: string; premium_gross: string; discount_percent: string; premium_net: string;
+  id: string; status: string; product: string; plan: string; premium_gross: string; discount_percent: string; premium_net: string; premium_charges?: string;
   premium_period: string; frequency: string; details: Record<string, unknown>; review_note: string | null; reply_note: string | null;
   submitted_at: string; consent_given: boolean;
   employee: { full_name: string; employee_no: string; department: string | null; company: string; cnic_last4: string | null; date_of_birth: string | null };
@@ -84,6 +84,7 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
           <h2>Cover</h2>
           <dl className="facts">
             <dt>Premium</dt><dd>{money(a.premium_net)} ({words(a.frequency).toLowerCase()}), after {Number(a.discount_percent)}% discount</dd>
+            {Number(a.premium_charges ?? 0) > 0 && <><dt>Taxes and fees</dt><dd>{money(a.premium_charges ?? "0")}</dd></>}
             {a.members.some((m) => m.insured) && <><dt>Bought for</dt><dd>A family member, paid by the employee</dd></>}
             <dt>Covered</dt><dd>{a.members.map((m) => `${m.full_name} (${m.relation})`).join(", ")}</dd>
             {Object.entries(shown(a.details.inputs)).map(([k, v]) => (<Fragment key={k}><dt>{words(k)}</dt><dd>{v}</dd></Fragment>))}

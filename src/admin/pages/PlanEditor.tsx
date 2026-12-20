@@ -92,6 +92,14 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
           </label>
         )}
 
+        {has("charges") && (
+          <div className="field">
+            <label htmlFor="in-charges">Taxes and fees on top of the premium</label>
+            <textarea id="in-charges" rows={3} value={terms.charges} onChange={(e) => set({ charges: e.target.value })} placeholder={"Sales tax: 16%\nPolicy fee: 50"} />
+            <p className="hint">One per line. A percent is taken on the premium after the employee discount; a plain number is a fixed amount in PKR. Employees see each line and pay the total. Leave empty for none.</p>
+          </div>
+        )}
+
         {has("round_to") && <Field label="Round the premium to the nearest (PKR)" type="number" min={1} max={1000} value={terms.roundTo} onChange={(e) => set({ roundTo: e.target.value })} hint="Leave empty for no rounding." />}
 
         {has("pricing_keys") && (

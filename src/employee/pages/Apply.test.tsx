@@ -119,6 +119,21 @@ describe("Apply", () => {
     });
   });
 
+  it("lists each tax and fee and what the employee pays in total", async () => {
+    mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: deps }),
+      "POST /api/quotes": () => ({ body: { ...quoteReply, charges: [{ label: "Sales tax", amount: "720.00" }], payable: "5220.00" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText("Days"), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    expect(await screen.findByText("Sales tax")).toBeInTheDocument();
+    expect(screen.getByText(/you pay/i).nextElementSibling).toHaveTextContent(/5,220/);
+  });
+
   it("lets the employee buy for a family member they pay for, and sends only that member", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }),

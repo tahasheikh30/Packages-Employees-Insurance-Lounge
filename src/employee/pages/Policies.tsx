@@ -11,7 +11,7 @@ import { daysUntil } from "./Home";
 
 export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
-  premium_net: string; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
+  premium_net: string; premium_payable?: string; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
   claim_types: string[]; members: { relation: string; full_name: string }[];
   bought_for?: { relation: string; full_name: string } | null;
 };
@@ -92,7 +92,7 @@ function Card({ p }: { p: Policy }) {
       <div className="nums">
         <div><small>Policy no.</small><b className="num">{p.policy_number}</b></div>
         <div><small>{p.bought_for ? "Bought for" : "Covered"}</small><b>{p.members.map((x) => x.full_name).join(", ")}</b></div>
-        <div><small>Premium</small><b className="num">{money(p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
+        <div><small>Premium</small><b className="num">{money(p.premium_payable ?? p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
         <div><small>Valid</small><b>{day(p.start_date)} to {day(p.end_date)}</b></div>
       </div>
       <Renewal p={p} st={st} />
@@ -116,7 +116,7 @@ export function Policies() {
   const cnt = (k: string) => list.filter((_, i) => (k === "active" ? states[i].k === "act" : k === "due" ? ["due", "exp"].includes(states[i].k) : states[i].k === "stop")).length;
   const shown = list.filter((_, i) => filter === "all" || (filter === "active" && states[i].k === "act") || (filter === "due" && ["due", "exp"].includes(states[i].k)) || (filter === "ended" && states[i].k === "stop"));
   const dues = list.map((p, i) => ({ p, d: states[i].days })).filter((x) => x.p.status === "active" && x.d !== null && x.d >= 0).sort((a, b) => a.d! - b.d!);
-  const yearly = list.filter((p) => p.status === "active").reduce((s, p) => s + Number(p.premium_net) * (p.frequency === "monthly" ? 12 : 1), 0);
+  const yearly = list.filter((p) => p.status === "active").reduce((s, p) => s + Number(p.premium_payable ?? p.premium_net) * (p.frequency === "monthly" ? 12 : 1), 0);
 
   return (
     <>

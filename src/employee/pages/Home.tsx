@@ -104,7 +104,7 @@ export function Home() {
   const active = list.filter((p) => p.status === "active");
   const dues = active.map((p) => ({ p, d: daysUntil(p.renewal_date ?? p.end_date) })).filter((x) => x.d !== null && x.d >= 0).sort((a, b) => a.d! - b.d!);
   const next = dues[0];
-  const monthly = active.reduce((s, p) => s + Number(p.premium_net) / (p.frequency === "monthly" ? 1 : 12), 0);
+  const monthly = active.reduce((s, p) => s + Number(p.premium_payable ?? p.premium_net) / (p.frequency === "monthly" ? 1 : 12), 0);
   const labels = labelsOf(products.data ?? []);
   const covered = new Set(active.map((p) => metaFor(onPolicy(p, labels)).area));
   const AREAS = areasOf(products.data ?? []);
