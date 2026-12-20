@@ -8,6 +8,7 @@ import { ErrorBox, Field } from "../../shared/ui";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { metaFor } from "../productMeta";
+import { BuyingFor, type BuyFor } from "../BuyingFor";
 import { CarCompanyField } from "../CarCompanyField";
 import { type DocumentSlot, MotorDocuments, documentProblem, slotsFor } from "../MotorDocuments";
 
@@ -76,7 +77,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [jobId, setJobId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [members, setMembers] = useState<string[]>([]);
-  const [buyFor, setBuyFor] = useState<"self" | "family">("self"); // who the plan is bought for; the employee pays either way
+  const [buyFor, setBuyFor] = useState<BuyFor>("self"); // who the plan is bought for; the employee pays either way
   const [insured, setInsured] = useState("");
   const [result, setResult] = useState<{ body: string; quote: Quote | null; error: string } | null>(null);
   const [frequency, setFrequency] = useState("");
@@ -325,27 +326,13 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
           </div>
         )}
         {plan.buy_for_family !== false && (
-          <div className="ask-grid">
-            <div className="field">
-              <label htmlFor="in-buying-for">Buying for</label>
-              <select id="in-buying-for" value={buyFor} onChange={(e) => { setBuyFor(e.target.value as "self" | "family"); setInsured(""); setError(""); }}>
-                <option value="self">Myself</option>
-                <option value="family">A family member</option>
-              </select>
-            </div>
-            {buyFor === "family" && (deps.data?.length ?? 0) > 0 && (
-              <div className="field">
-                <label htmlFor="in-insured">Family member</label>
-                <select id="in-insured" value={insured} onChange={(e) => { setInsured(e.target.value); setError(""); }} required>
-                  <option value="">Choose</option>
-                  {deps.data!.map((d) => <option key={d.id} value={d.id}>{d.full_name} ({words(d.relation)})</option>)}
-                </select>
-              </div>
-            )}
-            {buyFor === "family" && deps.data && deps.data.length === 0 && (
-              <p className="hint">You have not added anyone yet. <Link to="/family">Add a family member</Link> first, then come back to this plan. You pay the premium from your payroll.</p>
-            )}
-          </div>
+          <BuyingFor
+            buyFor={buyFor}
+            insured={insured}
+            dependents={deps.data}
+            onBuyFor={(v) => { setBuyFor(v); setInsured(""); setError(""); }}
+            onInsured={(v) => { setInsured(v); setError(""); }}
+          />
         )}
         {profileAsked.length > 0 && (
           <div className="ask-grid">
