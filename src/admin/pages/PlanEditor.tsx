@@ -92,6 +92,16 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
           </label>
         )}
 
+        {has("takaful") && (
+          <>
+            <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+              <input type="checkbox" checked={terms.takaful} onChange={(e) => set({ takaful: e.target.checked })} />
+              This is a takaful plan (shown to employees as a contribution, not a premium)
+            </label>
+            {terms.takaful && <Field label="Wakala fee (% of the contribution)" type="number" min={0} max={100} step="0.01" value={terms.wakalaFee} onChange={(e) => set({ wakalaFee: e.target.value })} hint="Shown to the employee as part of the contribution, not added to it. Leave empty to show none." />}
+          </>
+        )}
+
         {has("charges") && (
           <div className="field">
             <label htmlFor="in-charges">Taxes and fees on top of the premium</label>
