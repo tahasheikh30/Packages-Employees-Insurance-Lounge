@@ -30,11 +30,13 @@ export type TermsForm = {
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
   familyCover: boolean | null; // null: not set, so the category's default applies
   buyForFamily: boolean | null; // null: not set, so employees can buy for a family member
+  takaful: boolean;
+  wakalaFee: string; // takaful only: the share of the contribution kept as the operator's fee, shown to the employee
   charges: string; // taxes and fees, one per line: "Sales tax: 16%" or "Policy fee: 50"
 };
 
 export const emptyTerms = (): TermsForm => ({
-  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null, charges: "",
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null, charges: "", takaful: false, wakalaFee: "",
 });
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -55,6 +57,8 @@ export function formFromTerms(terms: Terms): TermsForm {
     familyCover: typeof terms.family_cover === "boolean" ? terms.family_cover : null,
     buyForFamily: typeof terms.buy_for_family === "boolean" ? terms.buy_for_family : null,
     charges: chargesText(terms.charges),
+    takaful: terms.takaful === true,
+    wakalaFee: terms.wakala_fee_percent == null ? "" : String(terms.wakala_fee_percent),
     roundTo: terms.round_to == null ? "" : String(terms.round_to),
     ageBasis: String(terms.age_basis ?? ""),
     adultFrom, adultTo, childFrom, childTo,
@@ -87,6 +91,8 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
   put("exclusions", lines(f.exclusions));
   if (f.roundTo.trim()) put("round_to", Number(f.roundTo));
   if (f.familyCover !== null) put("family_cover", f.familyCover);
+  if (f.takaful) put("takaful", true);
+  if (f.takaful && f.wakalaFee.trim()) put("wakala_fee_percent", f.wakalaFee.trim());
   if (f.charges.trim()) put("charges", parseCharges(f.charges));
   if (f.buyForFamily !== null) put("buy_for_family", f.buyForFamily);
   if (f.ageBasis) put("age_basis", f.ageBasis);

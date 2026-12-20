@@ -30,6 +30,8 @@ type Employment = {
 type Dependent = { id: string; relation: string; full_name: string; id_number_masked?: string | null };
 type Quote = {
   gross: string; discount_percent: string; net: string; consent_text_version: string; lines: { label: string; amount: string }[];
+  takaful?: boolean;
+  wakala_fee?: string | null;
   charges?: { label: string; amount: string }[];
   payable?: string;
   payroll_options: { frequency: string; count: number; first_amount: string; total: string }[];
@@ -403,9 +405,10 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <dl className="facts">
                   {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
                   {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}
-                  {(quote.charges ?? []).length > 0 && <><dt>Premium</dt><dd>{money(quote.net)}</dd></>}
+                  {(quote.charges ?? []).length > 0 && <><dt>{quote.takaful ? "Contribution" : "Premium"}</dt><dd>{money(quote.net)}</dd></>}
                   {(quote.charges ?? []).map((c) => (<Fragment key={c.label}><dt>{c.label}</dt><dd>{money(c.amount)}</dd></Fragment>))}
                   <dt>You pay</dt><dd><strong>{money(quote.payable ?? quote.net)}</strong></dd>
+                  {quote.takaful && quote.wakala_fee && <><dt>Wakala fee (included)</dt><dd>{money(quote.wakala_fee)}</dd></>}
                 </dl>
                 <fieldset>
                   <legend>How would you like it taken from your salary?</legend>
@@ -420,7 +423,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                   <fieldset className="consent">
                     <legend>Payroll consent</legend>
                     <p>
-                      I authorise my employer to deduct {money(quote.payable ?? quote.net)} (the premium and any taxes and fees) for this insurance from my salary, in the
+                      I authorise my employer to deduct {money(quote.payable ?? quote.net)} (the {quote.takaful ? "contribution" : "premium"} and any taxes and fees) for this insurance from my salary, in the
                       instalments I chose ({words(chosen).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
                       before it is approved. (Wording version {quote.consent_text_version})
                     </p>
