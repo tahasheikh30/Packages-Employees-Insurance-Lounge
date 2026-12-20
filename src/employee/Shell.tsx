@@ -4,6 +4,9 @@ import { useSession } from "../shared/auth/AuthGate";
 import { Logos } from "../shared/chrome";
 import { AccountMenu } from "../shared/AccountMenu";
 import { Icon } from "../shared/Icon";
+import { useLoad } from "../shared/useLoad";
+
+type Job = { employee_no: string; status: string };
 
 const NAV = [
   ["/", "home", "Products", true],
@@ -17,6 +20,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const { me, signOut } = useSession();
   const go = useNavigate();
   const name = me.username;
+  const jobs = useLoad<Job[]>("/api/me/employments");
+  const numbers = [...new Set((jobs.data ?? []).filter((j) => j.status === "active").map((j) => j.employee_no))];
+  const detail = numbers.length ? `Employee number ${numbers.join(", ")}` : "Employee";   // the sign-in name is not an employee number
   return (
     <>
       <header className="top">
@@ -28,7 +34,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <NavLink key={to} to={to} end={end}><Icon name={icon} size={17} />{label}</NavLink>
             ))}
           </nav>
-          <div className="emp"><AccountMenu name={name} detail={`Employee ID ${me.username}`} signOut={signOut} /></div>
+          <div className="emp"><AccountMenu name={name} detail={detail} signOut={signOut} /></div>
         </div>
       </header>
       <main className="page">{children}</main>

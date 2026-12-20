@@ -11,10 +11,23 @@ const me = { id: "u", username: "E1001", email: "e@x.pk", kind: "employee", must
 describe("employee portal", () => {
   it("signed-in employees land on their home", async () => {
     setToken("T");
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }) });
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }) });
     render(<MemoryRouter><App /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: /insurance lounge/i })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: /main/i })).toBeInTheDocument();
+  });
+
+  it("shows the employee number in the account menu, not the sign-in name", async () => {
+    setToken("T");
+    mockApi({
+      "GET /api/me": () => ({ body: { ...me, username: "taha" } }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [{ employee_no: "E1001", status: "active" }, { employee_no: "E2001", status: "left" }] }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><App /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /taha/i }));
+    expect(await screen.findByRole("menu")).toHaveTextContent("Employee number E1001");
+    expect(screen.getByRole("menu")).not.toHaveTextContent("E2001");        // only a job they still hold
   });
 
   const prod = (id: string, name: string, provider: string, category: string, extra = {}) => ({ id, code: id, name, category, category_label: category[0].toUpperCase() + category.slice(1), category_chip: category[0].toUpperCase() + category.slice(1), category_order: 10, icon: null, description: null, provider, discount_percent: "0.00", plans: [], ...extra });
@@ -22,7 +35,7 @@ describe("employee portal", () => {
 
   it("keeps IGI General, IGI Life and IGI Securities products apart, and hides Securities when filtering to one cover type", async () => {
     setToken("T");
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }) });
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }) });
     const user = userEvent.setup();
     render(<MemoryRouter><App /></MemoryRouter>);
     const general = await screen.findByRole("group", { name: "IGI General" });
@@ -43,7 +56,7 @@ describe("employee portal", () => {
     setToken("T");
     const added = prod("p9", "Pet Shield", "igi-general", "pets", { icon: "paw", description: "Vet bills and boarding for your pet.", category_label: "Pet care", category_chip: "Pets and more", category_order: 80 });
     mockApi({
-      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [...catalogue, added] }), "GET /api/policies": () => ({ body: [] }),
+      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [...catalogue, added] }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }),
       "GET /api/catalogue/icons": () => ({ body: { paw: "M4 4 L20 20" } }),
     });
     const user = userEvent.setup();
@@ -58,7 +71,7 @@ describe("employee portal", () => {
 
   it("shows one company at a time when it is chosen", async () => {
     setToken("T");
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }) });
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: catalogue }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }) });
     const user = userEvent.setup();
     render(<MemoryRouter><App /></MemoryRouter>);
     await screen.findByRole("group", { name: "IGI General" });
@@ -80,7 +93,7 @@ describe("employee portal", () => {
 
   it("has a footer with portal links, company sites, contact details and the app buttons", async () => {
     setToken("T");
-    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }) });
+    mockApi({ "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }) });
     render(<MemoryRouter><App /></MemoryRouter>);
     const foot = await screen.findByRole("contentinfo");
     const links = within(foot).getAllByRole("link").map((a) => a.getAttribute("href"));
@@ -97,7 +110,7 @@ describe("employee portal", () => {
   it("opens on the home page for the next account after someone signs out from another page", async () => {
     setToken("T");
     mockApi({
-      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }),
+      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }),
       "POST /api/auth/logout": () => ({ status: 204 }), "GET /api/auth/methods": () => ({ body: { sso: false, password: true } }),
       "POST /api/auth/login": () => ({ body: { challenge_id: "c1", message: "Code sent" } }),
       "POST /api/auth/otp/verify": () => ({ body: { access_token: "T2", token_type: "bearer", must_change_password: false } }),
@@ -119,7 +132,7 @@ describe("employee portal", () => {
   it("finishes an SAP sign-in on /sso/callback without needing a token first", async () => {
     mockApi({
       "POST /api/auth/sso/exchange": () => ({ body: { access_token: "SSO", token_type: "bearer", must_change_password: false } }),
-      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }),
+      "GET /api/me": () => ({ body: me }), "GET /api/catalogue/products": () => ({ body: [] }), "GET /api/policies": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [] }),
     });
     render(<MemoryRouter initialEntries={["/sso/callback"]}><App ssoHash="#code=xyz" /></MemoryRouter>);
     expect(await screen.findByText(/welcome back/i)).toBeInTheDocument();
