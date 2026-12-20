@@ -13,6 +13,35 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe("catalogue cache", () => {
+  it("asks for the catalogue once, per account, and again after any change", async () => {
+    fetchMock.mockImplementation(async () => reply(200, [{ id: 1 }]));
+    setToken("a");
+    await api("/api/catalogue/products");
+    await api("/api/catalogue/products");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    setToken("b");                                            // another account never sees a's copy
+    await api("/api/catalogue/products");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await api("/api/anything", { method: "POST", body: {} });
+    await api("/api/catalogue/products");
+    expect(fetchMock).toHaveBeenCalledTimes(4);               // the POST, then a fresh read
+    await api("/api/me");
+    await api("/api/me");
+    expect(fetchMock).toHaveBeenCalledTimes(6);               // nothing but the catalogue is kept
+  });
+
+  it("forgets a copy after a minute", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async () => reply(200, []));
+    await api("/api/catalogue/icons");
+    vi.advanceTimersByTime(61_000);
+    await api("/api/catalogue/icons");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});
+
 describe("api client", () => {
   it("sends JSON bodies and parses the reply", async () => {
     fetchMock.mockResolvedValue(reply(200, { ok: 1 }));
