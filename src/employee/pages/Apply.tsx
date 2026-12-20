@@ -30,6 +30,8 @@ type Employment = {
 type Dependent = { id: string; relation: string; full_name: string };
 type Quote = {
   gross: string; discount_percent: string; net: string; consent_text_version: string; lines: { label: string; amount: string }[];
+  charges?: { label: string; amount: string }[];
+  payable?: string;
   payroll_options: { frequency: string; count: number; first_amount: string; total: string }[];
 };
 
@@ -390,7 +392,9 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 <dl className="facts">
                   {quote.lines.map((l) => (<Fragment key={l.label}><dt>{l.label}</dt><dd>{money(l.amount)}</dd></Fragment>))}
                   {Number(quote.discount_percent) > 0 && <><dt>Employee discount</dt><dd>{Number(quote.discount_percent)}%</dd></>}
-                  <dt>You pay</dt><dd><strong>{money(quote.net)}</strong></dd>
+                  {(quote.charges ?? []).length > 0 && <><dt>Premium</dt><dd>{money(quote.net)}</dd></>}
+                  {(quote.charges ?? []).map((c) => (<Fragment key={c.label}><dt>{c.label}</dt><dd>{money(c.amount)}</dd></Fragment>))}
+                  <dt>You pay</dt><dd><strong>{money(quote.payable ?? quote.net)}</strong></dd>
                 </dl>
                 <fieldset>
                   <legend>How would you like it taken from your salary?</legend>
@@ -405,7 +409,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                   <fieldset className="consent">
                     <legend>Payroll consent</legend>
                     <p>
-                      I authorise my employer to deduct the premium of {money(quote.net)} for this insurance from my salary, in the
+                      I authorise my employer to deduct {money(quote.payable ?? quote.net)} (the premium and any taxes and fees) for this insurance from my salary, in the
                       instalments I chose ({words(chosen).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
                       before it is approved. (Wording version {quote.consent_text_version})
                     </p>
@@ -431,7 +435,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             <div><span>Product</span><span>{product.name}</span></div>
             <div><span>Plan</span><span>{plan.name}</span></div>
             <div><span>Provider</span><span>{providerName(product.provider)}</span></div>
-            {quote && <div><span>Total</span><span>{money(quote.net)}</span></div>}
+            {quote && <div><span>Total</span><span>{money(quote.payable ?? quote.net)}</span></div>}
           </div>
         </div>
       </aside>

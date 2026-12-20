@@ -30,10 +30,11 @@ export type TermsForm = {
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];
   familyCover: boolean | null; // null: not set, so the category's default applies
   buyForFamily: boolean | null; // null: not set, so employees can buy for a family member
+  charges: string; // taxes and fees, one per line: "Sales tax: 16%" or "Policy fee: 50"
 };
 
 export const emptyTerms = (): TermsForm => ({
-  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null,
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null, charges: "",
 });
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -53,12 +54,28 @@ export function formFromTerms(terms: Terms): TermsForm {
     exclusions: list(terms.exclusions).join("\n"),
     familyCover: typeof terms.family_cover === "boolean" ? terms.family_cover : null,
     buyForFamily: typeof terms.buy_for_family === "boolean" ? terms.buy_for_family : null,
+    charges: chargesText(terms.charges),
     roundTo: terms.round_to == null ? "" : String(terms.round_to),
     ageBasis: String(terms.age_basis ?? ""),
     adultFrom, adultTo, childFrom, childTo,
     questions: list(terms.pricing_keys).map((key) => ({ key, options: (options[key] ?? []).map(String).join(", ") })),
     details: Object.entries(details).map(([key, kind]) => ({ key, kind: kind === "money" ? "money" : "text" })),
   };
+}
+
+type Charge = { label: string; percent?: string; amount?: string };
+
+const chargesText = (value: unknown): string =>
+  (Array.isArray(value) ? (value as Charge[]) : []).map((c) => `${c.label}: ${c.percent != null ? `${c.percent}%` : c.amount}`).join("\n");
+
+/** "Sales tax: 16%" is a share of the premium, "Policy fee: 50" a fixed amount. A line that does not fit is kept as typed, so the server explains it. */
+export function parseCharges(text: string): Charge[] {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
+    const at = line.lastIndexOf(":");
+    const label = (at < 0 ? line : line.slice(0, at)).trim();
+    const value = at < 0 ? "" : line.slice(at + 1).trim();
+    return value.endsWith("%") ? { label, percent: value.slice(0, -1).trim() } : { label, amount: value };
+  });
 }
 
 /** Only the keys the pricing method accepts are sent, so an unused field can never be rejected. */
@@ -70,6 +87,7 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
   put("exclusions", lines(f.exclusions));
   if (f.roundTo.trim()) put("round_to", Number(f.roundTo));
   if (f.familyCover !== null) put("family_cover", f.familyCover);
+  if (f.charges.trim()) put("charges", parseCharges(f.charges));
   if (f.buyForFamily !== null) put("buy_for_family", f.buyForFamily);
   if (f.ageBasis) put("age_basis", f.ageBasis);
   if (f.adultFrom.trim() && f.adultTo.trim()) put("adult_ages", [Number(f.adultFrom), Number(f.adultTo)]);

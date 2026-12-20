@@ -8,6 +8,14 @@ describe("plan terms", () => {
     detail_keys: { imei: "text", device_value: "money" },
   };
 
+  it("reads taxes and fees from one line each: a percent of the premium or a fixed amount", () => {
+    const charges = [{ label: "Sales tax", percent: "16" }, { label: "Policy fee", amount: "50" }];
+    const form = formFromTerms({ ...handset, charges });
+    expect(form.charges).toBe("Sales tax: 16%\nPolicy fee: 50");
+    expect(termsFromForm(form, ["period", "charges"])).toMatchObject({ charges });
+    expect(termsFromForm(formFromTerms(handset), ["period", "charges"])).not.toHaveProperty("charges");
+  });
+
   it("keeps the buy-for-family setting only when the underwriter set it and the strategy allows it", () => {
     expect(formFromTerms(handset).buyForFamily).toBeNull();
     const off = formFromTerms({ ...handset, buy_for_family: false });
