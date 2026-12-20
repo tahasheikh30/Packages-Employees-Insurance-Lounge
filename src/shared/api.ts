@@ -23,6 +23,12 @@ export function setUnauthorizedHandler(fn: (() => void) | null): void {
   onUnauthorized = fn;
 }
 
+// The catalogue changes rarely and is the same on every page, so a signed-in browser asks for it once a minute at most.
+// Keyed by token so another account never sees it, and emptied by any change the user makes (staff edit it here too).
+const CACHE_MS = 60_000;
+const cache = new Map<string, { at: number; data: unknown }>();
+const cacheable = (path: string, method: string) => method === "GET" && path.startsWith("/api/catalogue/");
+
 const GENERIC = "Something went wrong. Please try again.";
 
 async function failure(res: Response): Promise<ApiError> {
@@ -46,10 +52,15 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     headers["Idempotency-Key"] = typeof opts.idempotent === "string" ? opts.idempotent : crypto.randomUUID();
   }
 
+  const method = opts.method ?? "GET";
+  const key = `${token ?? ""} ${path}`;
+  const hit = cacheable(path, method) ? cache.get(key) : undefined;
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.data as T;
+
   let res: Response;
   try {
     res = await fetch(path, {
-      method: opts.method ?? "GET",
+      method,
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
@@ -62,8 +73,16 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     onUnauthorized?.();
   }
   if (!res.ok) throw await failure(res);
+  if (method !== "GET") cache.clear();
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const data = (await res.json()) as T;
+  if (cacheable(path, method)) cache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+/** For tests, and for a sign-out that must leave nothing behind. */
+export function clearApiCache(): void {
+  cache.clear();
 }
 
 /** Sends one file as multipart form data. The browser sets the boundary, so no Content-Type here. */
