@@ -3,6 +3,7 @@ type NavItem = { to: string; label: string; needs: string[]; group: string };
 /** A link shows when the account holds ANY of its permissions. */
 export const NAV: NavItem[] = [
   { to: "/applications", label: "Applications", needs: ["application.read"], group: "Work" },
+  { to: "/cancellations", label: "Cancellations", needs: ["policy.issue"], group: "Work" },
   { to: "/claims", label: "Claims", needs: ["claim.read"], group: "Work" },
   { to: "/catalogue", label: "Catalogue", needs: ["plan.read"], group: "Work" },
   { to: "/securities", label: "Securities", needs: ["securities.read"], group: "Work" },

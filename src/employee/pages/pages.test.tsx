@@ -31,6 +31,28 @@ describe("Policies", () => {
     expect(await screen.findByText(/no policies yet/i)).toBeInTheDocument();
   });
 
+  it("asks for a reason, sends the cancellation request and says what happens next", async () => {
+    const calls = mockApi({
+      "GET /api/policies": () => ({ body: [policy] }),
+      "POST /api/policies/p1/cancellation-request": () => ({ status: 201, body: {} }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Policies /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: /cancel this policy/i }));
+    expect(screen.getByRole("button", { name: /send cancellation request/i })).toBeDisabled();
+    await user.type(screen.getByLabelText(/why do you want to cancel/i), "Sold the car");
+    await user.click(screen.getByRole("button", { name: /send cancellation request/i }));
+    expect(await screen.findByText(/stays in force until underwriting confirms/i)).toBeInTheDocument();
+    expect(calls.find((c) => c.key.startsWith("POST"))?.body).toEqual({ reason: "Sold the car" });
+  });
+
+  it("shows a cancelled policy's refund and offers no actions", async () => {
+    mockApi({ "GET /api/policies": () => ({ body: [{ ...policy, status: "cancelled", cancellation: { effective_date: "2026-12-10", basis: "pro_rata", refund: "1000.00", note: null } }] }) });
+    render(<MemoryRouter><Policies /></MemoryRouter>);
+    expect(await screen.findByText(/refund due to you/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /cancel this policy/i })).not.toBeInTheDocument();
+  });
+
   it("sends a renewal request once and confirms it", async () => {
     const calls = mockApi({
       "GET /api/policies": () => ({ body: [policy] }),

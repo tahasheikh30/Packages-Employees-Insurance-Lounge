@@ -4,6 +4,7 @@ import { ScrollToTop } from "../shared/ScrollToTop";
 import { AccountMenu } from "../shared/AccountMenu";
 import { SettingsPage } from "../shared/SettingsPage";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
+import { Cancellations } from "./pages/Cancellations";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
 import { SecuritiesDesk } from "./pages/SecuritiesDesk";
 import { ReviewDetail } from "./pages/ReviewDetail";
@@ -74,6 +75,7 @@ function Shell() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/applications" element={<ReviewQueue />} />
                 <Route path="/applications/:id" element={<ReviewDetail />} />
+                <Route path="/cancellations" element={<Cancellations />} />
                 <Route path="/claims" element={<ClaimsDesk />} />
                 <Route path="/catalogue" element={<Catalogue />} />
                 <Route path="/catalogue/:id" element={<ProductPage />} />
