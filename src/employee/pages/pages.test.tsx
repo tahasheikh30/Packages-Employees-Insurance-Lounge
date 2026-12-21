@@ -31,6 +31,25 @@ describe("Policies", () => {
     expect(await screen.findByText(/no policies yet/i)).toBeInTheDocument();
   });
 
+  const endedDaysAgo = (n: number) => {
+    const end = new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+    return { ...policy, status: "expired", end_date: end, renewal_date: end };
+  };
+
+  it("still takes a renewal request shortly after the policy has expired, but offers no claim", async () => {
+    mockApi({ "GET /api/policies": () => ({ body: [endedDaysAgo(10)] }) });
+    render(<MemoryRouter><Policies /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /request renewal/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /make a claim/i })).not.toBeInTheDocument();
+  });
+
+  it("offers nothing on a policy that ended long ago", async () => {
+    mockApi({ "GET /api/policies": () => ({ body: [endedDaysAgo(60)] }) });
+    render(<MemoryRouter><Policies /></MemoryRouter>);
+    await screen.findByText("Expired");
+    expect(screen.queryByRole("button", { name: /request renewal/i })).not.toBeInTheDocument();
+  });
+
   it("sends a renewal request once and confirms it", async () => {
     const calls = mockApi({
       "GET /api/policies": () => ({ body: [policy] }),
@@ -55,8 +74,8 @@ describe("Policies", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/only active/i);
   });
 
-  it("hides renewal for policies that are not active", async () => {
-    mockApi({ "GET /api/policies": () => ({ body: [{ ...policy, status: "expired" }] }) });
+  it("hides renewal for policies that are active, or only just expired", async () => {
+    mockApi({ "GET /api/policies": () => ({ body: [{ ...policy, status: "cancelled" }] }) });
     render(<MemoryRouter><Policies /></MemoryRouter>);
     await screen.findByRole("article");
     expect(screen.queryByRole("button", { name: /request renewal/i })).not.toBeInTheDocument();
