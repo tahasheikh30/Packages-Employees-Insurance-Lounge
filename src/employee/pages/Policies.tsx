@@ -16,6 +16,9 @@ export type Policy = {
   bought_for?: { relation: string; full_name: string } | null;
 };
 
+// Underwriting still takes a renewal request for this long after a policy ends. The cover itself stops on the last day.
+const RENEWAL_GRACE_DAYS = 30;
+
 type State = { k: "act" | "due" | "exp" | "stop"; label: string; cls: string; days: number | null };
 function stateOf(p: Policy): State {
   const days = daysUntil(p.end_date);
@@ -98,6 +101,11 @@ function Card({ p }: { p: Policy }) {
       <Renewal p={p} st={st} />
       <ErrorBox>{error}</ErrorBox>
       <Notice>{sent ? "Your renewal request has been sent to the underwriting team." : ""}</Notice>
+      {p.status === "expired" && st.days !== null && st.days >= -RENEWAL_GRACE_DAYS && !sent && (
+        <div className="acts">
+          <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>
+        </div>
+      )}
       {p.status === "active" && (
         <div className="acts">
           {!sent && <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>}
