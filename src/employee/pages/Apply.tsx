@@ -15,12 +15,14 @@ import { type DocumentSlot, MotorDocuments, documentProblem, slotsFor } from "..
 type Plan = {
   id: string; name: string; period: string;
   family_cover: boolean; // health and life plans where underwriting allows family members
+  form?: OwnQuestion[]; // this plan's own questions, set by underwriting
   buy_for_family?: boolean; // underwriting lets the employee buy this plan for a family member they pay for
   inputs: {
     pricing_keys: string[]; input_options: Record<string, (string | number | boolean)[]>; detail_keys: Record<string, string>;
     optional_keys?: string[];
   };
 };
+type OwnQuestion = { key: string; label: string; type: "text" | "long_text" | "number" | "date" | "choice" | "yes_no"; required: boolean; options: string[]; help: string };
 type Product = { id: string; name: string; provider: string; plans: Plan[] };
 type Employment = {
   id: string; company_name: string; employee_no: string; department: string | null; grade: string | null; status: string;
@@ -80,6 +82,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const jobs = useLoad<Employment[]>("/api/me/employments");
   const [jobId, setJobId] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [own, setOwn] = useState<Record<string, string>>({}); // answers to the plan's own questions
   const [members, setMembers] = useState<string[]>([]);
   const [buyFor, setBuyFor] = useState<BuyFor>("self"); // who the plan is bought for; the employee pays either way
   const [insured, setInsured] = useState("");
@@ -137,12 +140,15 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
 
   // The price is worked out by itself once every required question is answered, and again whenever an answer changes,
   // so the payment choices sit on the same page as the form. A price always belongs to the answers it was worked out for.
+  const ownQuestions = plan.form ?? [];
+  const ownAnswers = () => Object.fromEntries(ownQuestions.filter((q) => (own[q.key] ?? "").trim() !== "").map((q) => [q.key, q.type === "yes_no" ? own[q.key] === "yes" : q.type === "number" ? Number(own[q.key]) : own[q.key].trim()]));
+  const ownReady = ownQuestions.every((q) => !q.required || (own[q.key] ?? "").trim() !== "");
   const forFamily = buyFor === "family" && plan.buy_for_family !== false;
   const insuredId = forFamily && insured ? { insured_dependent_id: insured } : {};
   const declaration = forFamily && insured ? { insured_declaration: declared } : {};
   const insuredPerson = deps.data?.find((d) => d.id === insured);
   const familyReady = !forFamily || (!!insuredPerson?.id_number_masked && declared);
-  const ready = familyReady && [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
+  const ready = familyReady && ownReady && [...pricing, ...asked.map(([k]) => k)].every((k) => optional.includes(k) || (answers[k] ?? "").trim() !== "");
   const body = JSON.stringify({ plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId });
   useEffect(() => {
     if (!ready) return;
@@ -174,7 +180,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     try {
       const made = await api<{ id: string }>("/api/applications", {
         method: "POST", idempotent: key.current,
-        body: { plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId, ...declaration, frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
+        body: { plan_id: plan.id, inputs: inputs(), member_ids: forFamily ? [] : members, ...insuredId, ...declaration, ...(ownQuestions.length ? { answers: ownAnswers() } : {}), frequency: chosen, consent_text_version: quote.consent_text_version, ...(active.length > 1 && job ? { employment_id: job.id } : {}) },
       });
       const failed: string[] = [];
       for (const { kind, label } of slots) {
@@ -393,6 +399,30 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         <h2 id="vehicle-title">Vehicle details</h2>
         {questions}
         </section>
+        )}
+
+        {ownQuestions.length > 0 && (
+          <section className="wcard stack" aria-labelledby="own-title">
+            <h2 id="own-title">More about this cover</h2>
+            {ownQuestions.map((q) => {
+              const id = `own-${q.key}`;
+              const put = (v: string) => { setOwn({ ...own, [q.key]: v }); setError(""); };
+              const value = own[q.key] ?? "";
+              return (
+                <div className="field" key={q.key}>
+                  <label htmlFor={id}>{q.label}{q.required ? "" : " (optional)"}</label>
+                  {q.type === "long_text" ? <textarea id={id} rows={3} maxLength={500} value={value} onChange={(e) => put(e.target.value)} aria-describedby={q.help ? `${id}-h` : undefined} />
+                    : q.type === "choice" || q.type === "yes_no" ? (
+                      <select id={id} value={value} onChange={(e) => put(e.target.value)} aria-describedby={q.help ? `${id}-h` : undefined}>
+                        <option value="">Choose</option>
+                        {q.type === "yes_no" ? <><option value="yes">Yes</option><option value="no">No</option></> : q.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    ) : <input id={id} type={q.type === "number" ? "number" : q.type === "date" ? "date" : "text"} maxLength={q.type === "text" ? 120 : undefined} value={value} onChange={(e) => put(e.target.value)} aria-describedby={q.help ? `${id}-h` : undefined} />}
+                  {q.help && <p className="hint" id={`${id}-h`}>{q.help}</p>}
+                </div>
+              );
+            })}
+          </section>
         )}
 
         <section className="wcard stack" aria-label="Payment details">

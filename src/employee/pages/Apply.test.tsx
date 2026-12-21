@@ -176,6 +176,34 @@ describe("Apply", () => {
     });
   });
 
+  it("asks the plan's own questions, waits for the required ones, and sends the answers", async () => {
+    const form = [
+      { key: "hospital", label: "Preferred hospital", type: "text", required: true, options: [], help: "Where you would like treatment" },
+      { key: "smoker", label: "Do you smoke?", type: "yes_no", required: true, options: [], help: "" },
+      { key: "room", label: "Room type", type: "choice", required: false, options: ["Private", "Shared"], help: "" },
+    ];
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], form }] }] }),
+      "GET /api/dependents": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [job] }),
+      "POST /api/quotes": () => ({ body: quoteReply }), "POST /api/applications": () => ({ status: 201, body: { id: "app1" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText("Days"), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    expect(screen.getByText("Where you would like treatment")).toBeInTheDocument();
+    expect(screen.getByLabelText(/room type \(optional\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/your price and payment options will appear here/i)).toBeInTheDocument();   // required answers missing
+    await user.type(screen.getByLabelText("Preferred hospital"), "Aga Khan");
+    await user.selectOptions(screen.getByLabelText("Do you smoke?"), "no");
+    await screen.findByText(/you pay/i);
+    await user.click(screen.getByLabelText(/i agree/i));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/applications")).toBe(true));
+    expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ answers: { hospital: "Aga Khan", smoker: false } });
+  });
+
   it("does not offer buying for a family member when underwriting has turned it off", async () => {
     mockApi({
       "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], buy_for_family: false }] }] }),

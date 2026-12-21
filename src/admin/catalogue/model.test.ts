@@ -16,6 +16,16 @@ describe("plan terms", () => {
     expect(termsFromForm(formFromTerms(handset), ["period", "charges"])).not.toHaveProperty("charges");
   });
 
+  it("round-trips the plan's own questions and makes a key for a new one", () => {
+    const form = formFromTerms({ ...handset, form: [{ key: "hospital", label: "Preferred hospital", type: "text", required: true }] });
+    expect(form.formFields[0]).toMatchObject({ key: "hospital", required: true });
+    const added = { ...form, formFields: [...form.formFields, { key: "", label: "Preferred hospital", type: "choice" as const, required: false, options: "A, B", help: "" }] };
+    const out = termsFromForm(added, ["period", "form"]).form as { key: string; options?: string[] }[];
+    expect(out.map((q) => q.key)).toEqual(["hospital", "preferred_hospital"]);
+    expect(out[1].options).toEqual(["A", "B"]);
+    expect(termsFromForm(form, ["period"])).not.toHaveProperty("form");
+  });
+
   it("keeps takaful and the wakala fee only for a takaful plan the strategy allows", () => {
     const form = formFromTerms({ ...handset, takaful: true, wakala_fee_percent: "30" });
     expect(form).toMatchObject({ takaful: true, wakalaFee: "30" });
