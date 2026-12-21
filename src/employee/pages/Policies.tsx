@@ -132,7 +132,7 @@ function Card({ p }: { p: Policy }) {
           <div className="field">
             <label htmlFor={`why-${p.id}`}>Why do you want to cancel?</label>
             <textarea id={`why-${p.id}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <p className="hint">Within 14 days of issue, and with no claim, everything deducted is returned. After that you get back what was deducted beyond the days you were covered.</p>
+            <p className="hint">Within 7 days of issue, and with no claim, everything deducted is returned. After that you get back what was deducted beyond the days you were covered.</p>
           </div>
           <div className="acts">
             <button className="btn pri sm" disabled={busy || reason.trim().length < 3}>Send cancellation request</button>
