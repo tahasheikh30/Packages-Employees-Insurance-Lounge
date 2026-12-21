@@ -11,11 +11,15 @@ import { daysUntil } from "./Home";
 
 export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
-  premium_net: string; cancellation_requested?: boolean;
-  cancellation?: { effective_date: string; basis: string; refund: string; note: string | null } | null; premium_payable?: string; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
+  premium_net: string; premium_payable?: string; takaful?: boolean; cancellation_requested?: boolean;
+  cancellation?: { effective_date: string; basis: string; refund: string; note: string | null } | null;
+  frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
   claim_types: string[]; members: { relation: string; full_name: string }[];
   bought_for?: { relation: string; full_name: string } | null;
 };
+
+// Underwriting still takes a renewal request for this long after a policy ends. The cover itself stops on the last day.
+const RENEWAL_GRACE_DAYS = 30;
 
 type State = { k: "act" | "due" | "exp" | "stop"; label: string; cls: string; days: number | null };
 function stateOf(p: Policy): State {
@@ -111,12 +115,17 @@ function Card({ p }: { p: Policy }) {
       <div className="nums">
         <div><small>Policy no.</small><b className="num">{p.policy_number}</b></div>
         <div><small>{p.bought_for ? "Bought for" : "Covered"}</small><b>{p.members.map((x) => x.full_name).join(", ")}</b></div>
-        <div><small>Premium</small><b className="num">{money(p.premium_payable ?? p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
+        <div><small>{p.takaful ? "Contribution" : "Premium"}</small><b className="num">{money(p.premium_payable ?? p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
         <div><small>Valid</small><b>{day(p.start_date)} to {day(p.end_date)}</b></div>
       </div>
       <Renewal p={p} st={st} />
       <ErrorBox>{error}</ErrorBox>
       <Notice>{sent ? "Your renewal request has been sent to the underwriting team." : ""}</Notice>
+      {p.status === "expired" && st.days !== null && st.days >= -RENEWAL_GRACE_DAYS && !sent && (
+        <div className="acts">
+          <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>
+        </div>
+      )}
       {p.status === "active" && (
         <div className="acts">
           {!sent && <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>}
@@ -165,7 +174,7 @@ export function Policies() {
         <div className="tiles">
           <div className="tile"><small>Policies</small><b className="num">{list.length}</b><span>{list.filter((p) => p.status === "active").length} in force</span></div>
           <div className="tile"><small>Next renewal</small><b className="num">{dues[0] ? `${dues[0].d} days` : "None"}</b><span>{dues[0] ? dues[0].p.product : "Nothing due"}</span></div>
-          <div className="tile"><small>Yearly premiums</small><b className="num">{money(yearly)}</b><span>across active policies</span></div>
+          <div className="tile"><small>{list.length > 0 && list.every((p) => p.takaful) ? "Yearly contributions" : "Yearly premiums"}</small><b className="num">{money(yearly)}</b><span>across active policies</span></div>
         </div>
         <div className="filters" role="group" aria-label="Filter policies">
           {([["all", "All", list.length], ["active", "Active", cnt("active")], ["due", "Renewal due", cnt("due")], ["ended", "Stopping", cnt("ended")]] as const).map(([k, label, n]) => (

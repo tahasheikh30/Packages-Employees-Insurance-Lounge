@@ -134,6 +134,22 @@ describe("Apply", () => {
     expect(screen.getByText(/you pay/i).nextElementSibling).toHaveTextContent(/5,220/);
   });
 
+  it("calls a takaful price a contribution and shows the wakala fee as included", async () => {
+    mockApi({
+      "GET /api/catalogue/products": () => ({ body: [travel] }),
+      "GET /api/dependents": () => ({ body: deps }),
+      "POST /api/quotes": () => ({ body: { ...quoteReply, takaful: true, wakala_fee: "900.00", lines: [{ label: "Contribution", amount: "5000.00" }], charges: [{ label: "Stamp duty", amount: "10.00" }], payable: "4510.00" } }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText("Days"), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    expect((await screen.findAllByText("Contribution")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Premium")).not.toBeInTheDocument();
+    expect(screen.getByText("Wakala fee (included)").nextElementSibling).toHaveTextContent(/900/);
+  });
+
   it("lets the employee buy for a family member they pay for, and sends only that member", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }),

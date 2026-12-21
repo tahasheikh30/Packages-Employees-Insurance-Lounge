@@ -16,6 +16,15 @@ describe("plan terms", () => {
     expect(termsFromForm(formFromTerms(handset), ["period", "charges"])).not.toHaveProperty("charges");
   });
 
+  it("keeps takaful and the wakala fee only for a takaful plan the strategy allows", () => {
+    const form = formFromTerms({ ...handset, takaful: true, wakala_fee_percent: "30" });
+    expect(form).toMatchObject({ takaful: true, wakalaFee: "30" });
+    expect(termsFromForm(form, ["period", "takaful", "wakala_fee_percent"])).toMatchObject({ takaful: true, wakala_fee_percent: "30" });
+    const conventional = termsFromForm({ ...form, takaful: false }, ["period", "takaful", "wakala_fee_percent"]);
+    expect(conventional).not.toHaveProperty("takaful");
+    expect(conventional).not.toHaveProperty("wakala_fee_percent");
+  });
+
   it("keeps the buy-for-family setting only when the underwriter set it and the strategy allows it", () => {
     expect(formFromTerms(handset).buyForFamily).toBeNull();
     const off = formFromTerms({ ...handset, buy_for_family: false });
