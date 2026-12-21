@@ -20,6 +20,7 @@ type Detail = {
 /** What the employee told us, as plain text. Nested values are never shown as "[object Object]". */
 const text = (v: unknown): string => (v === null || v === undefined || v === "" ? "None" : typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.map(text).join(", ") : typeof v === "object" ? Object.entries(v as object).map(([k, x]) => `${words(k)}: ${text(x)}`).join(", ") : String(v));
 const shown = (inputs: unknown): Record<string, string> => Object.fromEntries(Object.entries(inputs && typeof inputs === "object" ? (inputs as object) : {}).map(([k, v]) => [k, text(v)]));
+const answersOf = (l: unknown): { label: string; value: string }[] => (Array.isArray(l) ? l.filter((x) => x && typeof x === "object" && "label" in x) : []).map((x) => ({ label: String(x.label), value: String(x.value ?? "") }));
 const lines = (l: unknown): { label: string; amount: string }[] => (Array.isArray(l) ? l.filter((x) => x && typeof x === "object" && "label" in x) : []).map((x) => ({ label: String(x.label), amount: String(x.amount ?? "") }));
 
 const DOCUMENT_NAMES: Record<string, string> = {
@@ -90,6 +91,12 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
             {Object.entries(shown(a.details.inputs)).map(([k, v]) => (<Fragment key={k}><dt>{words(k)}</dt><dd>{v}</dd></Fragment>))}
             <dt>Payroll consent</dt><dd>{a.consent_given ? "Given" : "Not yet given"}</dd>
           </dl>
+          {answersOf(a.details.answers).length > 0 && (
+            <>
+              <h3>Answers to this plan's questions</h3>
+              <dl className="facts">{answersOf(a.details.answers).map((x, i) => (<Fragment key={i}><dt>{x.label}</dt><dd>{x.value}</dd></Fragment>))}</dl>
+            </>
+          )}
           {lines(a.details.lines).length > 0 && (
             <>
               <h3>Price breakdown</h3>

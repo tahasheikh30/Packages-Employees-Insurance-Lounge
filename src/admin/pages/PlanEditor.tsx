@@ -6,8 +6,8 @@ import { useSession } from "../../shared/auth/AuthGate";
 import { words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
-import { emptyTerms, formFromTerms, ratesFromRows, rateColumns, rowsFromRates, termsFromForm } from "../catalogue/model";
-import type { Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
+import { emptyTerms, FIELD_TYPES, formFromTerms, ratesFromRows, rateColumns, rowsFromRates, termsFromForm } from "../catalogue/model";
+import type { FieldType, FormField, Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const PERIODS: [string, string][] = [["year", "Per year, taken from salary monthly, quarterly, half-yearly or yearly"], ["month", "Per month"], ["trip", "Per trip, paid once"]];
@@ -26,6 +26,7 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
   const [problem, setProblem] = useState("");
   const has = (key: string) => strategy.term_keys.includes(key);
   const set = (patch: Partial<TermsForm>) => setTerms({ ...terms, ...patch });
+  const setField = (i: number, patch: Partial<FormField>) => set({ formFields: terms.formFields.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -108,6 +109,32 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
             <textarea id="in-charges" rows={3} value={terms.charges} onChange={(e) => set({ charges: e.target.value })} placeholder={"Sales tax: 16%\nPolicy fee: 50"} />
             <p className="hint">One per line. A percent is taken on the premium after the employee discount; a plain number is a fixed amount in PKR. Employees see each line and pay the total. Leave empty for none.</p>
           </div>
+        )}
+
+        {has("form") && (
+          <fieldset className="stack">
+            <legend>Questions for the employee</legend>
+            <p className="hint">Asked on the request form for this plan only, after the questions that decide the price. The answers are kept with the request and shown to the underwriter, in the review page and the PDF. They are never put in the email.</p>
+            {terms.formFields.map((q, i) => (
+              <div className="row-edit" key={i}>
+                <Field label={`Own question ${i + 1}`} value={q.label} maxLength={80} onChange={(e) => setField(i, { label: e.target.value })} />
+                <div className="field">
+                  <label htmlFor={`fq-t-${i}`}>Own question {i + 1} answer type</label>
+                  <select id={`fq-t-${i}`} value={q.type} onChange={(e) => setField(i, { type: e.target.value as FieldType })}>
+                    {FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </div>
+                {q.type === "choice" && <Field label={`Own question ${i + 1} choices`} value={q.options} onChange={(e) => setField(i, { options: e.target.value })} hint="Separated by commas, at least two." />}
+                <Field label={`Own question ${i + 1} help text`} value={q.help} maxLength={200} onChange={(e) => setField(i, { help: e.target.value })} />
+                <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+                  <input type="checkbox" checked={q.required} onChange={(e) => setField(i, { required: e.target.checked })} />
+                  Own question {i + 1} is required
+                </label>
+                <button type="button" className="btn ghost" onClick={() => set({ formFields: terms.formFields.filter((_, j) => j !== i) })}>Remove own question {i + 1}</button>
+              </div>
+            ))}
+            <div><button type="button" className="btn ghost" onClick={() => set({ formFields: [...terms.formFields, { key: "", label: "", type: "text", required: false, options: "", help: "" }] })}>Add an own question</button></div>
+          </fieldset>
         )}
 
         {has("round_to") && <Field label="Round the premium to the nearest (PKR)" type="number" min={1} max={1000} value={terms.roundTo} onChange={(e) => set({ roundTo: e.target.value })} hint="Leave empty for no rounding." />}
