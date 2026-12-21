@@ -11,7 +11,9 @@ import { daysUntil } from "./Home";
 
 export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
-  premium_net: string; premium_payable?: string; takaful?: boolean; frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
+  premium_net: string; premium_payable?: string; takaful?: boolean; cancellation_requested?: boolean;
+  cancellation?: { effective_date: string; basis: string; refund: string; note: string | null } | null;
+  frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
   claim_types: string[]; members: { relation: string; full_name: string }[];
   bought_for?: { relation: string; full_name: string } | null;
 };
@@ -68,9 +70,27 @@ function Card({ p }: { p: Policy }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [cancelSent, setCancelSent] = useState(false);
   const key = useRef(crypto.randomUUID());
+  const cancelKey = useRef(crypto.randomUUID());
   const st = stateOf(p);
   const m = metaFor(onPolicy(p));
+
+  async function cancel() {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/policies/${p.id}/cancellation-request`, { method: "POST", body: { reason: reason.trim() }, idempotent: cancelKey.current });
+      setCancelSent(true);
+      setAsking(false);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function renew() {
     setBusy(true);
@@ -110,7 +130,27 @@ function Card({ p }: { p: Policy }) {
         <div className="acts">
           {!sent && <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>}
           <button className="btn sec sm" onClick={() => go(`/claims?policy=${p.id}`)}><Icon name="clip" size={16} /> Make a claim</button>
+          {!cancelSent && !p.cancellation_requested && !asking && <button className="btn ghost sm" onClick={() => setAsking(true)}>Cancel this policy</button>}
         </div>
+      )}
+      {(cancelSent || p.cancellation_requested) && p.status === "active" && (
+        <p className="hint" role="status">You have asked to cancel this policy. It stays in force until underwriting confirms the date, and they will tell you what is refunded.</p>
+      )}
+      {asking && p.status === "active" && (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) void cancel(); }}>
+          <div className="field">
+            <label htmlFor={`why-${p.id}`}>Why do you want to cancel?</label>
+            <textarea id={`why-${p.id}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <p className="hint">Within 7 days of issue, and with no claim, everything deducted is returned. After that you get back what was deducted beyond the days you were covered.</p>
+          </div>
+          <div className="acts">
+            <button className="btn pri sm" disabled={busy || reason.trim().length < 3}>Send cancellation request</button>
+            <button type="button" className="btn ghost sm" onClick={() => setAsking(false)}>Keep the policy</button>
+          </div>
+        </form>
+      )}
+      {p.status === "cancelled" && p.cancellation && (
+        <p className="hint">Cancelled from {day(p.cancellation.effective_date)}. {Number(p.cancellation.refund) > 0 ? `Refund due to you: ${money(p.cancellation.refund)}.` : "No refund is due."}</p>
       )}
     </article>
   );
