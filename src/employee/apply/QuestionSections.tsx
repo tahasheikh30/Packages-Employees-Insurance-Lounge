@@ -33,13 +33,26 @@ export function MainQuestions({ sheet, groups, familyPicker }: Pick<SectionProps
   );
 }
 
+/** Questions that get a card of their own on any plan that asks them (a travel plan both, a life plan its beneficiary). */
+function PeopleSections({ sheet, groups }: Pick<SectionProps, "sheet" | "groups">) {
+  return (
+    <>
+      {groups.beneficiary.length > 0 && <Section id="beneficiary" title="Beneficiary details"><QuestionFields questions={groups.beneficiary} sheet={sheet} /></Section>}
+      {groups.declarations.length > 0 && <Section id="declaration" title="Declaration"><QuestionFields questions={groups.declarations} sheet={sheet} /></Section>}
+    </>
+  );
+}
+
 function MotorSections({ documents, insuredName, ...main }: SectionProps) {
   return (
-    <Section id="vehicle" title="Vehicle details">
-      <MainQuestions {...main} />
-      {insuredName && <p className="hint">These papers must be in {insuredName}'s name, the person being insured, not yours.</p>}
-      <Uploads documents={documents} />
-    </Section>
+    <>
+      <Section id="vehicle" title="Vehicle details">
+        <MainQuestions {...main} />
+        {insuredName && <p className="hint">These papers must be in {insuredName}'s name, the person being insured, not yours.</p>}
+        <Uploads documents={documents} />
+      </Section>
+      <PeopleSections sheet={main.sheet} groups={main.groups} />
+    </>
   );
 }
 
@@ -47,15 +60,14 @@ function TravelSections({ documents, sheet, groups, familyPicker }: SectionProps
   return (
     <>
       <Section id="trip" title="Trip details"><MainQuestions sheet={sheet} groups={groups} familyPicker={familyPicker} /></Section>
-      <Section id="beneficiary" title="Beneficiary details"><QuestionFields questions={groups.beneficiary} sheet={sheet} /></Section>
-      <Section id="declaration" title="Declaration"><QuestionFields questions={groups.declarations} sheet={sheet} /></Section>
+      <PeopleSections sheet={sheet} groups={groups} />
       <Section id="documents" title="Documents"><Uploads documents={documents} /></Section>
     </>
   );
 }
 
-/** The cards a plan with its own insurer form adds after "Your details". Other plans ask their questions inside that card. */
-export const FORM_SECTIONS: Partial<Record<FormKind, (props: SectionProps) => ReactNode>> = { motor: MotorSections, travel: TravelSections };
+/** The cards after "Your details". A plan without an insurer form of its own asks its main questions inside that first card. */
+export const FORM_SECTIONS: Record<FormKind, (props: SectionProps) => ReactNode> = { motor: MotorSections, travel: TravelSections, general: PeopleSections };
 
 /** The papers of a plan without a form of its own, after its questions. */
 export function PlanDocuments({ documents }: { documents: Documents }) {

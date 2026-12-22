@@ -127,11 +127,11 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
             />
           )}
           {groups.profile.length > 0 && <div className="ask-grid"><QuestionFields questions={groups.profile} sheet={sheet} /></div>}
-          {!FormSections && <MainQuestions sheet={sheet} groups={groups} familyPicker={familyPicker} />}
+          {form === "general" && <MainQuestions sheet={sheet} groups={groups} familyPicker={familyPicker} />}
         </Section>
-        {FormSections && <FormSections sheet={sheet} groups={groups} documents={documents} familyPicker={familyPicker} insuredName={insuredPerson?.full_name ?? ""} />}
+        <FormSections sheet={sheet} groups={groups} documents={documents} familyPicker={familyPicker} insuredName={insuredPerson?.full_name ?? ""} />
         {ownQuestions.length > 0 && <OwnQuestions questions={ownQuestions} answers={own} onAnswer={changing((k: string, v: string) => setOwn((o) => ({ ...o, [k]: v })))} />}
-        {!FormSections && <PlanDocuments documents={documents} />}
+        {form === "general" && <PlanDocuments documents={documents} />}
         <PaymentDetails quote={quote} ready={ready} working={working} frequency={chosen} onFrequency={setFrequency}
           agreed={agreed === terms} onAgree={(yes) => setAgreed(yes ? terms : "")} error={quoteError || error} busy={busy} />
       </form>

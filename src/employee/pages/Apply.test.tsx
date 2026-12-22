@@ -267,6 +267,30 @@ describe("Apply", () => {
     expect(calls.find((c) => c.key === "POST /api/quotes")?.body).toMatchObject({ inputs: { imei: "490154203237518" } });
   });
 
+  it("asks a life plan who the beneficiary is, needs the answer for a price, and sends it", async () => {
+    const life = {
+      id: "pr3", code: "term-life", name: "Term Life", category: "life", provider: "igi-life", discount_percent: "0.00",
+      plans: [{
+        id: "pl1", code: "a", name: "Term A", description: null, sum_insured: null, period: "year", benefits: [], exclusions: [], family_cover: false,
+        inputs: { pricing_keys: [], input_options: {}, optional_keys: ["beneficiary_cnic"],
+          detail_keys: { beneficiary_cnic: "text", beneficiary_name: "text", beneficiary_relationship: "text" } },
+      }],
+    };
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [life] }),
+      "GET /api/dependents": () => ({ body: [] }),
+      "GET /api/me/employments": () => ({ body: [job] }),
+      "POST /api/quotes": () => ({ body: quoteReply }),
+    });
+    renderApply();
+    const card = await screen.findByRole("region", { name: "Beneficiary details" });
+    await userEvent.type(within(card).getByLabelText("Beneficiary name"), "Sana Khan");
+    expect(screen.queryByText("You pay")).not.toBeInTheDocument();
+    await userEvent.type(within(card).getByLabelText("Beneficiary relationship"), "Wife");
+    expect(await screen.findByText("You pay")).toBeInTheDocument();
+    expect(calls.find((c) => c.key === "POST /api/quotes")!.body).toMatchObject({ inputs: { beneficiary_name: "Sana Khan", beneficiary_relationship: "Wife" } });
+  });
+
   it("submits the request with the chosen payroll frequency and goes to my requests", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }),
