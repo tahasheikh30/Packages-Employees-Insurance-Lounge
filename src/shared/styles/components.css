@@ -1,0 +1,257 @@
+/* Small parts used on every screen: panels, buttons, chips, notices, fields, tables and rows. */
+
+.ic { flex: none; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+  text-decoration: none;
+  border-radius: 99px;
+  padding: 11px 22px;
+  transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.btn:active { transform: translateY(1px); }
+.btn.lg { padding: 13px 22px; font-size: 15.5px; }
+.btn.sm { border-radius: 9px; min-height: 0; font-size: 13px; padding: 6px 12px; }
+.btn.pri:hover {
+  color: #fff;
+  background: var(--accent-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(11, 102, 178, 0.32);
+}
+.btn.ghost { background: transparent; color: var(--accent-deep); }
+.btn.ghost:hover { background: var(--accent-soft); }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  white-space: nowrap;
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.acc { background: var(--accent-soft); color: var(--accent-deep); }
+.h-motor { --p: var(--p-motor); }
+.h-home { --p: var(--p-home); }
+.h-travel { --p: var(--p-travel); }
+.h-health { --p: var(--p-health); }
+.h-term { --p: var(--p-term); }
+.h-sec { --p: var(--p-sec); }
+.ptile {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--p) 14%, var(--surface));
+  color: var(--p);
+  flex: none;
+  border-radius: 16px;
+}
+.box { padding: 18px; }
+.box h3 { font-size: 16px; margin-bottom: 10px; }
+.facts { display: grid; gap: 10px; margin: 12px 0 16px; }
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 8px;
+}
+.facts div span:first-child { color: var(--ink-2); }
+.facts div span:last-child { font-weight: 600; text-align: right; }
+.tw {
+  overflow-x: auto;
+  border: 1px solid transparent;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--sh);
+  max-width: 100%;
+  position: relative;
+}
+td.num, th.num { font-variant-numeric: tabular-nums; }
+.span { grid-column: 1/-1; }
+.hint { font-size: 12.5px; color: var(--ink-3); }
+.err { font-size: 12.5px; color: var(--bad); display: none; }
+.bad .err { display: block; }
+.bad input, .bad select, .bad textarea { border-color: var(--bad); }
+.opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.h-handset { --p: var(--p-motor); }
+.btn.pri { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(47, 125, 186, 0.2); }
+.wcard, .box, .pol, .tile, .plan, .cv, .claim-item {
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  box-shadow: var(--sh);
+}
+.tile b, .price b, .rw .top3 b { font-weight: 600 !important; }
+.btn, #nav button, #nav a, .filters button, .chip { font-weight: 500; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.field {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
+  align-content: start;
+  min-width: 0;
+}
+.field label { font-weight: 600; font-size: 13.5px; }
+.field .hint { margin-top: 0; }
+.field select, .field textarea { width: 100%; }
+.btn.block { width: 100%; }
+.linkish {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  color: var(--accent-deep);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.alert {
+  background: var(--bad-soft);
+  color: var(--bad);
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+.notice {
+  background: var(--good-soft);
+  color: var(--good);
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 13.5px;
+}
+.pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 12px;
+  font-weight: 600;
+  margin-block: 4px 10px;
+}
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 12px 0; }
+dl.facts dt { color: var(--ink-3); }
+dl.facts dd { margin: 0; font-weight: 600; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.field input:not([type=checkbox]):not([type=radio]):not([type=file]) {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.field input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.check {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 14.5px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check input[type=checkbox] {
+  accent-color: var(--accent);
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+}
+.stack { display: grid; gap: 2px; }
+html[data-density="compact"] .box,
+html[data-density="compact"] .wcard,
+html[data-density="compact"] .pol,
+html[data-density="compact"] .setting-group {
+  padding-block: 12px;
+}
+html[data-density="compact"] .pcard, html[data-density="compact"] .tile { padding: 14px; }
+.emp .btn, .acts .btn { align-self: center; }
+:root[data-theme="dark"] .btn.pri,
+:root[data-theme="dark"] .btn.pri:hover,
+:root[data-theme="dark"] .emp .av {
+  color: var(--accent-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .btn.pri, :root:not([data-theme="light"]) .emp .av {
+    color: var(--accent-ink);
+  }
+}
+.tw table { min-width: 560px; }
+.tw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .linkish { display: inline-flex; align-items: center; }
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* Staff portal: the inline edit row. Every field is the same height (the hint under the date hangs below instead of making that field taller), so the inputs, Save and Cancel all sit on one line. */
+.edit-row { padding-bottom: 22px; }
+.edit-row .field { position: relative; margin-bottom: 0; }
+.edit-row .field .hint {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+/* Search forms: the button lines up with the bottom of the field, not the middle of label plus field. */
+.row.search-row { align-items: flex-end; flex-wrap: nowrap; justify-content: flex-start; }
+.cols {
+  display: grid;
+  gap: 0 18px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-items: start;
+}
+.box dl.facts {
+  grid-template-columns: auto 1fr;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.box dl.facts dd { text-align: right; }

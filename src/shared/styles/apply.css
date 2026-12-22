@@ -1,0 +1,160 @@
+/* Purchase page: the form cards, the employee's record, documents, payment and consent. */
+
+.wiz-head { background: var(--surface); border-bottom: 1px solid var(--line); }
+.wiz-head .in { padding-block: 16px; display: grid; gap: 14px; }
+.wiz-head .row1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.wiz-head .ttl { display: flex; align-items: center; gap: 12px; }
+.wiz-head .ttl h1 { font-size: 20px; font-weight: 700; }
+.wiz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  padding-block: 24px 40px;
+  align-items: start;
+}
+.wcard { padding: 24px; }
+.wcard h2 { font-size: 24px; font-weight: 700; }
+.wcard .sub { color: var(--ink-2); margin: 4px 0 18px; }
+.wcard h3 { font-size: 16px; margin: 22px 0 10px; }
+@media (max-width: 640px) {
+  .wcard { padding: 18px; }
+}
+.sum { position: sticky; top: 96px; display: grid; gap: 14px; }
+@media (max-width: 980px) {
+  .wiz { grid-template-columns: 1fr; }
+  .sum { position: static; }
+}
+div.mine {
+  /* room between the note and the first row of fields */
+  margin: 0 0 8px;
+  min-width: 0;
+  gap: 18px;
+}
+div.mine > .hint { line-height: 1.55; margin: 2px 0 0; }
+div.mine .mine-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+div.mine input:disabled {
+  background: var(--soft, #eef2f6);
+  color: var(--ink-2);
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--ink-2);
+}
+div.mine .mine-grid > .field {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  margin: 0 0 10px;
+}
+@media (max-width: 600px) {
+  div.mine .mine-grid { grid-template-columns: 1fr; }
+}
+.ask-grid > .wide { grid-column: 1 / -1; margin: 0 0 14px; }
+.ask-grid > .check.wide { min-height: 0; padding: 4px 0; align-items: center; }
+.ask-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+@media (max-width: 600px) {
+  .ask-grid { grid-template-columns: 1fr; }
+}
+div.mine label {
+  display: block;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* document pickers */
+.docs input[type=file] {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink-2);
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.docs input[type=file]::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 14px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.docs input[type=file]:focus-visible {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+section[aria-labelledby="plan-docs-title"] .docs > h3,
+section[aria-labelledby="documents-title"] .docs > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.docs > .hint { margin-bottom: 12px; }
+
+/* Payroll consent sits inside the payment details border, set off by a rule, not a second box. */
+fieldset.consent {
+  margin: 8px 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+fieldset.consent > legend {
+  /* floated so the title sits inside the border, not on it */
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 10px;
+}
+fieldset.consent > legend + * { clear: both; }
+fieldset.consent > p { margin: 0 0 12px; line-height: 1.6; font-size: 14.5px; color: var(--ink-2); }
+fieldset.consent label {
+  margin: 0;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  min-height: 44px;
+}
+fieldset.consent label:has(input:checked) { border: 0; background: none; }
+.wcard .btn.lg { margin-top: 12px; }
+.wcard .btn.lg + .hint { margin-top: 14px; }
+
+/* Papers and pictures on the motor form: two columns on a wide screen, one on a phone. */
+.docs { margin-top: 8px; }
+.docs h3 { font-size: 16px; margin: 0; }
+.docs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
+.docs-grid .field { margin: 0 0 12px; }
+.wcard .box ul { margin: 6px 0 8px; padding-left: 18px; }
+.wcard .box {
+  box-shadow: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  margin: 2px 0 16px;
+  padding: 14px 18px;
+}

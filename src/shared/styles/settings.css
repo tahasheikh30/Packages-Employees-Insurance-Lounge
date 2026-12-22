@@ -1,0 +1,73 @@
+/* Settings page. */
+
+.settings-tabs { margin-bottom: 18px; }
+.settings-tabs button[role=tab].on, .settings-tabs button[aria-selected=true] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.settings-pane {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 50px;
+}
+.setting-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+}
+.setting-group h2 { font-size: 19px; margin: 0 0 6px; }
+.setting-hint { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; max-width: 62ch; }
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.setting-row:first-of-type { border-top: 0; }
+.setting-title { margin: 0; font-weight: 700; }
+.setting-desc { margin: 2px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 52ch; }
+.setting-form { display: grid; gap: 4px; margin-top: 12px; max-width: 420px; }
+.setting-form .btn { justify-self: start; }
+.setting-status { min-height: 20px; font-size: 13.5px; color: var(--ink-2); }
+.switch {
+  border-radius: 999px;
+  border: 0;
+  background: var(--line);
+  padding: 0;
+  transition: background 0.18s;
+  position: relative;
+  height: 32px;
+  width: 54px;
+}
+.switch .knob {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s;
+  top: 4px;
+  left: 4px;
+}
+.switch.on { background: var(--accent); }
+fieldset.choice { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; }
+.setting-row fieldset.choice { margin: 0; flex-wrap: nowrap; }
+fieldset.choice label { flex: 1 1 140px; margin: 0; padding: 12px 14px; }
+fieldset.choice label span { display: grid; }
+fieldset.choice small { color: var(--ink-3); font-weight: 400; font-size: 12.5px; }
+html[data-density="compact"] .setting-row { padding: 8px 0; }
+.setting-row fieldset.choice label { flex: 0 0 auto; min-width: 130px; }
+.switch::after { content: ""; position: absolute; inset: -8px -4px; }
+@media (max-width: 600px) {
+  .choices { flex-direction: column; align-items: stretch; }
+}
+.switch.on .knob { transform: translateX(22px); }
