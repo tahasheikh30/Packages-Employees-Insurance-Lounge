@@ -99,9 +99,6 @@ export function AuthPage({ title, staff = false, children }: { title: string; st
           <h2 style={{ fontSize: 20, marginBottom: 14 }}>{title}</h2>
           {children}
         </div>
-        <ul className="lgy-chips" aria-label="What you can cover">
-          {["Motor", "Health", "Travel", "Life", "Handset", "Home"].map((x) => <li key={x}>{x}</li>)}
-        </ul>
         <p className="lgy-f">Powered by IGI</p>
       </div>
     </main>
