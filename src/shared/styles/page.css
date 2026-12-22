@@ -11,37 +11,8 @@ main.page > .in > h1:first-child, main.page > .in > .row:first-child h1 {
 main.page h2 { font-size: 20px; margin: 22px 0 10px; }
 main.page h3 { font-size: 16px; margin: 16px 0 6px; }
 
-/* staff pages: heading, label and button spacing */
+/* room between the buttons and lines of a page */
 main.page .in > .row, main.page .in > form.row { gap: 10px 14px; }
 main.page .in > p > .btn, main.page .in > p > button { margin-top: 12px; }
 main.page .card .btn + .btn, main.page .card .linkish { margin-top: 6px; }
 main.page .in > *, main.page .in form { min-width: 0; max-width: 100%; }
-.staffwrap > main.page { min-width: 0; }
-.staffwrap main.page > .in { max-width: none; padding-inline: 0; }
-
-/* Staff portal: space between the blocks of a page. The base styles zero every paragraph and heading margin, so the title, intro, month picker, summary line, table and paging buttons of a staff page sat flush against each other. This gives them a steady rhythm. */
-.staffwrap main.page > .in > * + * { margin-top: 16px; }
-.staffwrap main.page > .in > h1 + * { margin-top: 14px; }
-.staffwrap main.page > .in > h2 { margin-top: 28px; }
-.staffwrap main.page > .in > h2 + * { margin-top: 10px; }
-.staffwrap main.page > .in > .hint + * { margin-top: 14px; }
-.staffwrap main.page > .in > .hint + h1 {
-  /* the company name sits right above the title */
-  margin-top: 2px;
-}
-.staffwrap main.page > .in > h1 + .hint {
-  /* the intro hugs the title */
-  margin-top: 8px;
-}
-.staffwrap main.page > .in > .hint + .tw {
-  /* "Showing 1 of 5" hugs its table */
-  margin-top: 8px;
-}
-.staffwrap main.page .card > .hint + .btn, .staffwrap main.page .card > .hint + button { margin-top: 12px; }
-
-/* Staff portal: the page title carries its own gap, so it has room beneath it whatever block follows (a card, a table, an intro line, a month picker). */
-.staffwrap main.page h1 { margin-bottom: 16px; }
-
-/* Staff tables: centre every cell on the row, so the Edit and Remove links line up with the text beside them (the base style top-aligns cells, and the links carry their own padding, which pushed them lower). */
-.staffwrap main.page .tw td { vertical-align: middle; }
-.staffwrap main.page .tw td .linkish + .linkish { margin-left: 14px; }

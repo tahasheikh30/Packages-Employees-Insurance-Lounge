@@ -4,6 +4,9 @@ import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Status } from "../ui/Status";
 
 type Company = { id: string; code: string; name: string; is_active: boolean };
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
@@ -19,10 +22,10 @@ function Row({ c, manage, onDone, onError }: { c: Company; manage: boolean; onDo
   return (
     <tr>
       <td>
-        {manage ? <input aria-label={`Name of ${c.code}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /> : c.name}
+        {manage ? <input type="text" aria-label={`Name of ${c.code}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /> : c.name}
       </td>
       <td>{c.code}</td>
-      <td>{c.is_active ? "Active" : "Switched off"}</td>
+      <td><Status value={c.is_active ? "active" : "off"} label={c.is_active ? "Active" : "Switched off"} /></td>
       {manage && (
         <td>
           <span className="row" style={{ justifyContent: "flex-start" }}>
@@ -30,7 +33,7 @@ function Row({ c, manage, onDone, onError }: { c: Company; manage: boolean; onDo
             {c.is_active ? (
               confirm ? (
                 <>
-                  <button className="btn" onClick={() => void patch({ is_active: false }, `${c.name} is switched off.`)}>Yes, switch off {c.code}</button>
+                  <button className="btn pri" onClick={() => void patch({ is_active: false }, `${c.name} is switched off.`)}>Yes, switch off {c.code}</button>
                   <button className="linkish" onClick={() => setConfirm(false)}>Keep it on</button>
                 </>
               ) : (
@@ -65,24 +68,21 @@ export function Companies() {
   }
   return (
     <>
-      <h1>Companies</h1>
+      <PageHead title="Companies" intro={manage && "Switching a company off stops its employees from starting new applications or requests. Existing policies, claims and HR records stay as they are. The code cannot be changed."} />
       <ErrorBox>{error || problem}</ErrorBox>
       <Notice>{note}</Notice>
-      {manage && <p className="hint" style={{ maxWidth: "62ch" }}>Switching a company off stops its employees from starting new applications or requests. Existing policies, claims and HR records stay as they are. The code cannot be changed.</p>}
-      <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
-        <table>
-          <thead><tr><th>Name</th><th>Code</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
-          <tbody>
-            {data?.map((c) => <Row key={`${c.id}-${c.name}-${c.is_active}`} c={c} manage={manage} onDone={(m) => { setNote(m); reload(); }} onError={setProblem} />)}
-          </tbody>
-        </table>
-      </div>
+      <TableFrame>
+        <thead><tr><th>Name</th><th>Code</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+        <tbody>
+          {data?.map((c) => <Row key={`${c.id}-${c.name}-${c.is_active}`} c={c} manage={manage} onDone={(m) => { setNote(m); reload(); }} onError={setProblem} />)}
+        </tbody>
+      </TableFrame>
       {manage && (
-        <form className="card" style={{ marginTop: 24 }} onSubmit={add}>
+        <form className="card form-grid" onSubmit={add}>
           <h2>Add a company</h2>
           <Field label="Code" value={code} onChange={(e) => setCode(e.target.value)} hint="Lowercase letters, digits and dashes" required />
           <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <button className="btn">Add company</button>
+          <button className="btn pri">Add company</button>
         </form>
       )}
     </>

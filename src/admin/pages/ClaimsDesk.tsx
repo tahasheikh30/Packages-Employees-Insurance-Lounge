@@ -1,10 +1,15 @@
 import { Fragment, useState } from "react";
 import type { FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, ApiError, downloadFile } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
+import { Pager } from "../ui/Pager";
+import { Segments } from "../ui/Segments";
+import { Status, statusLabel } from "../ui/Status";
 
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null; review_note: string | null;
@@ -16,6 +21,9 @@ type Claim = {
   checklist?: { kind: string; label: string; required: boolean; received: boolean }[];
 };
 type Download = (path: string, name: string) => Promise<void> | void;
+
+const PAGE = 50;
+const SHOW = [{ value: "", label: "Open claims" }, ...["intimated", "documents_requested", "under_review", "approved", "settled", "rejected", "closed"].map((s) => ({ value: s, label: statusLabel(s) }))];
 
 /** Same moves the server allows; the server still decides. */
 const NEXT: Record<string, string[]> = {
@@ -55,12 +63,12 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
 
   return (
     <article className="card desk-card" aria-label={c.reference}>
-      <div className="desk-head"><h2>{c.reference}</h2><span className="pill">{words(c.status)}</span></div>
+      <div className="desk-head"><h2>{c.reference}</h2><Status value={c.status} /></div>
       <div className="desk-sub">
         <strong>{c.claim_type}</strong>
-        <span>{c.product}, {c.plan} · policy {c.policy_number}</span>
-        <span>{c.employee_name} ({c.employee_no}), {c.company}{c.employee_mobile && ` · ${c.employee_mobile}`}</span>
-        <span>Incident {day(c.incident_date)} · {c.documents_count} {c.documents_count === 1 ? "document" : "documents"}</span>
+        <span>{c.product}, {c.plan}, policy {c.policy_number}</span>
+        <span>{c.employee_name} ({c.employee_no}), {c.company}{c.employee_mobile && `, ${c.employee_mobile}`}</span>
+        <span>Incident {day(c.incident_date)}, {c.documents_count} {c.documents_count === 1 ? "document" : "documents"}</span>
       </div>
       {c.description && <p>{c.description}</p>}
       <dl className="facts">
@@ -111,7 +119,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
             <label htmlFor={`n-${c.id}`}>Note to the employee</label>
             <textarea id={`n-${c.id}`} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          <div className="row"><button className="btn">Confirm {words(target).toLowerCase()}</button>
+          <div className="row"><button className="btn pri">Confirm {words(target).toLowerCase()}</button>
             <button type="button" className="linkish" onClick={() => setTarget(null)}>Cancel</button></div>
         </form>
       ) : canProcess ? (
@@ -142,7 +150,7 @@ function DeathClaim({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
   }
   return (
     <form className="card desk-form" onSubmit={submit} aria-label="Register a death claim">
-      <h2 style={{ margin: "0 0 6px" }}>Register a death claim</h2>
+      <h2>Register a death claim</h2>
       <p className="hint" style={{ marginBottom: 16 }}>For a nominee, who cannot sign in. The employee is not emailed. The claim then follows the same document checklist as any other.</p>
       <ErrorBox>{problem}</ErrorBox>
       <div className="cols">
@@ -156,24 +164,29 @@ function DeathClaim({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
       <div className="cols">
         <Field label="Their mobile number" inputMode="tel" maxLength={20} value={v.mobile} onChange={set("mobile")} required />
       </div>
-      <div className="form-actions"><button className="btn" disabled={busy}>Register claim</button><button type="button" className="linkish" onClick={onCancel}>Cancel</button></div>
+      <div className="form-actions"><button className="btn pri" disabled={busy}>Register claim</button><button type="button" className="linkish" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
 
 export function ClaimsDesk({ onDownload = downloadFile }: { onDownload?: Download } = {}) {
   const { can } = useSession();
-  const { data, error, reload } = useLoad<{ total: number; items: Claim[] }>("/api/underwriting/claims?limit=50&offset=0");
+  const [params, setParams] = useSearchParams();
+  const status = params.get("status") ?? "";
+  const offset = Number(params.get("offset")) || 0;
+  const { data, error, reload } = useLoad<{ total: number; items: Claim[] }>(`/api/underwriting/claims?limit=${PAGE}&offset=${offset}${status ? `&status=${status}` : ""}`);
   const [registering, setRegistering] = useState(false);
   return (
     <>
-      <h1>Claims</h1>
+      <PageHead title="Claims" intro="Claims from employees, and death claims registered for nominees.">
+        {can("claim.process") && !registering && <button className="btn ghost" onClick={() => setRegistering(true)}>Register a death claim</button>}
+      </PageHead>
       <ErrorBox>{error}</ErrorBox>
-      {can("claim.process") && (registering
-        ? <DeathClaim onCancel={() => setRegistering(false)} onDone={() => { setRegistering(false); reload(); }} />
-        : <div className="desk-bar"><p className="hint">Claims from employees, and death claims registered for nominees.</p><button className="btn ghost" onClick={() => setRegistering(true)}>Register a death claim</button></div>)}
-      {data?.items.length === 0 && <p>No claims are waiting.</p>}
+      {registering && <DeathClaim onCancel={() => setRegistering(false)} onDone={() => { setRegistering(false); reload(); }} />}
+      <Segments label="Show" options={SHOW} value={status} onChange={(s) => setParams(s ? { status: s } : {}, { replace: true })} />
+      {data?.items.length === 0 && <p className="panel-empty">{status ? "No claims with this status." : "No claims are waiting."}</p>}
       <div className="desk-grid">{data?.items.map((c) => <Card key={c.id} c={c} reload={reload} canProcess={can("claim.process")} onDownload={onDownload} />)}</div>
+      {data && data.total > PAGE && <Pager total={data.total} offset={offset} size={PAGE} onMove={(to) => setParams({ ...(status && { status }), offset: String(to) })} />}
     </>
   );
 }

@@ -4,6 +4,11 @@ import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Pager } from "../ui/Pager";
+import { Status } from "../ui/Status";
+import { TwoLines } from "../ui/TwoLines";
 
 type Item = {
   application_id: string; employee_name: string; employee_no: string; department: string | null; product: string; plan: string;
@@ -22,40 +27,34 @@ export function Enrollments() {
 
   return (
     <>
-      <h1>Enrollments</h1>
-      <p className="hint" style={{ maxWidth: "62ch" }}>Who has enrolled in which cover, and what it costs through payroll. Medical details are never shown here.</p>
+      <PageHead title="Enrollments" intro="Who has enrolled in which cover, and what it costs through payroll. Medical details are never shown here." />
       <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
         <div className="field" style={{ flex: 1, margin: 0 }}>
           <label htmlFor="enr-q">Search by name, employee number or policy number</label>
           <input id="enr-q" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <button className="btn">Search</button>
+        <button className="btn pri">Search</button>
       </form>
       <ErrorBox>{error}</ErrorBox>
       {data && (
         <>
-          <p className="hint">{data.total === 0 ? "No enrollments match." : `Showing ${offset + 1} to ${offset + data.items.length} of ${data.total}`}</p>
           {data.items.length > 0 && (
-            <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
-              <table>
-                <thead><tr><th>No.</th><th>Name</th><th>Department</th><th>Cover</th><th>Policy</th><th>Status</th><th>Premium</th><th>Per deduction</th><th>People covered</th></tr></thead>
-                <tbody>
-                  {data.items.map((r) => (
-                    <tr key={r.application_id}>
-                      <td>{r.employee_no}</td><td>{r.employee_name}</td><td>{r.department}</td>
-                      <td>{r.product}, {r.plan}</td><td>{r.policy_number ?? "Not issued yet"}</td>
-                      <td>{words(r.policy_status ?? r.application_status)}</td>
-                      <td>{money(r.premium_net)} {words(r.frequency).toLowerCase()}</td><td>{money(r.instalment_amount)}</td><td>{r.members_count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableFrame>
+              <thead><tr><th>Employee</th><th>Department</th><th>Cover</th><th>Policy</th><th>Status</th><th className="r">People</th><th className="r">Premium</th><th className="r">Per deduction</th></tr></thead>
+              <tbody>
+                {data.items.map((r) => (
+                  <tr key={r.application_id}>
+                    <td><TwoLines under={r.employee_no}>{r.employee_name}</TwoLines></td><td>{r.department}</td>
+                    <td><TwoLines under={r.plan}>{r.product}</TwoLines></td><td>{r.policy_number ?? "Not issued yet"}</td>
+                    <td><Status value={r.policy_status ?? r.application_status} /></td>
+                    <td className="r num">{r.members_count}</td><td className="r num">{money(r.premium_net)}</td>
+                  <td className="r nowrap"><TwoLines under={words(r.frequency).toLowerCase()}>{money(r.instalment_amount)}</TwoLines></td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableFrame>
           )}
-          <div className="row" style={{ justifyContent: "flex-start" }}>
-            <button className="btn ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous page</button>
-            <button className="btn ghost" disabled={offset + PAGE >= data.total} onClick={() => setOffset(offset + PAGE)}>Next page</button>
-          </div>
+          <Pager total={data.total} offset={offset} size={PAGE} none="No enrollments match." onMove={setOffset} />
         </>
       )}
     </>

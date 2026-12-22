@@ -6,6 +6,7 @@ import { SAFE_PATH, setCustomIcons } from "../../shared/customIcons";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import type { Category, IconOption } from "../catalogue/model";
+import { PageHead } from "../ui/PageHead";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
@@ -67,7 +68,7 @@ function Categories({ onChanged }: { onChanged: (message: string) => void }) {
         <Field label="New category name" value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={40} />
         <Field label="New category code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug(label)} hint="Lowercase letters, digits and dashes. It cannot be changed later. Leave empty to use the name." />
         <Field label="New category filter chip" value={chip} onChange={(e) => setChip(e.target.value)} placeholder={label} hint="Leave empty to use the name." maxLength={40} />
-        <div><button className="btn">Add category</button></div>
+        <div><button className="btn pri">Add category</button></div>
       </form>
     </section>
   );
@@ -155,7 +156,7 @@ function Icons({ onChanged }: { onChanged: (message: string) => void }) {
           <textarea id="ic-path" rows={3} value={path} onChange={(e) => setPath(e.target.value)} required placeholder="M12 3 L4 7 V12 C4 17 8 20 12 21 C16 20 20 17 20 12 V7 Z" />
           <span className="hint">{path && !SAFE_PATH.test(path.trim()) ? "This is not plain path data yet, so it cannot be previewed." : "The preview on the left shows the drawing."}</span>
         </div>
-        <div><button className="btn">Add icon</button></div>
+        <div><button className="btn pri">Add icon</button></div>
       </form>
     </section>
   );
@@ -165,8 +166,7 @@ export function CatalogueSettings() {
   const [notice, setNotice] = useState("");
   return (
     <>
-      <h1>Categories and icons</h1>
-      <p className="hint" style={{ maxWidth: "62ch" }}>These lists are shared by every company. Underwriters pick from them when adding or editing a product.</p>
+      <PageHead title="Categories and icons" intro="These lists are shared by every company. Underwriters pick from them when adding or editing a product." />
       <Notice>{notice}</Notice>
       <Categories onChanged={setNotice} />
       <Icons onChanged={setNotice} />

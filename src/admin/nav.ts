@@ -1,26 +1,34 @@
-type NavItem = { to: string; label: string; needs: string[]; group: string };
+type NavItem = { to: string; label: string; icon: string; needs: string[]; group: string };
 
 /** A link shows when the account holds ANY of its permissions. */
-export const NAV: NavItem[] = [
-  { to: "/applications", label: "Applications", needs: ["application.read"], group: "Work" },
-  { to: "/cancellations", label: "Cancellations", needs: ["policy.issue"], group: "Work" },
-  { to: "/claims", label: "Claims", needs: ["claim.read"], group: "Work" },
-  { to: "/catalogue", label: "Catalogue", needs: ["plan.read"], group: "Work" },
-  { to: "/securities", label: "Securities", needs: ["securities.read"], group: "Work" },
-  { to: "/employees", label: "Employees", needs: ["employment.read"], group: "People and payroll" },
-  { to: "/enrollments", label: "Enrollments", needs: ["enrollment.read"], group: "People and payroll" },
-  { to: "/deductions", label: "Deductions", needs: ["deduction.read"], group: "People and payroll" },
-  { to: "/reconcile", label: "Reconcile", needs: ["deduction.reconcile"], group: "People and payroll" },
-  { to: "/payroll", label: "Payroll", needs: ["payroll.export"], group: "People and payroll" },
-  { to: "/companies", label: "Companies", needs: ["company.read"], group: "Administration" },
-  { to: "/providers", label: "Providers", needs: ["provider.read"], group: "Administration" },
-  { to: "/accounts", label: "Accounts", needs: ["user.read", "privilege.read"], group: "Administration" },
-  { to: "/catalogue-settings", label: "Categories and icons", needs: ["provider.manage"], group: "Administration" },
-  { to: "/integrations", label: "Integrations", needs: ["integration.read"], group: "Administration" },
-  { to: "/audit", label: "Audit", needs: ["audit.read"], group: "Administration" },
+const NAV: NavItem[] = [
+  { to: "/policies", label: "Policies", icon: "shield", needs: ["application.read", "enrollment.read"], group: "" },
+  { to: "/applications", label: "Requests", icon: "file", needs: ["application.read"], group: "Work" },
+  { to: "/claims", label: "Claims", icon: "clip", needs: ["claim.read"], group: "Work" },
+  { to: "/cancellations", label: "Cancellations", icon: "x", needs: ["policy.issue"], group: "Work" },
+  { to: "/catalogue", label: "Catalogue", icon: "bag", needs: ["plan.read"], group: "Work" },
+  { to: "/securities", label: "Securities", icon: "trend", needs: ["securities.read"], group: "Work" },
+  { to: "/employees", label: "Employees", icon: "users", needs: ["employment.read"], group: "People and payroll" },
+  { to: "/enrollments", label: "Enrollments", icon: "umbrella", needs: ["enrollment.read"], group: "People and payroll" },
+  { to: "/deductions", label: "Deductions", icon: "wallet", needs: ["deduction.read"], group: "People and payroll" },
+  { to: "/reconcile", label: "Reconcile", icon: "check", needs: ["deduction.reconcile"], group: "People and payroll" },
+  { to: "/payroll", label: "Payroll files", icon: "upload", needs: ["payroll.export"], group: "People and payroll" },
+  { to: "/companies", label: "Companies", icon: "home", needs: ["company.read"], group: "Administration" },
+  { to: "/providers", label: "Providers", icon: "mail", needs: ["provider.read"], group: "Administration" },
+  { to: "/accounts", label: "Accounts", icon: "key", needs: ["user.read", "privilege.read"], group: "Administration" },
+  { to: "/catalogue-settings", label: "Categories and icons", icon: "star", needs: ["provider.manage"], group: "Administration" },
+  { to: "/integrations", label: "SAP directory", icon: "refresh", needs: ["integration.read"], group: "Administration" },
+  { to: "/audit", label: "Audit log", icon: "clock", needs: ["audit.read"], group: "Administration" },
 ];
+const DASHBOARD: NavItem = { to: "/", label: "Dashboard", icon: "gauge", needs: [], group: "" };
 
-/** The links the account may use, grouped for the sidebar in the order above. */
+/** What the account may open. Anyone who may open something also has a dashboard about it. */
+export function linksFor(can: (permission: string) => boolean): NavItem[] {
+  const links = NAV.filter((n) => n.needs.some((p) => can(p)));
+  return links.length ? [DASHBOARD, ...links] : [];
+}
+
+/** The links grouped for the sidebar in the order above. The first group has no name. */
 export function navGroups(links: NavItem[]): { group: string; items: NavItem[] }[] {
   const out: { group: string; items: NavItem[] }[] = [];
   for (const l of links) {

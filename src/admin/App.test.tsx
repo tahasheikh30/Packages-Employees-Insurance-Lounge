@@ -45,7 +45,7 @@ describe("staff portal navigation", () => {
     expect(nav.closest("aside")).toHaveAttribute("id", "staff-menu");
     expect(nav.closest("header")).toBeNull();
     expect(within(nav).getAllByRole("heading").map((h) => h.textContent)).toEqual(["Work", "People and payroll", "Administration"]);
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Claims", "Payroll", "Audit"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Dashboard", "Claims", "Payroll files", "Audit log"]);
   });
 
   it("opens and closes the menu with the Menu button and closes it after choosing a page", async () => {
@@ -56,8 +56,13 @@ describe("staff portal navigation", () => {
     await user.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(nav.closest("aside")).toHaveClass("open");
-    await user.click(within(nav).getByRole("link", { name: "Audit" }));
+    await user.click(within(nav).getByRole("link", { name: "Audit log" }));
     expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows the menu to an account limited to one company or provider", async () => {
+    const nav = await open([{ permission: "claim.read", all: false, targets: ["p1"] }]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Dashboard", "Claims"]);
   });
 
   it("tells an account with no privileges that it has no access", async () => {

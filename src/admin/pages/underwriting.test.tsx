@@ -177,6 +177,21 @@ const claim = (extra = {}) => ({
   employee_mobile: "0300", company: "Packages Ltd", documents_count: 2, ...extra,
 });
 
+describe("a queue longer than one page", () => {
+  it("opens on the status a dashboard link names, and moves on to the next page", async () => {
+    const row = (id: string) => ({ id, status: "submitted", product: "Motor", plan: "Gold", company: "Packages Ltd", employee_name: `Person ${id}`, employee_no: id, premium_net: "8500.00", frequency: "monthly", submitted_at: "2026-12-01T00:00:00Z" });
+    const q = (offset: number) => `GET /api/underwriting/applications?limit=50&offset=${offset}&status=submitted`;
+    open("/applications?status=submitted", [g("application.read")], {
+      [q(0)]: () => ({ body: { total: 51, items: [row("E1")] } }), [q(50)]: () => ({ body: { total: 51, items: [row("E51")] } }),
+    });
+    expect(await screen.findByText("Person E1")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 to 50 of 51")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Person E51")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+});
+
 describe("ClaimsDesk", () => {
   const q = "GET /api/underwriting/claims?limit=50&offset=0";
 
@@ -191,7 +206,7 @@ describe("ClaimsDesk", () => {
   it("offers only the moves the claim may make, and none to a reader", async () => {
     open("/claims", [g("claim.read")], { [q]: () => ({ body: { total: 1, items: [claim()] } }) });
     await screen.findByRole("article");
-    expect(screen.queryByRole("button", { name: /under review/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /move to under review/i })).not.toBeInTheDocument();
   });
 
   it("moves a claim to review without a note", async () => {

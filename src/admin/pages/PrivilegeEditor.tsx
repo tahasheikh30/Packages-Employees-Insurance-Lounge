@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
 
 type Perm = { permission: string; label: string; scope: "company" | "provider" | "none" | "self"; implies: string[] };
 type Held = { permission: string; everything: boolean; ids: string[] };
@@ -45,7 +46,7 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
         const pool = p.scope === "company" ? companies : providers;
         const id = `sc-${p.permission}`;
         return (
-          <fieldset key={p.permission} className="card prov" style={{ marginBottom: 12 }}>
+          <fieldset key={p.permission} className="card prov">
             <legend>{p.label}</legend>
             {p.implies.length > 0 && <p className="hint">Includes {p.implies.join(", ")}</p>}
             <div className="field">
@@ -66,7 +67,7 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
           </fieldset>
         );
       })}
-      {editable && <button className="btn" onClick={() => void save()}>Save privileges</button>}
+      {editable && <button className="btn pri" onClick={() => void save()}>Save privileges</button>}
     </>
   );
 }
@@ -82,9 +83,7 @@ export function PrivilegeEditor() {
 
   return (
     <>
-      <p><Link to="/accounts">Back to accounts</Link></p>
-      <h1>Privileges</h1>
-      <p className="hint">Each privilege has its own scope. Write access includes read access for the same scope. You can only hand out what you hold yourself.</p>
+      <PageHead title="Privileges" back={{ to: "/accounts", label: "Staff accounts" }} intro="Each privilege has its own scope. Write access includes read access for the same scope. You can only hand out what you hold yourself." />
       <ErrorBox>{catalogue.error || held.error}</ErrorBox>
       {ready && <Editor userId={id!} perms={catalogue.data!.permissions} held={held.data!.privileges} companies={companies.data ?? []} providers={providers.data ?? []} />}
     </>

@@ -3,6 +3,7 @@ import { api, ApiError } from "../../shared/api";
 import { day, money } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
 
 type Request = {
   id: string; version: number; policy_number: string; product: string; plan: string; employee_name: string; employee_no: string;
@@ -39,8 +40,8 @@ function Card({ r, reload }: { r: Request; reload: () => void }) {
       <div className="desk-head"><h2>{r.employee_name}</h2></div>
       <div className="desk-sub">
         <span>{r.employee_no}, {r.company}</span>
-        <span>{r.product}, {r.plan} · policy {r.policy_number}</span>
-        <span>Covered {day(r.start_date)} to {day(r.end_date)} · asked {day(r.requested_at.slice(0, 10))}</span>
+        <span>{r.product}, {r.plan}, policy {r.policy_number}</span>
+        <span>Covered {day(r.start_date)} to {day(r.end_date)}, asked {day(r.requested_at.slice(0, 10))}</span>
       </div>
       <p>Reason: {r.reason}</p>
       <div className="field" style={{ maxWidth: 260, margin: 0 }}>
@@ -65,7 +66,7 @@ function Card({ r, reload }: { r: Request; reload: () => void }) {
             <label htmlFor={`n-${r.id}`}>Note (optional)</label>
             <input id={`n-${r.id}`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
-          <button type="button" className="btn" disabled={preview.in_flight} onClick={() => void confirm()}>Cancel the policy</button>
+          <button type="button" className="btn pri" disabled={preview.in_flight} onClick={() => void confirm()}>Cancel the policy</button>
         </>
       )}
     </article>
@@ -76,10 +77,9 @@ export function Cancellations() {
   const { data, error, reload } = useLoad<Request[]>("/api/underwriting/cancellation-requests?limit=50");
   return (
     <>
-      <h1>Cancellations</h1>
-      <p className="hint">Employees who have asked to cancel. The refund is recorded and the employee told; finance pays it out.</p>
+      <PageHead title="Cancellations" intro="Employees who have asked to cancel. The refund is recorded and the employee told; finance pays it out." />
       <ErrorBox>{error}</ErrorBox>
-      {data?.length === 0 && <p>No cancellation requests are waiting.</p>}
+      {data?.length === 0 && <p className="panel-empty">No cancellation requests are waiting.</p>}
       <div className="desk-grid">{data?.map((r) => <Card key={r.id} r={r} reload={reload} />)}</div>
     </>
   );

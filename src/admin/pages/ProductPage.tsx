@@ -8,7 +8,11 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import type { Options, PlanRecord, ProductRecord } from "../catalogue/model";
 import { IconPicker } from "./Catalogue";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Status } from "../ui/Status";
 
+const BACK = { to: "/catalogue", label: "Catalogue" };
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 
 function Details({ product, options, manage, onSaved }: { product: ProductRecord; options: Options; manage: boolean; onSaved: () => void }) {
@@ -49,7 +53,7 @@ function Details({ product, options, manage, onSaved }: { product: ProductRecord
         <textarea id="pd-desc" rows={2} maxLength={400} value={description} onChange={(e) => setDescription(e.target.value)} disabled={!manage} />
       </div>
       <label className="check"><input type="checkbox" checked={onSale} onChange={(e) => setOnSale(e.target.checked)} disabled={!manage} /> On sale to employees</label>
-      {manage && <div><button className="btn">Save product</button></div>}
+      {manage && <div><button className="btn pri">Save product</button></div>}
     </form>
   );
 }
@@ -76,7 +80,7 @@ function Discount({ product, manage, onSaved }: { product: ProductRecord; manage
       <Notice>{done}</Notice>
       <Field label="Discount (%)" type="number" min={0} max={100} step="0.01" value={percent} onChange={(e) => setPercent(e.target.value)} disabled={!manage} required />
       <Field label="Starts on" type="date" value={from} onChange={(e) => setFrom(e.target.value)} disabled={!manage} hint="Leave empty to start today. It cannot start in the past." />
-      {manage && <div><button className="btn">Save discount</button></div>}
+      {manage && <div><button className="btn pri">Save discount</button></div>}
     </form>
   );
 }
@@ -91,39 +95,36 @@ export function ProductPage() {
   const error = products.error || plans.error || options.error;
 
   if (!product || !options.data) {
-    return <><Link to="/catalogue">Back to catalogue</Link><ErrorBox>{error}</ErrorBox>{!error && products.data && <p>This product is not in your catalogue.</p>}</>;
+    return <><PageHead title="Product" back={BACK} /><ErrorBox>{error}</ErrorBox>{!error && products.data && <p>This product is not in your catalogue.</p>}</>;
   }
   const method = options.data.strategies.find((s) => s.name === product.pricing_strategy);
   const manage = can("plan.manage", product.provider_id);
   return (
     <>
-      <Link to="/catalogue">Back to catalogue</Link>
-      <h1 className="review-title">{product.name}</h1>
-      <p className="review-status"><span className="pill">{product.is_active ? "On sale" : "Off sale"}</span> {product.provider_name}, priced as: {method?.label ?? words(product.pricing_strategy)}</p>
+      <PageHead title={product.name} back={BACK}
+        intro={<><Status value={product.is_active ? "on_sale" : "off"} label={product.is_active ? "On sale" : "Off sale"} /> {product.provider_name}, priced as: {method?.label ?? words(product.pricing_strategy)}</>} />
 
       <section className="cat-section" aria-labelledby="plans-h">
         <div className="row" style={{ justifyContent: "space-between" }}>
           <h2 id="plans-h">Plans</h2>
-          {manage && <Link className="btn" to={`/catalogue/${product.id}/plans/new`}>Add a plan</Link>}
+          {manage && <Link className="btn pri" to={`/catalogue/${product.id}/plans/new`}>Add a plan</Link>}
         </div>
         {plans.data && plans.data.length === 0 && <p>No plans yet. Employees cannot see this product until a plan with rates is on sale.</p>}
         {plans.data && plans.data.length > 0 && (
-          <div className="tw" tabIndex={0} role="region" aria-label="Plans, scrolls sideways when narrow">
-            <table>
-              <thead><tr><th>Plan</th><th>Code</th><th>Sum insured</th><th>Rates</th><th>Status</th></tr></thead>
-              <tbody>
-                {plans.data.map((p) => (
-                  <tr key={p.id}>
-                    <td><Link to={`/catalogue/${product.id}/plans/${p.id}`}>{p.name}</Link></td>
-                    <td>{p.code}</td>
-                    <td>{p.sum_insured ? money(p.sum_insured) : "None"}</td>
-                    <td>{p.rates.length}</td>
-                    <td>{p.is_active ? "On sale" : `Retired${p.effective_to ? ` ${day(p.effective_to)}` : ""}`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableFrame label="Plans">
+            <thead><tr><th>Plan</th><th>Code</th><th>Status</th><th className="r">Rates</th><th className="r">Sum insured</th></tr></thead>
+            <tbody>
+              {plans.data.map((p) => (
+                <tr key={p.id}>
+                  <td><Link to={`/catalogue/${product.id}/plans/${p.id}`}>{p.name}</Link></td>
+                  <td>{p.code}</td>
+                  <td><Status value={p.is_active ? "on_sale" : "off"} label={p.is_active ? "On sale" : `Retired${p.effective_to ? ` ${day(p.effective_to)}` : ""}`} /></td>
+                  <td className="r num">{p.rates.length}</td>
+                  <td className="r num">{p.sum_insured ? money(p.sum_insured) : "None"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableFrame>
         )}
       </section>
 

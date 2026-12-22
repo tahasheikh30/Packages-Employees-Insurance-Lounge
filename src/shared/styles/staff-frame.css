@@ -1,0 +1,217 @@
+/* Staff portal: the frame of every page. Header, menu, page heading, and the parts pages are built from.
+   Staff read rows all day, so everything here is smaller, squarer and closer together than in the employee portal. */
+
+.staff {
+  --r-btn: 6px;
+  --r-field: 6px;
+  --r-input: 6px;
+  --r-card: 8px;
+  --r-table: 8px;
+  --sh: none;
+  --bar: 57px;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---- header */
+.staffbar { box-shadow: 0 1px 0 var(--line); }
+.staffbar .in { flex-wrap: nowrap; max-width: none; padding-block: 0; min-height: var(--bar); padding-inline: 20px; }
+.staffbar .logos { border: 0; padding: 4px 6px; border-radius: 6px; cursor: default; }
+.staffbar .brand {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+.staffbar .emp { margin-left: auto; flex: none; }
+
+/* ---- menu */
+.staff-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; }
+.staff-body.alone { grid-template-columns: minmax(0, 1fr); }
+.sbar {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100vh - var(--bar));
+  overflow-y: auto;
+  padding: 16px 12px 24px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.sbar nav { display: grid; gap: 18px; }
+.sbar-group { display: grid; gap: 1px; }
+.sbar-h { margin: 0 0 4px; padding: 0 10px; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.sbar a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+}
+.sbar a .ic { color: var(--ink-3); }
+.sbar a:hover { background: var(--surface-2); }
+.sbar a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+.sbar a[aria-current="page"] .ic { color: inherit; }
+.sbar-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.sbar-toggle:hover { background: var(--surface-2); }
+
+/* ---- the page: one steady gap between its blocks, so no block carries margins of its own */
+.staff-main {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+  min-height: calc(100vh - var(--bar));
+  max-width: 1320px;
+  padding: 28px 32px 24px;
+  grid-auto-rows: min-content;
+}
+.staff-main > * { min-width: 0; margin: 0; }
+.staff-main h1 { font-size: 24px; font-weight: 600; }
+.staff-main h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.staff-main h3 { font-size: 14px; }
+.staff-foot { align-self: end; padding-top: 28px; font-size: 12.5px; color: var(--ink-3); }
+
+.phead { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: flex-end; }
+.phead-text { display: grid; gap: 6px; min-width: 0; }
+.phead-back { width: fit-content; font-size: 13px; text-decoration: none; }
+.phead-back::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 2px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+.phead-back:hover { text-decoration: underline; }
+.phead-intro .status { margin-left: 8px; }
+.phead-intro .status:first-child { margin: 0 8px 0 0; }
+.phead-intro { max-width: 76ch; color: var(--ink-2); }
+.phead-side { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.phead-pick { display: flex; align-items: center; gap: 10px; }
+.phead-pick label { font-size: 13px; color: var(--ink-2); }
+.phead-pick select { min-width: 200px; }
+.phead-company { font-weight: 600; }
+
+/* ---- parts */
+.staff .btn { font-size: 14px; padding: 8px 14px; min-height: 38px; white-space: nowrap; }
+.staff .btn.sm { font-size: 13px; padding: 5px 11px; min-height: 32px; }
+.staff .btn.pri, .staff .btn.pri:hover { box-shadow: none; transform: none; }
+.staff .btn.ghost { border-color: var(--line); background: var(--surface); }
+.staff .btn.ghost:hover:not(:disabled) { border-color: var(--accent); }
+.staff .linkish { padding: 4px 0; font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.staff .linkish:hover { text-decoration: underline; }
+.staff-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .staff-main select { min-height: 38px; padding-block: 7px; font-size: 14px; border-width: 1px; }
+.staff-main textarea { font-size: 14px; border-width: 1px; }
+.staff-main .field label { font-size: 13px; font-weight: 500; }
+.staff-main .hint { font-size: 13px; }
+.staff-main .alert, .staff-main .notice { margin: 0; border-radius: 6px; }
+.staff-main .card { min-width: 0; padding: 20px; }
+.staff-main .card > h2 { margin-bottom: 14px; }
+.staff-main .card > h3 { margin: 18px 0 8px; }
+.staff-main .card > .alert, .staff-main .card > h2 + .hint { margin-bottom: 14px; }
+.staff-main details.card > summary { cursor: pointer; font-weight: 600; }
+.staff-main details.card[open] > summary { margin-bottom: 16px; }
+.staff-main > .btn { justify-self: start; }
+.staff-main > .row { justify-content: flex-start; }
+.staff-main form.card:not(.form-grid), .staff-main fieldset.card { max-width: 760px; }
+.staff-main .card > .hint:has(+ .btn) { margin-bottom: 14px; }
+/* the shared Settings page brings its own page frame and pill tabs */
+.staff-main > .settings { padding-inline: 0; margin: 0; }
+.staff-main .settings .eyebrow { display: none; }
+.staff-main .settings-tabs button { border-radius: var(--r-btn); }
+.cards { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
+/* a boxed group's name sits inside the box, like any other heading */
+.staff-main fieldset.card > legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 16px; }
+.staff-main fieldset.card > legend + * { clear: both; }
+.nowrap { white-space: nowrap; }
+
+/* a form with many short fields: as many columns as fit, and everything else across */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0 18px; }
+.form-grid > :not(.field) { grid-column: 1 / -1; justify-self: start; }
+
+.staff-main .tw { border-color: var(--line); }
+.staff-main .tw table { min-width: 760px; }
+.staff-main th { background: transparent; border-bottom-color: var(--line); font-weight: 500; font-size: 13px; padding-block: 10px; }
+.staff-main td { vertical-align: middle; padding-block: 11px; }
+.staff-main tbody tr:hover td { background: var(--tint); }
+.staff-main td a { font-weight: 500; text-decoration: none; }
+.staff-main td a:hover { text-decoration: underline; }
+.staff-main td .linkish + .linkish { margin-left: 14px; }
+.staff-main td .row { flex-wrap: nowrap; }
+.staff-main td code { font-size: 12.5px; overflow-wrap: anywhere; }
+.lines { display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
+.lines small { font-size: 12.5px; color: var(--ink-3); }
+
+.status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mark, var(--ink-3)); }
+.status.good { --mark: var(--good); }
+.status.warn { --mark: var(--p-sec); }
+.status.bad { --mark: var(--bad); }
+.status.acc { --mark: var(--accent); }
+
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.pager-moves { display: flex; gap: 8px; }
+
+.segs { display: flex; flex-wrap: wrap; gap: 4px 22px; border-bottom: 1px solid var(--line); }
+.segs button {
+  padding: 8px 0;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+.segs button:hover { color: var(--ink); }
+.segs button[aria-pressed="true"] { color: var(--accent-deep); border-bottom-color: var(--accent); }
+.segs-n { margin-left: 7px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.searchbar { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; }
+.searchbar .field { margin: 0; flex: 0 1 144px; }
+.searchbar .field.wide { flex: 1 1 280px; }
+.searchbar :is(input, select) { height: 38px; min-width: 0; padding-inline: 10px; }
+.searchbar .linkish { min-height: 38px; }
+
+/* The inline edit row: the hint under the date hangs below, so the inputs, Save and Cancel all sit on one line. */
+.edit-row { padding-bottom: 22px; }
+.edit-row .field { position: relative; margin-bottom: 0; }
+.edit-row .field .hint {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .staff-body { grid-template-columns: minmax(0, 1fr); }
+  .staffbar .in { padding-inline: 16px; }
+  .staffbar .brand { padding-left: 12px; }
+  .staffbar .sbar-toggle { display: inline-flex; flex: none; }
+  .staffbar .sbar-toggle + .emp { margin-left: 0; }
+  .sbar { display: none; position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sbar.open { display: block; }
+  .sbar a { min-height: 42px; }
+  .staff-main { padding: 20px 16px 20px; }
+  .segs { flex-wrap: nowrap; overflow-x: auto; }
+  .segs button { flex: none; margin-bottom: 0; }
+}
+@media (max-width: 480px) {
+  .staffbar .in { gap: 10px; }
+  .staffbar .brand { font-size: 14px; }
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
 import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -6,6 +7,8 @@ import { ErrorBox } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 import { MonthPicker } from "./MonthPicker";
 import { thisMonth } from "./Deductions";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
 
 type Row = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
 type Outcome = "deducted" | "failed" | "";
@@ -32,7 +35,8 @@ export function parseOutcomes(text: string): { found: Map<string, Outcome>; igno
 
 export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: string }) {
   const company = useCompany();
-  const [period, setPeriod] = useState(defaultPeriod);
+  const [params] = useSearchParams();
+  const [period, setPeriod] = useState(params.get("month") ?? defaultPeriod);
   const [picked, setPicked] = useState<Record<string, Outcome>>({});
   const [problem, setProblem] = useState("");
   const [report, setReport] = useState<Report | null>(null);
@@ -68,11 +72,7 @@ export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: str
 
   return (
     <>
-      <h1>Reconcile deductions</h1>
-      <p className="hint" style={{ maxWidth: "62ch" }}>
-        After payroll runs, record what it did with each approved deduction: taken from salary, or could not be taken.
-        Pick them below, or upload the payroll result as a CSV with the columns employee number, policy number and deducted or failed.
-      </p>
+      <PageHead title="Reconcile deductions" intro="After payroll runs, record what it did with each approved deduction: taken from salary, or could not be taken. Pick them below, or upload the payroll result as a CSV with the columns employee number, policy number and deducted or failed." />
       <MonthPicker value={period} onChange={(p) => { setPeriod(p); setPicked({}); setReport(null); setFileNote(""); }} />
       <ErrorBox>{error || problem}</ErrorBox>
       {report && (
@@ -95,27 +95,25 @@ export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: str
             </div>
           </div>
           {fileNote && <p role="status" className="hint">{fileNote}</p>}
-          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
-            <table>
-              <thead><tr><th>No.</th><th>Name</th><th>Policy</th><th>Product</th><th>Amount</th><th>Result</th></tr></thead>
-              <tbody>
-                {approved.map((r) => {
-                  const k = key(r.employee_no, r.policy_number);
-                  return (
-                    <tr key={k}>
-                      <td>{r.employee_no}</td><td>{r.employee_name}</td><td>{r.policy_number}</td><td>{r.product}</td><td>{money(r.amount)}</td>
-                      <td>
-                        <select aria-label={`Result for ${r.employee_name}, ${r.policy_number}`} value={picked[k] ?? ""} onChange={(e) => setPicked({ ...picked, [k]: e.target.value as Outcome })}>
-                          <option value="">No result yet</option><option value="deducted">{words("deducted")}</option><option value="failed">{words("failed")}</option>
-                        </select>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div style={{ marginTop: 12 }}><button className="btn" disabled={chosen.length === 0 || busy} onClick={() => void send()}>Record {chosen.length} results</button></div>
+          <TableFrame>
+            <thead><tr><th>No.</th><th>Name</th><th>Policy</th><th>Product</th><th className="r">Amount</th><th>Result</th></tr></thead>
+            <tbody>
+              {approved.map((r) => {
+                const k = key(r.employee_no, r.policy_number);
+                return (
+                  <tr key={k}>
+                    <td>{r.employee_no}</td><td>{r.employee_name}</td><td>{r.policy_number}</td><td>{r.product}</td><td className="r num">{money(r.amount)}</td>
+                    <td>
+                      <select aria-label={`Result for ${r.employee_name}, ${r.policy_number}`} value={picked[k] ?? ""} onChange={(e) => setPicked({ ...picked, [k]: e.target.value as Outcome })}>
+                        <option value="">No result yet</option><option value="deducted">{words("deducted")}</option><option value="failed">{words("failed")}</option>
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableFrame>
+          <div style={{ marginTop: 12 }}><button className="btn pri" disabled={chosen.length === 0 || busy} onClick={() => void send()}>Record {chosen.length} results</button></div>
         </>
       )}
     </>

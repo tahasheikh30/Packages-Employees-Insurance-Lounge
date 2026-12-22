@@ -1,11 +1,13 @@
 import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { api, ApiError, downloadFile } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
+import { Status } from "../ui/Status";
 
 type Detail = {
   id: string; status: string; product: string; plan: string; premium_gross: string; discount_percent: string; premium_net: string; premium_charges?: string; takaful?: boolean;
@@ -64,12 +66,10 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
 
   return (
     <>
-      <p><Link to="/applications">Back to requests</Link></p>
-      <h1 className="review-title">{a.product}: {a.plan}</h1>
-      <p className="review-status"><span className="pill">{words(a.status)}</span></p>
+      <PageHead title={`${a.product}: ${a.plan}`} back={{ to: "/applications", label: "Requests" }} intro={<Status value={a.status} />} />
       <ErrorBox>{problem || error}</ErrorBox>
       <Notice>{done}</Notice>
-      <div className="grid">
+      <div className="panels">
         <section className="card" aria-label="Employee">
           <h2>Employee</h2>
           <dl className="facts">
@@ -124,25 +124,25 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
         </section>
       </div>
 
-      {review && a.status === "submitted" && <p className="review-actions"><button className="btn" onClick={() => void act(() => api(`${base}/start-review`, { method: "POST" }))}>Start review</button></p>}
+      {review && a.status === "submitted" && <p><button className="btn pri" onClick={() => void act(() => api(`${base}/start-review`, { method: "POST" }))}>Start review</button></p>}
 
       {review && a.status === "in_review" && (
         mode === "approve" ? (
-          <div className="row review-actions"><span>Approve this request?</span>
-            <button className="btn" onClick={() => void act(() => api(`${base}/approve`, { method: "POST" }))}>Yes, approve</button>
+          <div className="row"><span>Approve this request?</span>
+            <button className="btn pri" onClick={() => void act(() => api(`${base}/approve`, { method: "POST" }))}>Yes, approve</button>
             <button className="linkish" onClick={() => setMode("")}>Cancel</button></div>
         ) : mode === "reject" || mode === "info" ? (
-          <form className="card review-actions" onSubmit={withNote(mode === "reject" ? "reject" : "request-info")}>
+          <form className="card" onSubmit={withNote(mode === "reject" ? "reject" : "request-info")}>
             <div className="field">
               <label htmlFor="note">Note to the employee</label>
               <textarea id="note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
-            <div className="row"><button className="btn">{mode === "reject" ? "Send rejection" : "Send question"}</button>
+            <div className="row"><button className="btn pri">{mode === "reject" ? "Send rejection" : "Send question"}</button>
               <button type="button" className="linkish" onClick={() => setMode("")}>Cancel</button></div>
           </form>
         ) : (
-          <div className="row review-actions">
-            <button className="btn" onClick={() => setMode("approve")}>Approve</button>
+          <div className="row">
+            <button className="btn pri" onClick={() => setMode("approve")}>Approve</button>
             <button className="btn ghost" onClick={() => setMode("info")}>Ask for information</button>
             <button className="btn ghost" onClick={() => setMode("reject")}>Reject</button>
           </div>
@@ -150,15 +150,15 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
       )}
 
       {can("policy.issue") && a.status === "approved" && a.consent_given && (
-        <form className="card review-actions" onSubmit={issue}>
+        <form className="card" onSubmit={issue}>
           <h2>Issue the policy</h2>
           <Field label="Policy number" value={number} onChange={(e) => setNumber(e.target.value)} required />
           <Field label="Start date" type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
           <Field label="End date" type="date" value={end} onChange={(e) => setEnd(e.target.value)} required />
-          <button className="btn">Issue policy</button>
+          <button className="btn pri">Issue policy</button>
         </form>
       )}
-      {a.policy && <p className="review-policy">Policy <strong>{a.policy.policy_number}</strong> is {a.policy.status}.</p>}
+      {a.policy && <p>Policy <strong>{a.policy.policy_number}</strong> is {a.policy.status}.</p>}
     </>
   );
 }

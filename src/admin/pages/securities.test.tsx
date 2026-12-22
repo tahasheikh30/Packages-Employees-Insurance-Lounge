@@ -98,8 +98,8 @@ describe("SecuritiesDesk", () => {
       "GET /api/securities-desk/requests?limit=50&offset=0&status=rejected": () => ({ body: { total: 1, items: [req({ status: "rejected", review_note: "Cheque leaf is blurry" })] } }),
     });
     expect(await screen.findByText(/no requests are waiting/i)).toBeInTheDocument();
-    await userEvent.setup().selectOptions(screen.getByLabelText("Show"), "rejected");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Not accepted" }));
     expect(await screen.findByText(/Note to the employee: Cheque leaf is blurry/)).toBeInTheDocument();
-    expect(screen.getByText("Not accepted", { selector: ".pill" })).toBeInTheDocument();
+    expect(screen.getByText("Not accepted", { selector: ".status" })).toBeInTheDocument();
   });
 });
