@@ -285,7 +285,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         {shown.map(([k, kind]) => renderExtra(k, kind))}
         {familyPicker}
         {ownerNote}
-        {(motor || (!travel && slots.length > 0)) && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
+        {motor && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
     </>
   );
 
@@ -423,6 +423,13 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
                 </div>
               );
             })}
+          </section>
+        )}
+        {!motor && !travel && slots.length > 0 && (
+          <section className="wcard stack" aria-labelledby="plan-docs-title">
+            <h2 id="plan-docs-title">Documents</h2>
+            {ownerNote}
+            <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />
           </section>
         )}
 
