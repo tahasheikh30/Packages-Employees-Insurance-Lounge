@@ -527,8 +527,6 @@ ul.ticks .tag { margin-left: auto; font-size: 12px; color: var(--ink-3); }
 .lgy .lgc .btn.block:disabled { opacity: .7; }
 .lgy .lgc .field label { color: var(--ink); }
 .lgy .lgc .linkish { display: block; margin-top: 6px; }
-.lgy-chips { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 26px 0 0; padding: 0; max-width: 460px; }
-.lgy-chips li { padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #DDEBF6; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.lgy-f { margin-top: 18px; }
+.lgy-f { margin-top: 22px; }
 @media (max-width: 600px) { .lgy .lgc { padding: 22px; } .lgy-bg .o1, .lgy-bg .o2 { width: 320px; height: 320px; } }
 @media (prefers-reduced-motion: reduce) { .lgy-bg, .lgy-bg i, .lgy-c { animation: none; } }
