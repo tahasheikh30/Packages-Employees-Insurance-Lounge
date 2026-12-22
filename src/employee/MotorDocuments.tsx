@@ -35,7 +35,7 @@ export function MotorDocuments({ slots, files, problems, onPick }: {
   return (
     <div className="docs stack" role="group" aria-labelledby={`${id}-t`}>
       <h3 id={`${id}-t`}>Upload documents</h3>
-      <p className="hint">{slots.some((x) => x.required) ? "Required." : "Optional."} PDF, JPEG or PNG, up to 10 MB each. They are stored encrypted and only your insurer's underwriter can open them.</p>
+      <p className="hint">{slots.some((x) => x.required) ? (slots.every((x) => x.required) ? "All are required." : "Papers marked * are required.") : "Optional."} PDF, JPEG or PNG, up to 10 MB each. They are stored encrypted and only your insurer's underwriter can open them.</p>
       <div className="docs-grid">
         {slots.map(({ kind, label, required }) => (
           <div className="field" key={kind}>
