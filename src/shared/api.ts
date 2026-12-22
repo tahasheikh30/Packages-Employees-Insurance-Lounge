@@ -86,10 +86,11 @@ export function clearApiCache(): void {
 }
 
 /** Sends one file as multipart form data. The browser sets the boundary, so no Content-Type here. */
-export async function upload<T = unknown>(path: string, file: File): Promise<T> {
+export async function upload<T = unknown>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
   const token = getToken();
   const form = new FormData();
   form.append("file", file);
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
   let res: Response;
   try {
     res = await fetch(path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
