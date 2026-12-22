@@ -100,7 +100,7 @@ const fieldsFromTerms = (value: unknown): FormField[] =>
   }));
 
 /** A short lowercase key from a question's label, different from the keys already used. */
-export function keyFor(label: string, used: Set<string>): string {
+function keyFor(label: string, used: Set<string>): string {
   const base = (label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^[0-9]+/, "") || "question").slice(0, 36);
   let key = base, n = 2;
   while (used.has(key)) key = `${base}_${n++}`;
@@ -126,7 +126,7 @@ const chargesText = (value: unknown): string =>
   (Array.isArray(value) ? (value as Charge[]) : []).map((c) => `${c.label}: ${c.percent != null ? `${c.percent}%` : c.amount}`).join("\n");
 
 /** "Sales tax: 16%" is a share of the premium, "Policy fee: 50" a fixed amount. A line that does not fit is kept as typed, so the server explains it. */
-export function parseCharges(text: string): Charge[] {
+function parseCharges(text: string): Charge[] {
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((line) => {
     const at = line.lastIndexOf(":");
     const label = (at < 0 ? line : line.slice(0, at)).trim();

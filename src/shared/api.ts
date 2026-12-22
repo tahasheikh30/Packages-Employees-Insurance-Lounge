@@ -30,6 +30,28 @@ const cache = new Map<string, { at: number; data: unknown }>();
 const cacheable = (path: string, method: string) => method === "GET" && path.startsWith("/api/catalogue/");
 
 const GENERIC = "Something went wrong. Please try again.";
+const NO_CONNECTION = "No connection. Check your internet and try again.";
+// A request that never answers must not leave a spinner running for ever.
+const TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+async function send(path: string, init: RequestInit, ms: number): Promise<Response> {
+  try {
+    return await fetch(path, { ...init, signal: AbortSignal.timeout(ms) });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, "This is taking too long. Please try again.", "timeout");
+    throw new ApiError(0, NO_CONNECTION, "network");
+  }
+}
+
+/** A 200 that is not JSON (a proxy's error page, say) is a failure, not a crash. */
+async function readJson<T>(res: Response): Promise<T> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(res.status, GENERIC, "bad_response");
+  }
+}
 
 async function failure(res: Response): Promise<ApiError> {
   let data: { detail?: unknown; code?: string; errors?: { field: string; message: string }[] } = {};
@@ -57,16 +79,7 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   const hit = cacheable(path, method) ? cache.get(key) : undefined;
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data as T;
 
-  let res: Response;
-  try {
-    res = await fetch(path, {
-      method,
-      headers,
-      body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-    });
-  } catch {
-    throw new ApiError(0, "No connection. Check your internet and try again.", "network");
-  }
+  const res = await send(path, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, TIMEOUT_MS);
 
   if (res.status === 401 && token) {
     setToken(null);
@@ -75,7 +88,7 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   if (!res.ok) throw await failure(res);
   if (method !== "GET") cache.clear();
   if (res.status === 204) return undefined as T;
-  const data = (await res.json()) as T;
+  const data = await readJson<T>(res);
   if (cacheable(path, method)) cache.set(key, { at: Date.now(), data });
   return data;
 }
@@ -91,29 +104,19 @@ export async function upload<T = unknown>(path: string, file: File, fields: Reco
   const form = new FormData();
   form.append("file", file);
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  let res: Response;
-  try {
-    res = await fetch(path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
-  } catch {
-    throw new ApiError(0, "No connection. Check your internet and try again.", "network");
-  }
+  const res = await send(path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form }, UPLOAD_TIMEOUT_MS);
   if (res.status === 401 && token) {
     setToken(null);
     onUnauthorized?.();
   }
   if (!res.ok) throw await failure(res);
-  return (await res.json()) as T;
+  return readJson<T>(res);
 }
 
 /** Downloads a protected file: the sign-in token cannot ride on a plain link. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
   const token = getToken();
-  let res: Response;
-  try {
-    res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  } catch {
-    throw new ApiError(0, "No connection. Check your internet and try again.", "network");
-  }
+  const res = await send(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} }, UPLOAD_TIMEOUT_MS);
   if (!res.ok) throw await failure(res);
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");

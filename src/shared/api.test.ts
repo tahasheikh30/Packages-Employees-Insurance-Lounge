@@ -162,3 +162,17 @@ describe("downloadFile", () => {
     click.mockRestore();
   });
 });
+
+describe("failure handling", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("turns a 200 that is not JSON into an error instead of crashing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>bad gateway</html>", { status: 200 })));
+    await expect(api("/api/anything")).rejects.toMatchObject({ code: "bad_response" });
+  });
+
+  it("gives up on a request that never answers", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("timed out", "TimeoutError")));
+    await expect(api("/api/anything")).rejects.toMatchObject({ code: "timeout" });
+  });
+});
