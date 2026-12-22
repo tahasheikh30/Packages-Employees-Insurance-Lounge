@@ -15,6 +15,7 @@ import { type DocumentSlot, MotorDocuments, documentProblem, slotsFor } from "..
 type Plan = {
   id: string; name: string; period: string;
   family_cover: boolean; // health and life plans where underwriting allows family members
+  documents?: DocumentSlot[] | null; // the papers this plan asks for, set by underwriting (null: the standard set)
   form?: OwnQuestion[]; // this plan's own questions, set by underwriting
   buy_for_family?: boolean; // underwriting lets the employee buy this plan for a family member they pay for
   inputs: {
@@ -107,7 +108,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const optional = plan.inputs.optional_keys ?? [];
   const motor = "model_year" in details; // vehicle plans ask for the full motor form and take documents
   const travel = "passport_no" in details; // travel plans ask for the trip, beneficiary and declarations and take documents
-  const slots = slotsFor(motor ? "motor" : travel ? "travel" : "");
+  const slots = plan.documents ?? slotsFor(motor ? "motor" : travel ? "travel" : ""); // the underwriter's own list, else the standard set
   const hasTracker = answers.tracker === "true";
   // The tracker vendor is only asked when a tracker is fitted, and then it is needed.
   const asked = Object.entries(details).filter(([k]) => k !== "tracker_vendor" || hasTracker);
@@ -284,7 +285,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         {shown.map(([k, kind]) => renderExtra(k, kind))}
         {familyPicker}
         {ownerNote}
-        {motor && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
+        {(motor || (!travel && slots.length > 0)) && <MotorDocuments slots={slots} files={files} problems={fileProblems} onPick={pick} />}
     </>
   );
 

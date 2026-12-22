@@ -30,6 +30,8 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "text", label: "Short text" }, { value: "long_text", label: "Long text" }, { value: "number", label: "Number" },
   { value: "date", label: "Date" }, { value: "choice", label: "Dropdown" }, { value: "yes_no", label: "Yes or no" },
 ];
+/** One paper the plan asks for. A plan with none of its own takes the standard set for its product. */
+export type PlanDocument = { kind: string; label: string; required: boolean };
 /** One question the employee answers for this plan. `key` stays as saved; a new question gets one made from its label. */
 export type FormField = { key: string; label: string; type: FieldType; required: boolean; options: string; help: string };
 export type TermsForm = {
@@ -40,11 +42,12 @@ export type TermsForm = {
   takaful: boolean;
   wakalaFee: string; // takaful only: the share of the contribution kept as the operator's fee, shown to the employee
   formFields: FormField[]; // the plan's own questions for the employee
+  documents: PlanDocument[]; // the papers the plan asks for, instead of the standard set
   charges: string; // taxes and fees, one per line: "Sales tax: 16%" or "Policy fee: 50"
 };
 
 export const emptyTerms = (): TermsForm => ({
-  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null, formFields: [], charges: "", takaful: false, wakalaFee: "",
+  period: "year", benefits: "", exclusions: "", roundTo: "", ageBasis: "", adultFrom: "", adultTo: "", childFrom: "", childTo: "", questions: [], details: [], familyCover: null, buyForFamily: null, formFields: [], documents: [], charges: "", takaful: false, wakalaFee: "",
 });
 
 const lines = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -66,6 +69,7 @@ export function formFromTerms(terms: Terms): TermsForm {
     buyForFamily: typeof terms.buy_for_family === "boolean" ? terms.buy_for_family : null,
     charges: chargesText(terms.charges),
     formFields: fieldsFromTerms(terms.form),
+    documents: documentsFromTerms(terms.documents),
     takaful: terms.takaful === true,
     wakalaFee: terms.wakala_fee_percent == null ? "" : String(terms.wakala_fee_percent),
     roundTo: terms.round_to == null ? "" : String(terms.round_to),
@@ -74,6 +78,18 @@ export function formFromTerms(terms: Terms): TermsForm {
     questions: list(terms.pricing_keys).map((key) => ({ key, options: (options[key] ?? []).map(String).join(", ") })),
     details: Object.entries(details).map(([key, kind]) => ({ key, kind: kind === "money" ? "money" : "text" })),
   };
+}
+
+const documentsFromTerms = (value: unknown): PlanDocument[] =>
+  (Array.isArray(value) ? (value as { kind: string; label: string; required?: boolean }[]) : []).map((d) => ({ kind: d.kind, label: d.label, required: d.required === true }));
+
+function documentsToTerms(documents: PlanDocument[]): PlanDocument[] {
+  const used = new Set(documents.map((d) => d.kind.trim()).filter(Boolean));
+  return documents.filter((d) => d.label.trim()).map((d) => {
+    const kind = d.kind.trim() || keyFor(d.label, used);
+    used.add(kind);
+    return { kind, label: d.label.trim(), required: d.required };
+  });
 }
 
 type StoredField = { key: string; label: string; type: FieldType; required?: boolean; options?: string[]; help?: string };
@@ -131,6 +147,7 @@ export function termsFromForm(f: TermsForm, allowed: string[]): Terms {
   if (f.takaful) put("takaful", true);
   if (f.takaful && f.wakalaFee.trim()) put("wakala_fee_percent", f.wakalaFee.trim());
   if (f.formFields.some((x) => x.label.trim())) put("form", fieldsToTerms(f.formFields));
+  if (f.documents.some((x) => x.label.trim())) put("documents", documentsToTerms(f.documents));
   if (f.charges.trim()) put("charges", parseCharges(f.charges));
   if (f.buyForFamily !== null) put("buy_for_family", f.buyForFamily);
   if (f.ageBasis) put("age_basis", f.ageBasis);

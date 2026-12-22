@@ -13,7 +13,7 @@ type Detail = {
   submitted_at: string; consent_given: boolean;
   employee: { full_name: string; employee_no: string; department: string | null; company: string; cnic_last4: string | null; date_of_birth: string | null };
   members: { relation: string; full_name: string; insured?: boolean }[];
-  documents?: { kind: string; filename: string; mime_type: string; size_bytes: number }[];
+  documents?: { kind: string; label?: string; filename: string; mime_type: string; size_bytes: number }[];
   policy: { policy_number: string | null; status: string } | null;
 };
 
@@ -109,9 +109,9 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
               <ul style={{ listStyle: "none", padding: 0 }}>
                 {a.documents!.map((d) => (
                   <li key={d.kind}>
-                    <button type="button" className="linkish" aria-label={`Download ${documentName(d.kind)}`}
+                    <button type="button" className="linkish" aria-label={`Download ${d.label ?? documentName(d.kind)}`}
                       onClick={() => { setProblem(""); Promise.resolve(onDownload(`${base}/documents/${d.kind}`, d.filename)).catch((e) => setProblem(say(e))); }}>
-                      {documentName(d.kind)}
+                      {d.label ?? documentName(d.kind)}
                     </button>
                     <span className="hint"> {d.filename}</span>
                   </li>

@@ -7,7 +7,7 @@ import { words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { emptyTerms, FIELD_TYPES, formFromTerms, ratesFromRows, rateColumns, rowsFromRates, termsFromForm } from "../catalogue/model";
-import type { FieldType, FormField, Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
+import type { FieldType, FormField, PlanDocument, Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const PERIODS: [string, string][] = [["year", "Per year, taken from salary monthly, quarterly, half-yearly or yearly"], ["month", "Per month"], ["trip", "Per trip, paid once"]];
@@ -26,6 +26,7 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
   const [problem, setProblem] = useState("");
   const has = (key: string) => strategy.term_keys.includes(key);
   const set = (patch: Partial<TermsForm>) => setTerms({ ...terms, ...patch });
+  const setDoc = (i: number, patch: Partial<PlanDocument>) => set({ documents: terms.documents.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   const setField = (i: number, patch: Partial<FormField>) => set({ formFields: terms.formFields.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
 
   async function save(e: FormEvent) {
@@ -134,6 +135,26 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
               </div>
             ))}
             <div><button type="button" className="btn ghost" onClick={() => set({ formFields: [...terms.formFields, { key: "", label: "", type: "text", required: false, options: "", help: "" }] })}>Add an own question</button></div>
+          </fieldset>
+        )}
+
+        {has("documents") && (
+          <fieldset className="stack">
+            <legend>Documents to upload</legend>
+            <p className="hint">The papers the employee sends with a request for this plan. Leave empty to use the standard set for the product (vehicle and travel plans take their usual papers, other plans take none). A required paper must be sent before the request goes to underwriting. Files are stored encrypted and open only to the provider's underwriters.</p>
+            {terms.documents.map((d, i) => (
+              <div className="row-edit" key={i}>
+                <Field label={`Document ${i + 1}`} value={d.label} maxLength={80} onChange={(e) => setDoc(i, { label: e.target.value })} />
+                <label style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
+                  <input type="checkbox" checked={d.required} onChange={(e) => setDoc(i, { required: e.target.checked })} />
+                  Document {i + 1} is required
+                </label>
+                <button type="button" className="btn ghost" onClick={() => set({ documents: terms.documents.filter((_, j) => j !== i) })}>Remove document {i + 1}</button>
+              </div>
+            ))}
+            {terms.documents.length < 12 && (
+              <div><button type="button" className="btn ghost" onClick={() => set({ documents: [...terms.documents, { kind: "", label: "", required: false }] })}>Add a document</button></div>
+            )}
           </fieldset>
         )}
 

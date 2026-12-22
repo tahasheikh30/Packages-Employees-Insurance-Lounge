@@ -204,6 +204,31 @@ describe("Apply", () => {
     expect(calls.find((c) => c.key === "POST /api/applications")?.body).toMatchObject({ answers: { hospital: "Aga Khan", smoker: false } });
   });
 
+  it("asks for the papers the plan names, needs the required ones, and sends each under its own kind", async () => {
+    const documents = [{ kind: "medical_report", label: "Latest medical report", required: true }];
+    const calls = mockApi({
+      "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], documents }] }] }),
+      "GET /api/dependents": () => ({ body: [] }), "GET /api/me/employments": () => ({ body: [job] }),
+      "POST /api/quotes": () => ({ body: quoteReply }), "POST /api/applications": () => ({ status: 201, body: { id: "app1" } }),
+      "POST /api/applications/app1/documents/medical_report": () => ({ status: 201, body: {} }),
+      "POST /api/applications/app1/documents-done": () => ({ body: {} }),
+    });
+    const user = userEvent.setup();
+    renderApply();
+    await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
+    await user.type(screen.getByLabelText("Days"), "10");
+    await user.type(screen.getByLabelText(/destination/i), "Paris");
+    expect(screen.queryByLabelText(/passport/i)).not.toBeInTheDocument();         // the standard travel papers are replaced
+    await screen.findByText(/you pay/i);
+    await user.click(screen.getByLabelText(/i agree/i));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/please add: latest medical report/i);
+    await user.upload(screen.getByLabelText(/latest medical report/i), new File([new Uint8Array(100)], "r.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    await waitFor(() => expect(calls.some((c) => c.key === "POST /api/applications/app1/documents-done")).toBe(true));
+    expect(calls.some((c) => c.key === "POST /api/applications/app1/documents/medical_report")).toBe(true);
+  });
+
   it("does not offer buying for a family member when underwriting has turned it off", async () => {
     mockApi({
       "GET /api/catalogue/products": () => ({ body: [{ ...travel, plans: [{ ...travel.plans[0], buy_for_family: false }] }] }),

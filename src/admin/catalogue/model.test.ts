@@ -26,6 +26,16 @@ describe("plan terms", () => {
     expect(termsFromForm(form, ["period"])).not.toHaveProperty("form");
   });
 
+  it("round-trips the plan's own list of documents and makes a kind from a label", () => {
+    const form = formFromTerms({ ...handset, documents: [{ kind: "medical_report", label: "Latest medical report", required: true }] });
+    expect(form.documents).toEqual([{ kind: "medical_report", label: "Latest medical report", required: true }]);
+    const added = { ...form, documents: [...form.documents, { kind: "", label: "Previous policy copy", required: false }, { kind: "", label: "  ", required: false }] };
+    expect(termsFromForm(added, ["period", "documents"]).documents).toEqual([
+      { kind: "medical_report", label: "Latest medical report", required: true }, { kind: "previous_policy_copy", label: "Previous policy copy", required: false },
+    ]);
+    expect(termsFromForm(form, ["period"])).not.toHaveProperty("documents");
+  });
+
   it("keeps takaful and the wakala fee only for a takaful plan the strategy allows", () => {
     const form = formFromTerms({ ...handset, takaful: true, wakala_fee_percent: "30" });
     expect(form).toMatchObject({ takaful: true, wakalaFee: "30" });
