@@ -1,0 +1,80 @@
+/* Every <select>, in light and dark. Last, because it replaces the look the base gives form fields. */
+
+/* Dropdowns: one look for every <select>, in light and dark. The browser's own arrow and box are replaced by the same field style as the text inputs plus a drawn chevron. The list that opens is styled too where the browser supports it (Chrome and Edge 135 or later, `appearance: base-select`); elsewhere the browser draws the list itself and it follows the page's light or dark scheme and the colours below. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--surface);
+  background-image: var(--chev);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 18px 18px;
+  padding-right: 42px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+select:not([multiple]):not([size]):hover:not(:disabled) { border-color: var(--ink-3); }
+select:not([multiple]):not([size]):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+select:disabled { background-color: var(--surface-2); opacity: 0.65; cursor: not-allowed; }
+select:required:invalid {
+  /* the "Choose a ..." line looks like a placeholder */
+  color: var(--ink-3);
+}
+select option { background: var(--surface); color: var(--ink); }
+select option:disabled { color: var(--ink-3); }
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    background-image: none;
+    padding-right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  select:not([multiple]):not([size])::picker-icon {
+    content: "";
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    background: var(--chev) center / contain no-repeat;
+    transition: rotate 0.2s;
+  }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  select::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    max-height: min(320px, 50vh);
+    margin-top: 6px;
+    padding: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font: inherit;
+    cursor: pointer;
+  }
+  select option:hover, select option:focus-visible {
+    background: var(--accent-soft);
+    color: var(--ink);
+    outline: 0;
+  }
+  select option:checked { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+  select option:disabled { cursor: not-allowed; }
+  select option[value=""] { color: var(--ink-3); }
+}

@@ -1,0 +1,90 @@
+/* IGI Securities page and its questions. */
+
+details.faq summary {
+  list-style: none;
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  min-height: 32px;
+  align-items: center;
+}
+details.faq summary::-webkit-details-marker { display: none; }
+details.faq summary .ic { transition: transform 0.2s; }
+details.faq[open] summary .ic { transform: rotate(180deg); }
+details.faq p { padding: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+
+/* IGI Securities page: plain sections separated by thin lines, no cards */
+.sec-page { display: grid; margin-bottom: 40px; }
+.sec-page > section { padding-block: 32px; border-top: 1px solid var(--line); }
+.sec-page > section:first-child { border-top: 0; padding-top: 16px; }
+.sec-page h2 { margin: 0 0 16px; font-size: 22px; }
+.sec-page p { margin: 0; }
+.sec-start p:not(.hint) { max-width: 62ch; line-height: 1.6; }
+.sec-cta { margin-top: 24px; }
+.sec-page .hint { margin-top: 12px; }
+.sec-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 24px 32px;
+}
+.sec-steps li { display: grid; gap: 6px; align-content: start; }
+.sec-steps .n {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+.sec-steps li > span:last-child { color: var(--ink-2); line-height: 1.55; }
+.sec-good {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px 32px;
+}
+.sec-good li { display: flex; gap: 12px; align-items: flex-start; }
+.sec-good svg { flex: none; margin-top: 2px; color: var(--accent); }
+.sec-good b { display: block; margin-bottom: 2px; color: var(--ink); }
+.sec-good span > :last-child, .sec-good li > span { color: var(--ink-2); line-height: 1.55; }
+.sec-faq { display: grid; }
+details.faq, details.faq + details.faq {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 14px 0;
+  margin: 0;
+}
+details.faq summary::after { content: "+"; font-size: 20px; font-weight: 400; color: var(--ink-2); }
+details.faq[open] summary::after { content: "\2212"; }
+.faq summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.faq p { margin: 8px 0 0; color: var(--ink-2); max-width: 70ch; line-height: 1.55; }
+.sec-end {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sec-end h2 { margin-bottom: 6px; }
+.desk-card .sec-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+  margin: 2px 0 -4px;
+}

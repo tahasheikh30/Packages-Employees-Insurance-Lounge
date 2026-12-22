@@ -1,0 +1,21 @@
+/* The look of both portals, one file per part. The order matters: a later file may adjust an earlier one.
+   To change something, edit the rule where it is; do not add a second rule for the same thing further down. */
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/dm-sans/700.css";
+@import "@fontsource/dm-sans/800.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./shell.css";
+@import "./home.css";
+@import "./product.css";
+@import "./apply.css";
+@import "./policies.css";
+@import "./securities.css";
+@import "./settings.css";
+@import "./auth.css";
+@import "./page.css";
+@import "./staff.css";
+@import "./dropdowns.css";

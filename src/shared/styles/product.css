@@ -1,0 +1,101 @@
+/* Product page: header, covers, plans and price. */
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-weight: 600;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+}
+.crumb:hover { color: var(--accent-deep); }
+.pd-head {
+  background: color-mix(in srgb, var(--p) 9%, var(--bg));
+  border-bottom: 0;
+  border-radius: 0 0 36px 36px;
+}
+.pd-head .in { padding-block: 24px 30px; display: grid; gap: 18px; }
+.pd-title { display: flex; gap: 16px; align-items: center; }
+.pd-title .ptile {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.pd-title h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; }
+.pd-title p { color: var(--ink-2); margin-top: 4px; font-size: 16.5px; }
+.pd-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.price small { display: block; font-size: 12px; color: var(--ink-2); }
+.price b { font: 800 24px var(--f-d); }
+.pd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 28px;
+  padding-block: 28px 60px;
+  align-items: start;
+}
+.pd-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; min-width: 0; }
+.pd-main h2 { font-size: 24px; font-weight: 700; margin-bottom: 14px; }
+.covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.cv { display: flex; gap: 12px; padding: 14px; }
+.cv .ptile { width: 38px; height: 38px; border-radius: 11px; }
+.cv b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+.cv span { font-size: 13.5px; color: var(--ink-2); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lst {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.lst li {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.lst li .ic { margin-top: 2px; }
+.lst.no .ic { color: var(--bad); }
+.lst.info .ic { color: var(--accent); }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.how div {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.how .n { font: 800 22px var(--f-d); color: var(--p); }
+.how span { font-size: 13.5px; color: var(--ink-2); }
+.aside { position: sticky; top: 96px; display: grid; gap: 14px; }
+.aside .box h3 { font-size: 17px; }
+@media (max-width: 980px) {
+  .pd-body { grid-template-columns: minmax(0, 1fr); }
+  .aside { position: static; }
+  .two { grid-template-columns: 1fr; }
+}
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.plan {
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  position: relative;
+}
+.plan h4 { font-size: 18px; }
+
+/* Product header: the price and the button share one row, lined up under the title text and centred on each other. */
+.pd-cta .price { margin-right: 0; display: grid; gap: 2px; align-content: center; }
+.pd-cta .price small { line-height: 1.2; }
+.pd-cta .price b { line-height: 1.1; }
+.pd-cta .btn { margin: 0; align-self: center; }
+@media (min-width: 640px) {
+  .pd-cta { padding-left: 84px; }
+}
