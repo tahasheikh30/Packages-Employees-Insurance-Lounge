@@ -28,7 +28,7 @@ export function documentProblem(file: File): string {
   return "";
 }
 
-export function MotorDocuments({ slots, files, problems, onPick }: {
+export function DocumentUploads({ slots, files, problems, onPick }: {
   slots: DocumentSlot[]; files: Record<string, File | undefined>; problems: Record<string, string>; onPick: (kind: string, file: File | undefined) => void;
 }) {
   const id = useId();
