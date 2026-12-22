@@ -35,21 +35,24 @@ function Card({ r, reload }: { r: Request; reload: () => void }) {
   }
 
   return (
-    <article className="card stack" aria-label={`${r.employee_name} policy ${r.policy_number}`}>
-      <h2>{r.employee_name}</h2>
-      <p>{r.employee_no}, {r.company} · {r.product}, {r.plan} · policy {r.policy_number}</p>
-      <p className="hint">Covered {day(r.start_date)} to {day(r.end_date)} · asked {day(r.requested_at.slice(0, 10))}</p>
+    <article className="card desk-card" aria-label={`${r.employee_name} policy ${r.policy_number}`}>
+      <div className="desk-head"><h2>{r.employee_name}</h2></div>
+      <div className="desk-sub">
+        <span>{r.employee_no}, {r.company}</span>
+        <span>{r.product}, {r.plan} · policy {r.policy_number}</span>
+        <span>Covered {day(r.start_date)} to {day(r.end_date)} · asked {day(r.requested_at.slice(0, 10))}</span>
+      </div>
       <p>Reason: {r.reason}</p>
-      <div className="field" style={{ maxWidth: 260 }}>
+      <div className="field" style={{ maxWidth: 260, margin: 0 }}>
         <label htmlFor={`d-${r.id}`}>Cover stops from</label>
         <input id={`d-${r.id}`} type="date" value={date} min={r.start_date} max={new Date().toISOString().slice(0, 10)}
           onChange={(e) => { setDate(e.target.value); setPreview(null); }} />
       </div>
-      <button type="button" className="btn ghost" onClick={() => void look()}>Work out the refund</button>
+      <div><button type="button" className="btn ghost" onClick={() => void look()}>Work out the refund</button></div>
       <ErrorBox>{problem}</ErrorBox>
       {preview && (
         <>
-          <dl className="kv">
+          <dl className="facts">
             <dt>Basis</dt><dd>{BASIS[preview.basis]}</dd>
             <dt>Premium for the term</dt><dd>{money(preview.term_premium)}</dd>
             <dt>Deducted so far</dt><dd>{money(preview.collected)}</dd>
@@ -77,7 +80,7 @@ export function Cancellations() {
       <p className="hint">Employees who have asked to cancel. The refund is recorded and the employee told; finance pays it out.</p>
       <ErrorBox>{error}</ErrorBox>
       {data?.length === 0 && <p>No cancellation requests are waiting.</p>}
-      <div className="grid">{data?.map((r) => <Card key={r.id} r={r} reload={reload} />)}</div>
+      <div className="desk-grid">{data?.map((r) => <Card key={r.id} r={r} reload={reload} />)}</div>
     </>
   );
 }

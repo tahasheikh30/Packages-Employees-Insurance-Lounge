@@ -120,7 +120,7 @@ function Card({ p }: { p: Policy }) {
       </div>
       <div className="nums">
         <div><small>Policy no.</small><b className="num">{p.policy_number}</b></div>
-        <div><small>{p.bought_for ? "Bought for" : "Covered"}</small><b>{p.members.map((x) => x.full_name).join(", ")}</b></div>
+        <div><small>{p.bought_for ? "Bought for" : "Covered"}</small><b>{p.bought_for ? `${p.bought_for.full_name} (${words(p.bought_for.relation)})` : p.members.map((x) => x.full_name).join(", ") || "Yourself"}</b></div>
         <div><small>{p.takaful ? "Contribution" : "Premium"}</small><b className="num">{money(p.premium_payable ?? p.premium_net)} {words(p.frequency).toLowerCase()}</b></div>
         <div><small>Valid</small><b>{day(p.start_date)} to {day(p.end_date)}</b></div>
       </div>

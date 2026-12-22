@@ -54,11 +54,14 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
   const pick = (status: string) => (NEEDS_NOTE.includes(status) || NEEDS_AMOUNT.includes(status) ? setTarget(status) : void move(status, "", ""));
 
   return (
-    <article className="card stack" aria-label={c.reference}>
-      <div className="row"><h2>{c.reference}</h2><span className="pill">{words(c.status)}</span></div>
-      <p>{c.claim_type} · {c.product}, {c.plan} · policy {c.policy_number}</p>
-      <p>{c.employee_name} ({c.employee_no}), {c.company}{c.employee_mobile && ` · ${c.employee_mobile}`}</p>
-      <p className="hint">Incident {day(c.incident_date)} · {c.documents_count} {c.documents_count === 1 ? "document" : "documents"}</p>
+    <article className="card desk-card" aria-label={c.reference}>
+      <div className="desk-head"><h2>{c.reference}</h2><span className="pill">{words(c.status)}</span></div>
+      <div className="desk-sub">
+        <strong>{c.claim_type}</strong>
+        <span>{c.product}, {c.plan} · policy {c.policy_number}</span>
+        <span>{c.employee_name} ({c.employee_no}), {c.company}{c.employee_mobile && ` · ${c.employee_mobile}`}</span>
+        <span>Incident {day(c.incident_date)} · {c.documents_count} {c.documents_count === 1 ? "document" : "documents"}</span>
+      </div>
       {c.description && <p>{c.description}</p>}
       <dl className="facts">
         {c.amount_claimed && <><dt>Amount claimed</dt><dd>{money(c.amount_claimed)}</dd></>}
@@ -69,12 +72,20 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
         {c.turnaround_days != null && <><dt>Turnaround</dt><dd>{c.turnaround_days} {c.turnaround_days === 1 ? "day" : "days"}</dd></>}
       </dl>
       {(c.checklist?.length ?? 0) > 0 && (
-        <ul className="checklist" aria-label={`Documents for ${c.reference}`}>
-          {c.checklist!.map((l) => <li key={l.kind}>{l.received ? "Received" : l.required ? "Missing" : "Not sent, optional"}: {l.label}</li>)}
-        </ul>
+        <>
+          <p className="sec-title">Document checklist</p>
+          <ul className="ticks" aria-label={`Documents for ${c.reference}`}>
+            {c.checklist!.map((l) => (
+              <li key={l.kind} className={l.received ? "got" : l.required ? "need" : ""}>
+                <span className="mark" aria-hidden="true">{l.received ? "✓" : l.required ? "!" : "·"}</span>
+                <span>{l.received ? "Received" : l.required ? "Missing" : "Not sent, optional"}: {l.label}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {(c.documents?.length ?? 0) > 0 && (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <ul className="files">
           {c.documents!.map((d) => (
             <li key={d.id}>
               <button className="linkish" aria-label={`Download ${d.filename}`}
@@ -104,7 +115,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
             <button type="button" className="linkish" onClick={() => setTarget(null)}>Cancel</button></div>
         </form>
       ) : canProcess ? (
-        <div className="row" style={{ justifyContent: "flex-start" }}>
+        <div className="desk-actions">
           {NEXT[c.status]?.map((s) => <button key={s} className="btn ghost" onClick={() => pick(s)}>Move to {words(s).toLowerCase()}</button>)}
         </div>
       ) : null}
@@ -130,16 +141,22 @@ function DeathClaim({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
     } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); } finally { setBusy(false); }
   }
   return (
-    <form className="card stack" onSubmit={submit} aria-label="Register a death claim">
-      <h2>Register a death claim</h2>
-      <p className="hint">For a nominee, who cannot sign in. The employee is not emailed. The claim then follows the same document checklist as any other.</p>
+    <form className="card desk-form" onSubmit={submit} aria-label="Register a death claim">
+      <h2 style={{ margin: "0 0 6px" }}>Register a death claim</h2>
+      <p className="hint" style={{ marginBottom: 16 }}>For a nominee, who cannot sign in. The employee is not emailed. The claim then follows the same document checklist as any other.</p>
       <ErrorBox>{problem}</ErrorBox>
-      <Field label="Policy number" value={v.policy} onChange={set("policy")} required />
-      <Field label="Date of death" type="date" value={v.date} onChange={set("date")} required />
-      <Field label="Name of the person claiming" maxLength={120} value={v.name} onChange={set("name")} required />
-      <Field label="Their relationship to the insured" maxLength={120} value={v.relation} onChange={set("relation")} required />
-      <Field label="Their mobile number" inputMode="tel" maxLength={20} value={v.mobile} onChange={set("mobile")} required />
-      <div className="row"><button className="btn" disabled={busy}>Register claim</button><button type="button" className="linkish" onClick={onCancel}>Cancel</button></div>
+      <div className="cols">
+        <Field label="Policy number" value={v.policy} onChange={set("policy")} required />
+        <Field label="Date of death" type="date" value={v.date} onChange={set("date")} required />
+      </div>
+      <div className="cols">
+        <Field label="Name of the person claiming" maxLength={120} value={v.name} onChange={set("name")} required />
+        <Field label="Their relationship to the insured" maxLength={120} value={v.relation} onChange={set("relation")} required />
+      </div>
+      <div className="cols">
+        <Field label="Their mobile number" inputMode="tel" maxLength={20} value={v.mobile} onChange={set("mobile")} required />
+      </div>
+      <div className="form-actions"><button className="btn" disabled={busy}>Register claim</button><button type="button" className="linkish" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
@@ -154,9 +171,9 @@ export function ClaimsDesk({ onDownload = downloadFile }: { onDownload?: Downloa
       <ErrorBox>{error}</ErrorBox>
       {can("claim.process") && (registering
         ? <DeathClaim onCancel={() => setRegistering(false)} onDone={() => { setRegistering(false); reload(); }} />
-        : <p><button className="btn ghost" onClick={() => setRegistering(true)}>Register a death claim</button></p>)}
+        : <div className="desk-bar"><p className="hint">Claims from employees, and death claims registered for nominees.</p><button className="btn ghost" onClick={() => setRegistering(true)}>Register a death claim</button></div>)}
       {data?.items.length === 0 && <p>No claims are waiting.</p>}
-      <div className="grid">{data?.items.map((c) => <Card key={c.id} c={c} reload={reload} canProcess={can("claim.process")} onDownload={onDownload} />)}</div>
+      <div className="desk-grid">{data?.items.map((c) => <Card key={c.id} c={c} reload={reload} canProcess={can("claim.process")} onDownload={onDownload} />)}</div>
     </>
   );
 }

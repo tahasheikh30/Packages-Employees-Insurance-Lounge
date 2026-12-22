@@ -49,16 +49,19 @@ function Documents({ c, reload }: { c: Claim; reload: () => void }) {
     }
   }
   return (
-    <div>
+    <div className="claim-docs">
       <ErrorBox>{error}</ErrorBox>
       {(c.checklist?.length ?? 0) > 0 && (
-        <ul className="checklist" aria-label={`Documents for ${c.reference}`}>
+        <ul className="ticks" aria-label={`Documents for ${c.reference}`}>
           {c.checklist!.map((l) => (
-            <li key={l.kind}>{l.received ? "Received" : l.required ? "Needed" : "If you have it"}: {l.label}</li>
+            <li key={l.kind} className={l.received ? "got" : l.required ? "need" : ""}>
+              <span className="mark" aria-hidden="true">{l.received ? "✓" : l.required ? "!" : "·"}</span>
+              <span>{l.received ? "Received" : l.required ? "Needed" : "If you have it"}: {l.label}</span>
+            </li>
           ))}
         </ul>
       )}
-      {(c.documents?.length ?? 0) > 0 && <ul>{c.documents!.map((d) => <li key={d.id}>{d.filename}</li>)}</ul>}
+      {(c.documents?.length ?? 0) > 0 && <ul className="files static">{c.documents!.map((d) => <li key={d.id}>{d.filename}</li>)}</ul>}
       {OPEN.includes(c.status) && (
         <div className="field">
           {(c.checklist?.length ?? 0) > 0 && (
