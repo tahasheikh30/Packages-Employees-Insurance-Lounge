@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+/** What to tell the person when a call failed: the server's own words when it gave some. */
+export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+
 type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;

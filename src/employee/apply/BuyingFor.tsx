@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { words } from "../shared/format";
+import { words } from "../../shared/format";
 
 export type BuyFor = "self" | "family";
 type Person = { id: string; full_name: string; relation: string; id_number_masked?: string | null };
