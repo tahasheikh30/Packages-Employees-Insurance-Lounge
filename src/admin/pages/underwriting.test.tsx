@@ -218,6 +218,58 @@ describe("ClaimsDesk", () => {
   });
 });
 
+describe("ClaimsDesk amounts and death claims", () => {
+  const q = "GET /api/underwriting/claims?limit=50&offset=0";
+  const status = "POST /api/underwriting/claims/c1/status";
+  const rich = () => claim({
+    status: "under_review", amount_claimed: "45000.00", details: { police_report_no: "FIR 12/26" }, turnaround_days: null,
+    checklist: [{ kind: "fir_copy", label: "Copy of the police report (FIR)", required: true, received: false }, { kind: "damage_photos", label: "Photos of the damage", required: true, received: true }],
+  });
+
+  it("shows the amount, the facts and what is still missing", async () => {
+    open("/claims", [g("claim.read")], { [q]: () => ({ body: { total: 1, items: [rich()] } }) });
+    const card = await screen.findByRole("article", { name: /CLM-0001/ });
+    expect(within(card).getByText(/PKR 45,000/)).toBeInTheDocument();
+    expect(within(card).getByText("FIR 12/26")).toBeInTheDocument();
+    expect(within(card).getByText(/Missing: Copy of the police report/)).toBeInTheDocument();
+    expect(within(card).getByText(/Received: Photos of the damage/)).toBeInTheDocument();
+  });
+
+  it("asks for the approved amount and sends it", async () => {
+    const { calls } = open("/claims", [g("claim.read"), g("claim.process")], { [q]: () => ({ body: { total: 1, items: [rich()] } }), [status]: () => ({ body: {} }) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /move to approved/i }));
+    await user.click(screen.getByRole("button", { name: /confirm/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/amount you are approving/i);
+    await user.type(screen.getByLabelText(/amount approved/i), "40000");
+    await user.click(screen.getByRole("button", { name: /confirm/i }));
+    expect(calls.find((c) => c.key === status)?.body).toEqual({ status: "approved", amount: "40000" });
+  });
+
+  it("registers a nominee's death claim from the policy number", async () => {
+    const { calls } = open("/claims", [g("claim.read"), g("claim.process")], {
+      [q]: () => ({ body: { total: 0, items: [] } }), "POST /api/underwriting/claims/death": () => ({ status: 201, body: {} }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /register a death claim/i }));
+    await user.type(screen.getByLabelText(/policy number/i), "LIFE-0001");
+    await user.type(screen.getByLabelText(/date of death/i), "2026-12-01");
+    await user.type(screen.getByLabelText(/name of the person claiming/i), "Sana Raza");
+    await user.type(screen.getByLabelText(/relationship/i), "Spouse");
+    await user.type(screen.getByLabelText(/mobile/i), "0300-1112223");
+    await user.click(screen.getByRole("button", { name: /register claim/i }));
+    expect(calls.find((c) => c.key === "POST /api/underwriting/claims/death")?.body).toEqual({
+      policy_number: "LIFE-0001", date_of_death: "2026-12-01", details: { claimant_name: "Sana Raza", claimant_relation: "Spouse", claimant_mobile: "0300-1112223" },
+    });
+  });
+
+  it("does not offer it to a reader", async () => {
+    open("/claims", [g("claim.read")], { [q]: () => ({ body: { total: 0, items: [] } }) });
+    await screen.findByText(/no claims are waiting/i);
+    expect(screen.queryByRole("button", { name: /register a death claim/i })).not.toBeInTheDocument();
+  });
+});
+
 describe("ClaimsDesk documents", () => {
   const q = "GET /api/underwriting/claims?limit=50&offset=0";
   it("downloads a document with the signed-in request", async () => {

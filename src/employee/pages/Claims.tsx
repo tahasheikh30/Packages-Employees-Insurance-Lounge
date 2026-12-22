@@ -5,6 +5,7 @@ import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import type { Policy } from "./Policies";
+import { money } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
 import { Footer } from "../../shared/chrome";
 import { StoreButtons } from "../../shared/StoreButtons";
@@ -14,7 +15,10 @@ import { useSearchParams } from "react-router-dom";
 type Claim = {
   id: string; reference: string; status: string; claim_type: string; incident_date: string; description: string | null;
   review_note: string | null; policy: { policy_number: string; product: string; category?: string | null; icon?: string | null; plan: string }; provider: string;
-  documents?: { id: string; filename: string }[];
+  documents?: { id: string; filename: string; kind?: string }[];
+  amount_claimed?: string | null; approved_amount?: string | null; settled_amount?: string | null; turnaround_days?: number | null;
+  details?: Record<string, string>;
+  checklist?: { kind: string; label: string; required: boolean; received: boolean }[];
 };
 
 // Claims ship in the next phase. Everything below still works; this flag only puts the "Coming soon" layer over it.
@@ -28,6 +32,7 @@ const MAX = 10 * 1024 * 1024;
 function Documents({ c, reload }: { c: Claim; reload: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState("other");
   async function pick(file: File | undefined) {
     if (!file) return;
     setError("");
@@ -35,7 +40,7 @@ function Documents({ c, reload }: { c: Claim; reload: () => void }) {
     if (file.size > MAX) return setError("That file is larger than 10 MB.");
     setBusy(true);
     try {
-      await upload(`/api/claims/${c.id}/documents`, file);
+      await upload(`/api/claims/${c.id}/documents`, file, kind === "other" ? undefined : { kind });
       reload();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
@@ -46,9 +51,25 @@ function Documents({ c, reload }: { c: Claim; reload: () => void }) {
   return (
     <div>
       <ErrorBox>{error}</ErrorBox>
+      {(c.checklist?.length ?? 0) > 0 && (
+        <ul className="checklist" aria-label={`Documents for ${c.reference}`}>
+          {c.checklist!.map((l) => (
+            <li key={l.kind}>{l.received ? "Received" : l.required ? "Needed" : "If you have it"}: {l.label}</li>
+          ))}
+        </ul>
+      )}
       {(c.documents?.length ?? 0) > 0 && <ul>{c.documents!.map((d) => <li key={d.id}>{d.filename}</li>)}</ul>}
       {OPEN.includes(c.status) && (
         <div className="field">
+          {(c.checklist?.length ?? 0) > 0 && (
+            <>
+              <label htmlFor={`kind-${c.id}`}>This document is</label>
+              <select id={`kind-${c.id}`} value={kind} onChange={(e) => setKind(e.target.value)}>
+                {c.checklist!.map((l) => <option key={l.kind} value={l.kind}>{l.label}</option>)}
+                <option value="other">Something else</option>
+              </select>
+            </>
+          )}
           <label htmlFor={`doc-${c.id}`}>Add a document to {c.reference}</label>
           <input id={`doc-${c.id}`} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={busy}
             onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
@@ -64,10 +85,13 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
   const [type, setType] = useState("");
   const [date, setDate] = useState("");
   const [what, setWhat] = useState("");
+  const [amount, setAmount] = useState("");
+  const [facts, setFacts] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const key = useRef(crypto.randomUUID()); // a double click or retry is the same claim
   const chosen = policies.find((p) => p.id === policyId);
+  const form = chosen?.claim_forms?.[type];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -76,7 +100,11 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
     try {
       await api("/api/claims", {
         method: "POST", idempotent: key.current,
-        body: { policy_id: policyId, claim_type: type, incident_date: date, description: what.trim() || null },
+        body: {
+          policy_id: policyId, claim_type: type, incident_date: date, description: what.trim() || null,
+          ...(amount.trim() ? { amount_claimed: amount.trim() } : {}),
+          details: Object.fromEntries((form?.details ?? []).map((d) => [d.key, (facts[d.key] ?? "").trim()]).filter(([, v]) => v)),
+        },
       });
       onDone();
     } catch (err) {
@@ -102,12 +130,27 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
       </div>
       <div className="field">
         <label htmlFor="cl-type">Type of claim</label>
-        <select id="cl-type" value={type} onChange={(e) => setType(e.target.value)} required disabled={!chosen}>
+        <select id="cl-type" value={type} onChange={(e) => { setType(e.target.value); setFacts({}); }} required disabled={!chosen}>
           <option value="">Choose a type</option>
           {chosen?.claim_types.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
       </div>
       <Field label="Date of incident" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+      {form && (
+        <>
+          <Field label="Amount you are claiming (PKR)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required={form.amount_required} />
+          {form.details.map((d) => (
+            <Field key={d.key} label={d.label} maxLength={120} value={facts[d.key] ?? ""} required={d.required} onChange={(e) => setFacts({ ...facts, [d.key]: e.target.value })} />
+          ))}
+          {form.documents.length > 0 && (
+            <div className="box">
+              <b>Documents you will need</b>
+              <ul>{form.documents.map((d) => <li key={d.kind}>{d.label}{d.required ? "" : " (if you have it)"}</li>)}</ul>
+              <span className="hint">You add them to the claim after you submit it. The claim cannot be approved until the required ones are in.</span>
+            </div>
+          )}
+        </>
+      )}
       <div className="field">
         <label htmlFor="cl-what">What happened</label>
         <textarea id="cl-what" rows={4} maxLength={2000} value={what} onChange={(e) => setWhat(e.target.value)} />
@@ -175,6 +218,14 @@ export function Claims() {
                       </div>
                       <span className="chip acc">{words(c.status)}</span>
                     </div>
+                    {(c.amount_claimed || c.approved_amount || c.settled_amount) && (
+                      <dl className="facts">
+                        {c.amount_claimed && <><dt>Amount claimed</dt><dd>{money(c.amount_claimed)}</dd></>}
+                        {c.approved_amount && <><dt>Approved</dt><dd>{money(c.approved_amount)}</dd></>}
+                        {c.settled_amount && <><dt>Paid</dt><dd>{money(c.settled_amount)}</dd></>}
+                        {c.turnaround_days != null && <><dt>Decided in</dt><dd>{c.turnaround_days} {c.turnaround_days === 1 ? "day" : "days"}</dd></>}
+                      </dl>
+                    )}
                     {c.review_note && <p className="hint">Note from the insurer: {c.review_note}</p>}
                     <Documents c={c} reload={claims.reload} />
                   </article>

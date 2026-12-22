@@ -139,7 +139,7 @@ describe("Claims", () => {
     await user.click(screen.getByRole("button", { name: /submit claim/i }));
     expect(await screen.findByRole("article", { name: /CLM-0001/ })).toBeInTheDocument();
     expect(calls.find((c) => c.key === "POST /api/claims")?.body).toEqual({
-      policy_id: "p1", claim_type: "Accident damage", incident_date: "2026-11-02", description: "Rear bumper",
+      policy_id: "p1", claim_type: "Accident damage", incident_date: "2026-11-02", description: "Rear bumper", details: {},
     });
   });
 

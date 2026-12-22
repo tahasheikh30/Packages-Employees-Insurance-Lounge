@@ -9,12 +9,18 @@ import { ErrorBox, Notice } from "../../shared/ui";
 import { metaFor, onPolicy } from "../productMeta";
 import { daysUntil } from "./Home";
 
+/** What a kind of claim asks for: set by the claims rules on the server, so the form never has to guess. */
+export type ClaimForm = {
+  amount_required: boolean;
+  details: { key: string; label: string; required: boolean }[];
+  documents: { kind: string; label: string; required: boolean }[];
+};
 export type Policy = {
   id: string; status: string; policy_number: string | null; product: string; product_category?: string | null; product_icon?: string | null; plan: string; provider: string;
   premium_net: string; premium_payable?: string; takaful?: boolean; cancellation_requested?: boolean;
   cancellation?: { effective_date: string; basis: string; refund: string; note: string | null } | null;
   frequency: string; start_date: string | null; end_date: string | null; renewal_date: string | null;
-  claim_types: string[]; members: { relation: string; full_name: string }[];
+  claim_types: string[]; claim_forms?: Record<string, ClaimForm>; members: { relation: string; full_name: string }[];
   bought_for?: { relation: string; full_name: string } | null;
 };
 

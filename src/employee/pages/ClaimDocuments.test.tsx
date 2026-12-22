@@ -14,6 +14,45 @@ const claim = (extra = {}) => ({
 const base = (c: unknown) => ({ "GET /api/claims": () => ({ body: [c] }), "GET /api/policies": () => ({ body: [] }) });
 const pdf = (name = "report.pdf", type = "application/pdf", size = 1000) => new File([new Uint8Array(size)], name, { type });
 
+describe("claim amounts and checklist", () => {
+  it("shows the amounts, the turnaround and the checklist, and files a document against a line", async () => {
+    const calls = mockApi({
+      ...base(claim({
+        status: "under_review", amount_claimed: "45000.00", approved_amount: "40000.00", turnaround_days: 5,
+        checklist: [{ kind: "damage_photos", label: "Photos of the damage", required: true, received: false }],
+      })),
+      "POST /api/claims/c1/documents": () => ({ status: 201, body: {} }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><Claims /></MemoryRouter>);
+    expect(await screen.findByText(/PKR 45,000/)).toBeInTheDocument();
+    expect(screen.getByText(/PKR 40,000/)).toBeInTheDocument();
+    expect(screen.getByText(/Needed: Photos of the damage/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/this document is/i), "damage_photos");
+    await user.upload(screen.getByLabelText(/add a document to CLM-0001/i), pdf());
+    expect(calls.some((c) => c.key === "POST /api/claims/c1/documents")).toBe(true);
+  });
+
+  it("asks a new claim for the amount and the facts its type needs", async () => {
+    const policy = { id: "p1", policy_number: "POL-1", product: "Motor Insurance", plan: "Comprehensive", status: "active",
+      claim_types: ["Theft or snatching"], claim_forms: { "Theft or snatching": { amount_required: true,
+        details: [{ key: "police_report_no", label: "Police report (FIR) number", required: true }],
+        documents: [{ kind: "fir_copy", label: "Copy of the police report (FIR)", required: true }] } } };
+    const calls = mockApi({ "GET /api/claims": () => ({ body: [] }), "GET /api/policies": () => ({ body: [policy] }), "POST /api/claims": () => ({ status: 201, body: {} }) });
+    const user = userEvent.setup();
+    render(<MemoryRouter initialEntries={["/claims?policy=p1"]}><Claims /></MemoryRouter>);
+    await user.selectOptions(await screen.findByLabelText(/type of claim/i), "Theft or snatching");
+    expect(screen.getByText(/documents you will need/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/date of incident/i), "2026-12-01");
+    await user.type(screen.getByLabelText(/amount you are claiming/i), "90000");
+    await user.type(screen.getByLabelText(/police report/i), "FIR 12/26");
+    await user.click(screen.getByRole("button", { name: /submit claim/i }));
+    expect(calls.find((c) => c.key === "POST /api/claims")?.body).toMatchObject({
+      claim_type: "Theft or snatching", amount_claimed: "90000", details: { police_report_no: "FIR 12/26" },
+    });
+  });
+});
+
 describe("claim documents", () => {
   it("lists the documents already attached and has no accessibility violations", async () => {
     mockApi(base(claim()));
