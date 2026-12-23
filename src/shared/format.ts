@@ -1,5 +1,6 @@
+/** Whole rupees as they are, anything else to the paisa: "PKR 7,862.50", never "PKR 7,862.5". */
 export const money = (amount: string | number) =>
-  `PKR ${Number(amount).toLocaleString("en-PK", { maximumFractionDigits: 2 })}`;
+  `PKR ${Number(amount).toLocaleString("en-PK", { minimumFractionDigits: Number.isInteger(Number(amount)) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
 export const day = (iso: string | null | undefined) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -9,3 +10,16 @@ export const words = (s: string) => s === "imei" ? "IMEI" : s === "make_model" ?
 /** "igi-life" becomes "IGI Life": the catalogue sends provider codes, people read names. */
 export const providerName = (code: string) =>
   code.split("-").map((w) => (w.toLowerCase() === "igi" ? "IGI" : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+
+/** 4,210,000 becomes "4.2M", for figures read at a glance. */
+export const shortNumber = (n: number) => n.toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 });
+
+/** A month sent as "2026-12", in words. */
+export const monthName = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+/** The local calendar day as the API writes it, `days` from now. */
+export const isoDay = (days = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};

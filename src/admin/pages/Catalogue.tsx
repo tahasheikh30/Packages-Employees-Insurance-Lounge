@@ -7,6 +7,9 @@ import { Icon } from "../../shared/Icon";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import type { IconOption, Options, PlanRecord, ProductRecord } from "../catalogue/model";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Status } from "../ui/Status";
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
@@ -72,7 +75,7 @@ function AddProduct({ options }: { options: Options }) {
         <label htmlFor="np-desc">Description for employees</label>
         <textarea id="np-desc" rows={2} maxLength={400} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      <div><button className="btn" disabled={busy}>Add product</button></div>
+      <div><button className="btn pri" disabled={busy}>Add product</button></div>
     </form>
   );
 }
@@ -100,29 +103,26 @@ export function Catalogue() {
 
   return (
     <>
-      <h1>Catalogue</h1>
-      <p className="hint" style={{ maxWidth: "62ch" }}>Products, their plans, rates and the employee discount. Employees see a product once it has a plan on sale.</p>
+      <PageHead title="Catalogue" intro="Products, their plans, rates and the employee discount. Employees see a product once it has a plan on sale." />
       <ErrorBox>{products.error || plans.error || options.error}</ErrorBox>
       {products.data && products.data.length === 0 && <p>No products yet for your companies.</p>}
       {products.data && products.data.length > 0 && (
-        <div className="tw" tabIndex={0} role="region" aria-label="Products, scrolls sideways when narrow">
-          <table>
-            <thead><tr><th>Product</th><th>Company</th><th>Category</th><th>Priced by</th><th>Plans on sale</th><th>Discount</th><th>Status</th></tr></thead>
-            <tbody>
-              {products.data.map((p) => (
-                <tr key={p.id}>
-                  <td><Link to={`/catalogue/${p.id}`}>{p.name}</Link></td>
-                  <td>{p.provider_name}</td>
-                  <td>{words(p.category)}</td>
-                  <td>{method(p.pricing_strategy)}</td>
-                  <td>{plans.data ? onSale(p.id) : ""}</td>
-                  <td>{Number(p.discount_percent)}%</td>
-                  <td>{p.is_active ? "On sale" : "Off sale"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableFrame label="Products">
+          <thead><tr><th>Product</th><th>Company</th><th>Category</th><th>Priced by</th><th>Status</th><th className="r">Plans on sale</th><th className="r">Discount</th></tr></thead>
+          <tbody>
+            {products.data.map((p) => (
+              <tr key={p.id}>
+                <td><Link to={`/catalogue/${p.id}`}>{p.name}</Link></td>
+                <td>{p.provider_name}</td>
+                <td>{words(p.category)}</td>
+                <td>{method(p.pricing_strategy)}</td>
+                <td><Status value={p.is_active ? "on_sale" : "off"} label={p.is_active ? "On sale" : "Off sale"} /></td>
+                <td className="r num">{plans.data ? onSale(p.id) : ""}</td>
+                <td className="r num">{Number(p.discount_percent)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </TableFrame>
       )}
       {options.data && options.data.providers.length > 0 && <AddProduct options={options.data} />}
     </>

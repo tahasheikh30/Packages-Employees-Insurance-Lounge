@@ -4,6 +4,7 @@ import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
 
 type Provider = { id: string; name: string; underwriting_email: string; claims_email: string };
 
@@ -23,7 +24,7 @@ function Row({ p }: { p: Provider }) {
     } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
   }
   return (
-    <fieldset className="card prov" style={{ marginBottom: 12 }}>
+    <fieldset className="card prov">
       <legend>{p.name}</legend>
       <ErrorBox>{error}</ErrorBox>
       <div className="field"><label htmlFor={`u-${p.id}`}>Underwriting email</label>
@@ -32,7 +33,7 @@ function Row({ p }: { p: Provider }) {
       <div className="field"><label htmlFor={`c-${p.id}`}>Claims email</label>
         <input id={`c-${p.id}`} type="email" disabled={!manage} value={cl} onChange={(e) => setCl(e.target.value)} />
         <span className="hint">New claims are sent here.</span></div>
-      {manage && <button className="btn" onClick={() => void save()}>Save</button>}
+      {manage && <button className="btn pri" onClick={() => void save()}>Save</button>}
       {msg && <p role="status" className="hint">{msg}</p>}
     </fieldset>
   );
@@ -65,7 +66,7 @@ function SharedMailboxes() {
     } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); }
   }
   return (
-    <form className="card" style={{ marginBottom: 20 }} onSubmit={(e) => void save(e)} aria-label="Shared mailboxes">
+    <form className="card" onSubmit={(e) => void save(e)} aria-label="Shared mailboxes">
       <h2>Shared mailboxes</h2>
       <p className="hint">Leave an address empty to switch that alert off. These are saved here, so nothing needs changing on the server.</p>
       <ErrorBox>{problem || error}</ErrorBox>
@@ -76,7 +77,7 @@ function SharedMailboxes() {
           <span className="hint">{f.hint}</span>
         </div>
       ))}
-      {manage && data && <button className="btn" disabled={Object.keys(edits).length === 0}>Save</button>}
+      {manage && data && <button className="btn pri" disabled={Object.keys(edits).length === 0}>Save</button>}
       {msg && <p role="status" className="hint">{msg}</p>}
     </form>
   );
@@ -87,7 +88,7 @@ export function Providers() {
   const { data, error } = useLoad<Provider[]>("/api/admin/providers");
   return (
     <>
-      <h1>Providers</h1>
+      <PageHead title="Providers" />
       {can("integration.read") && <SharedMailboxes />}
       <p className="hint">Leave a provider's address empty to fall back to the default mailbox above, if one is set.</p>
       <ErrorBox>{error}</ErrorBox>

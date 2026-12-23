@@ -5,10 +5,15 @@ import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Pager } from "../ui/Pager";
+import { Status } from "../ui/Status";
 
 type Emp = { id: string; employee_no: string; full_name: string; department: string | null; grade: string | null; status: "active" | "inactive"; work_email: string };
 type Rejected = { row: number; field: string; message: string };
 type Summary = { total: number; created: number; updated: number; rejected_count: number; rejected: Rejected[] };
+const PAGE = 50;
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 
 function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (message: string) => void }) {
@@ -27,9 +32,9 @@ function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (mess
     } catch (err) { setProblem(say(err)); }
   }
   return (
-    <details className="card" style={{ marginBottom: 16 }}>
+    <details className="card">
       <summary>Add an employee</summary>
-      <form onSubmit={save} aria-label="Add an employee" style={{ marginTop: 12 }}>
+      <form onSubmit={save} aria-label="Add an employee" className="form-grid">
         <ErrorBox>{problem}</ErrorBox>
         <Field label="Employee number" value={f.employee_no} onChange={set("employee_no")} required />
         <Field label="Full name" value={f.full_name} onChange={set("full_name")} required />
@@ -44,7 +49,7 @@ function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (mess
           <label htmlFor="emp-gender">Gender</label>
           <select id="emp-gender" value={f.gender} onChange={set("gender")}><option value="">Not stated</option><option value="male">Male</option><option value="female">Female</option></select>
         </div>
-        <button className="btn">Add employee</button>
+        <button className="btn pri">Add employee</button>
       </form>
     </details>
   );
@@ -66,9 +71,9 @@ function UploadEmployees({ companyId, onDone }: { companyId: string; onDone: () 
     } catch (err) { setProblem(say(err)); } finally { setBusy(false); }
   }
   return (
-    <details className="card" style={{ marginBottom: 16 }}>
+    <details className="card">
       <summary>Upload the employee list</summary>
-      <form onSubmit={send} aria-label="Upload the employee list" style={{ marginTop: 12 }}>
+      <form onSubmit={send} aria-label="Upload the employee list">
         <p className="hint" style={{ maxWidth: "62ch" }}>
           An Excel file (.xlsx, up to 10 MB) with the headings in the first row. Required columns: employee number, full name, CNIC and work email.
           Optional: mobile, department, grade, joining date, date of birth and gender. Someone already in the list is updated, anyone new is added.
@@ -79,18 +84,16 @@ function UploadEmployees({ companyId, onDone }: { companyId: string; onDone: () 
           <label htmlFor="emp-file">Excel file</label>
           <input id="emp-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </div>
-        <button className="btn" disabled={!file || busy}>{busy ? "Uploading…" : "Upload"}</button>
+        <button className="btn pri" disabled={!file || busy}>{busy ? "Uploading…" : "Upload"}</button>
       </form>
       {result && (
         <div role="status" style={{ marginTop: 12 }}>
           <p><b>{result.created}</b> added, <b>{result.updated}</b> updated, <b>{result.rejected_count}</b> skipped, out of {result.total} rows.</p>
           {result.rejected.length > 0 && (
-            <div className="tw" tabIndex={0} role="region" aria-label="Skipped rows, scrolls sideways when narrow">
-              <table>
-                <thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
-                <tbody>{result.rejected.map((r, i) => <tr key={i}><td>{r.row}</td><td>{r.field}</td><td>{r.message}</td></tr>)}</tbody>
-              </table>
-            </div>
+            <TableFrame label="Skipped rows">
+              <thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+              <tbody>{result.rejected.map((r, i) => <tr key={i}><td>{r.row}</td><td>{r.field}</td><td>{r.message}</td></tr>)}</tbody>
+            </TableFrame>
           )}
         </div>
       )}
@@ -128,7 +131,7 @@ function EditEmployee({ companyId, e, onSaved, onCancel }: { companyId: string; 
             <Field label="Department" value={dept} onChange={(x) => setDept(x.target.value)} />
             <Field label="Grade" value={grade} onChange={(x) => setGrade(x.target.value)} />
             <Field label="Joining date" type="date" value={joined} onChange={(x) => setJoined(x.target.value)} hint="Leave empty to keep it" />
-            <button className="btn">Save</button>
+            <button className="btn pri">Save</button>
             <button type="button" className="linkish" onClick={onCancel}>Cancel</button>
           </div>
         </form>
@@ -142,11 +145,12 @@ export function Employees() {
   const { can } = useSession();
   const [q, setQ] = useState("");
   const [applied, setApplied] = useState("");
+  const [offset, setOffset] = useState(0);
   const [removing, setRemoving] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
   const [note, setNote] = useState("");
-  const path = `/api/companies/${company.id}/employments?limit=50&offset=0${applied ? `&q=${encodeURIComponent(applied)}` : ""}`;
+  const path = `/api/companies/${company.id}/employments?limit=${PAGE}&offset=${offset}${applied ? `&q=${encodeURIComponent(applied)}` : ""}`;
   const { data, error, reload } = useLoad<{ total: number; items: Emp[] }>(path);
   const manage = can("employment.manage", company.id);
 
@@ -163,49 +167,47 @@ export function Employees() {
 
   return (
     <>
-      <h1>Employees</h1>
+      <PageHead title="Employees" />
       {manage && <AddEmployee companyId={company.id} onAdded={(m) => { setNote(m); reload(); }} />}
       {manage && <UploadEmployees companyId={company.id} onDone={reload} />}
       <Notice>{note}</Notice>
-      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setApplied(q.trim()); }} role="search">
+      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
         <div className="field" style={{ flex: 1, margin: 0 }}>
           <label htmlFor="emp-q">Search by name or employee number</label>
           <input id="emp-q" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <button className="btn">Search</button>
+        <button className="btn pri">Search</button>
       </form>
       <ErrorBox>{error || problem}</ErrorBox>
       {data && (
         <>
-          <p className="hint">Showing {data.items.length} of {data.total}</p>
-          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
-            <table>
-              <thead><tr><th>No.</th><th>Department</th><th>Grade</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
-              <tbody>
-                {data.items.map((e) => editing === e.id ? (
-                  <EditEmployee key={e.id} companyId={company.id} e={e} onCancel={() => setEditing(null)} onSaved={(m) => { setEditing(null); setNote(m); reload(); }} />
-                ) : (
-                  <tr key={e.id}>
-                    <td>{e.employee_no}</td><td>{e.department}</td><td>{e.grade}</td>
-                    <td>{e.status === "active" ? "Active" : "Left"}</td>
-                    {manage && (
-                      <td>
-                        {e.status === "active" && removing !== e.id && <button className="linkish" aria-label={`Edit ${e.full_name}`} onClick={() => setEditing(e.id)}>Edit</button>}{" "}
-                        {e.status === "active" && (removing === e.id ? (
-                          <span className="row">
-                            <button className="btn" onClick={() => void remove(e.id)}>Yes, remove</button>
-                            <button className="linkish" onClick={() => setRemoving(null)}>Keep</button>
-                          </span>
-                        ) : (
-                          <button className="linkish" aria-label={`Remove ${e.full_name}`} onClick={() => setRemoving(e.id)}>Remove</button>
-                        ))}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableFrame>
+            <thead><tr><th>No.</th><th>Department</th><th>Grade</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+            <tbody>
+              {data.items.map((e) => editing === e.id ? (
+                <EditEmployee key={e.id} companyId={company.id} e={e} onCancel={() => setEditing(null)} onSaved={(m) => { setEditing(null); setNote(m); reload(); }} />
+              ) : (
+                <tr key={e.id}>
+                  <td>{e.employee_no}</td><td>{e.department}</td><td>{e.grade}</td>
+                  <td><Status value={e.status} label={e.status === "active" ? "Active" : "Left"} /></td>
+                  {manage && (
+                    <td>
+                      {e.status === "active" && removing !== e.id && <button className="linkish" aria-label={`Edit ${e.full_name}`} onClick={() => setEditing(e.id)}>Edit</button>}{" "}
+                      {e.status === "active" && (removing === e.id ? (
+                        <span className="row">
+                          <button className="btn pri" onClick={() => void remove(e.id)}>Yes, remove</button>
+                          <button className="linkish" onClick={() => setRemoving(null)}>Keep</button>
+                        </span>
+                      ) : (
+                        <button className="linkish" aria-label={`Remove ${e.full_name}`} onClick={() => setRemoving(e.id)}>Remove</button>
+                      ))}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </TableFrame>
+          <Pager total={data.total} offset={offset} size={PAGE} none="No employees match." onMove={setOffset} />
         </>
       )}
     </>

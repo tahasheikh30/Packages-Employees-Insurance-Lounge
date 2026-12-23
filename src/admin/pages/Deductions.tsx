@@ -1,26 +1,34 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
-import { money, words } from "../../shared/format";
+import { money, monthName, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 import { MonthPicker } from "./MonthPicker";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Pager } from "../ui/Pager";
+import { Status } from "../ui/Status";
 
 type Row = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
 type Result = { period: string; total: number; amount_total: string; by_status: Record<string, number>; items: Row[] };
 
+const PAGE = 200;
+
 export const thisMonth = () => new Date().toISOString().slice(0, 7);
-const monthName = (p: string) => new Date(`${p}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
 export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: string }) {
   const company = useCompany();
   const { can } = useSession();
-  const [period, setPeriod] = useState(defaultPeriod);
+  const [params] = useSearchParams();
+  const [period, setPeriod] = useState(params.get("month") ?? defaultPeriod);
+  const [offset, setOffset] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const [note, setNote] = useState("");
   const [problem, setProblem] = useState("");
-  const { data, error, reload } = useLoad<Result>(`/api/companies/${company.id}/deductions?period=${period}&limit=200&offset=0`);
+  const { data, error, reload } = useLoad<Result>(`/api/companies/${company.id}/deductions?period=${period}&limit=${PAGE}&offset=${offset}`);
   const waiting = data?.by_status.scheduled ?? 0;
 
   async function approve() {
@@ -39,8 +47,8 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
 
   return (
     <>
-      <h1>Deductions</h1>
-      <MonthPicker value={period} onChange={(p) => { setPeriod(p); setNote(""); }} />
+      <PageHead title="Deductions" />
+      <MonthPicker value={period} onChange={(p) => { setPeriod(p); setOffset(0); setNote(""); }} />
       <ErrorBox>{error || problem}</ErrorBox>
       <Notice>{note}</Notice>
       {data && (
@@ -51,26 +59,25 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
             confirm ? (
               <div className="row">
                 <span>Approve {waiting} scheduled deductions for {monthName(period)}?</span>
-                <button className="btn" onClick={() => void approve()}>Yes, approve</button>
+                <button className="btn pri" onClick={() => void approve()}>Yes, approve</button>
                 <button className="linkish" onClick={() => setConfirm(false)}>Cancel</button>
               </div>
             ) : (
-              <button className="btn" onClick={() => setConfirm(true)}>Approve {monthName(period)}</button>
+              <button className="btn pri" onClick={() => setConfirm(true)}>Approve {monthName(period)}</button>
             )
           )}
-          <div className="tw" tabIndex={0} role="region" aria-label="Table, scrolls sideways when narrow">
-            <table>
-              <thead><tr><th>No.</th><th>Name</th><th>Policy</th><th>Product</th><th>Amount</th><th>Status</th></tr></thead>
-              <tbody>
-                {data.items.map((r) => (
-                  <tr key={`${r.employee_no}-${r.policy_number}`}>
-                    <td>{r.employee_no}</td><td>{r.employee_name}</td><td>{r.policy_number}</td><td>{r.product}</td>
-                    <td>{money(r.amount)}</td><td>{words(r.status)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableFrame>
+            <thead><tr><th>No.</th><th>Name</th><th>Policy</th><th>Product</th><th>Status</th><th className="r">Amount</th></tr></thead>
+            <tbody>
+              {data.items.map((r) => (
+                <tr key={`${r.employee_no}-${r.policy_number}`}>
+                  <td>{r.employee_no}</td><td>{r.employee_name}</td><td>{r.policy_number}</td><td>{r.product}</td>
+                  <td><Status value={r.status} /></td><td className="r num">{money(r.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableFrame>
+          {data.total > PAGE && <Pager total={data.total} offset={offset} size={PAGE} onMove={setOffset} />}
         </>
       )}
     </>

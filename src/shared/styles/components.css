@@ -11,7 +11,7 @@
   border: 1px solid transparent;
   line-height: 1.2;
   text-decoration: none;
-  border-radius: 99px;
+  border-radius: var(--r-btn);
   padding: 11px 22px;
   transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
 }
@@ -75,7 +75,7 @@
   overflow-x: auto;
   border: 1px solid transparent;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--r-table);
   box-shadow: var(--sh);
   max-width: 100%;
   position: relative;
@@ -100,7 +100,7 @@ td.num, th.num { font-variant-numeric: tabular-nums; }
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-card);
   padding: 20px;
   box-shadow: var(--shadow);
 }
@@ -179,7 +179,7 @@ dl.facts dd { margin: 0; font-weight: 600; }
   color: var(--ink);
   background: var(--surface);
   border: 1.5px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-input);
   padding: 10px 12px;
   min-height: 44px;
 }
@@ -225,17 +225,6 @@ html[data-density="compact"] .pcard, html[data-density="compact"] .tile { paddin
 @media (max-width: 600px) {
   .linkish { display: inline-flex; align-items: center; }
   .grid { grid-template-columns: 1fr; }
-}
-
-/* Staff portal: the inline edit row. Every field is the same height (the hint under the date hangs below instead of making that field taller), so the inputs, Save and Cancel all sit on one line. */
-.edit-row { padding-bottom: 22px; }
-.edit-row .field { position: relative; margin-bottom: 0; }
-.edit-row .field .hint {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 4px;
-  white-space: nowrap;
 }
 
 /* Search forms: the button lines up with the bottom of the field, not the middle of label plus field. */

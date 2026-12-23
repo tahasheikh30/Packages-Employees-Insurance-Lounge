@@ -4,7 +4,7 @@ import postcss from "postcss";
 import type { Rule } from "postcss";
 import { describe, expect, it } from "vitest";
 
-const files = readdirSync(__dirname).filter((f) => f.endsWith(".css") && f !== "index.css");
+const files = readdirSync(__dirname).filter((f) => f.endsWith(".css") && !f.startsWith("index."));
 const sheets = files.map((name) => ({ name, root: postcss.parse(readFileSync(join(__dirname, name), "utf8")) }));
 
 /** Where a rule applies: its selector, and the @media around it. */
@@ -14,8 +14,8 @@ const place = (rule: Rule) => {
 };
 
 describe("the stylesheets", () => {
-  it("are all loaded by index.css", () => {
-    const index = readFileSync(join(__dirname, "index.css"), "utf8");
+  it("are all loaded, by both portals or by the staff portal", () => {
+    const index = ["index.css", "index.staff.css"].map((f) => readFileSync(join(__dirname, f), "utf8")).join();
     expect(files.filter((f) => !index.includes(`"./${f}"`))).toEqual([]);
   });
 

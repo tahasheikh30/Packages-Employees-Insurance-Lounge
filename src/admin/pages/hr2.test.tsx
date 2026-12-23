@@ -108,7 +108,7 @@ describe("Enrollments", () => {
         application_status: "approved", policy_number: "POL-1", policy_status: "active", premium_net: "12000.00", frequency: "monthly", instalment_amount: "12000.00", members_count: 3 }] } }),
     }, <Enrollments />);
     const row = await screen.findByRole("row", { name: /E1001/ });
-    expect(row).toHaveTextContent("Family Health, Gold");
+    expect(row).toHaveTextContent("Family Health Gold");
     expect(row).toHaveTextContent("POL-1");
   });
 });

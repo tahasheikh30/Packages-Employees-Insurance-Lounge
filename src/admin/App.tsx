@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
-import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { ScrollToTop } from "../shared/ScrollToTop";
 import { AccountMenu } from "../shared/AccountMenu";
-import { SettingsPage } from "../shared/SettingsPage";
+import { Settings } from "../shared/Settings";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { Cancellations } from "./pages/Cancellations";
 import { ClaimsDesk } from "./pages/ClaimsDesk";
@@ -26,21 +26,24 @@ import { ProductPage } from "./pages/ProductPage";
 import { PlanEditor } from "./pages/PlanEditor";
 import { CatalogueSettings } from "./pages/CatalogueSettings";
 import { useLoadCustomIcons } from "../shared/customIcons";
-import { NAV, navGroups } from "./nav";
+import { linksFor, navGroups } from "./nav";
 import { Icon } from "../shared/Icon";
-import { Footer, Logos } from "../shared/chrome";
+import { Logos } from "../shared/chrome";
+import { Dashboard } from "./dashboard/Dashboard";
+import { Policies } from "./policies/Policies";
+import { PolicyPage } from "./policies/PolicyPage";
 
 function Shell() {
   const { me, can, signOut } = useSession();
   useLoadCustomIcons();
-  const links = NAV.filter((n) => n.needs.some((p) => can(p)));
+  const links = linksFor(can);
   const [open, setOpen] = useState(false);
   return (
-    <>
+    <div className="staff">
       <header className="top staffbar">
         <div className="in">
           <Logos />
-          <div className="brand">Staff Portal<small>IGI and Packages Group</small></div>
+          <div className="brand">Staff Portal</div>
           {links.length > 0 && (
             <button type="button" className="sbar-toggle" aria-expanded={open} aria-controls="staff-menu" onClick={() => setOpen(!open)}>
               <Icon name="menu" size={18} /> Menu
@@ -49,30 +52,30 @@ function Shell() {
           <div className="emp"><AccountMenu name={me.username} detail={me.email} signOut={signOut} /></div>
         </div>
       </header>
-      <div className={links.length > 0 ? "in staffwrap" : "in"}>
+      <div className={links.length > 0 ? "staff-body" : "staff-body alone"}>
         {links.length > 0 && (
           <aside className={open ? "sbar open" : "sbar"} id="staff-menu">
             <nav aria-label="Main">
               {navGroups(links).map((g) => (
                 <div className="sbar-group" key={g.group}>
-                  <h2 className="sbar-h">{g.group}</h2>
-                  {g.items.map((l) => <NavLink key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</NavLink>)}
+                  {g.group && <h2 className="sbar-h">{g.group}</h2>}
+                  {g.items.map((l) => <NavLink key={l.to} to={l.to} end={l.to === "/"} onClick={() => setOpen(false)}><Icon name={l.icon} size={17} />{l.label}</NavLink>)}
                 </div>
               ))}
             </nav>
           </aside>
         )}
-        <main className="page">
+        <main className="staff-main">
           <ScrollToTop />
-          <div className="in">
+          <Routes>
+            <Route path="/settings" element={<Settings me={me} />} />
             {links.length === 0 ? (
-              <Routes>
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<><h1>No access yet</h1><p>This account has no access to anything. Ask an administrator to grant it.</p></>} />
-              </Routes>
+              <Route path="*" element={<><h1>No access yet</h1><p>This account has no access to anything. Ask an administrator to grant it.</p></>} />
             ) : (
-              <Routes>
-                <Route path="/settings" element={<SettingsPage />} />
+              <>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/policies" element={<Policies />} />
+                <Route path="/policies/:id" element={<PolicyPage />} />
                 <Route path="/applications" element={<ReviewQueue />} />
                 <Route path="/applications/:id" element={<ReviewDetail />} />
                 <Route path="/cancellations" element={<Cancellations />} />
@@ -93,14 +96,14 @@ function Shell() {
                 <Route path="/reconcile" element={<CompanyGate><Reconcile /></CompanyGate>} />
                 <Route path="/integrations" element={<Integrations />} />
                 <Route path="/payroll" element={<CompanyGate><Payroll /></CompanyGate>} />
-                <Route path="*" element={<h1>Welcome</h1>} />
-              </Routes>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </>
             )}
-          </div>
+          </Routes>
+          <footer className="staff-foot">© {new Date().getFullYear()} IGI. For authorised staff of IGI and Packages Group.</footer>
         </main>
       </div>
-      <Footer />
-    </>
+    </div>
   );
 }
 

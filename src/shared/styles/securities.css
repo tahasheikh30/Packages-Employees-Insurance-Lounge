@@ -80,11 +80,3 @@ details.faq[open] summary::after { content: "\2212"; }
   flex-wrap: wrap;
 }
 .sec-end h2 { margin-bottom: 6px; }
-.desk-card .sec-title {
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--ink-3);
-  margin: 2px 0 -4px;
-}

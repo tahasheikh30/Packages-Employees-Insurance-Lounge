@@ -8,6 +8,7 @@ import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 import { MonthPicker } from "./MonthPicker";
 import { thisMonth } from "./Deductions";
+import { PageHead } from "../ui/PageHead";
 
 type Format = { id: string; name: string; is_active: boolean };
 type Export = { id: string; period: string; row_count: number; total_amount: string; format: string; filename: string; created_at: string };
@@ -46,14 +47,14 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
   if (!canExport) {
     return (
       <>
-        <h1>Payroll files</h1>
+        <PageHead title="Payroll files" />
         <p>This account cannot generate payroll files for {company.name}. Choose another company, or ask an administrator for access.</p>
       </>
     );
   }
   return (
     <>
-      <h1>Payroll files</h1>
+      <PageHead title="Payroll files" />
       <ErrorBox>{problem || exps.error}</ErrorBox>
       <Notice>{note}</Notice>
       <form className="card" onSubmit={generate}>
@@ -67,14 +68,14 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
           </select>
         </div>
         <p className="hint">Only approved deductions go into the file. Approve the month first.</p>
-        <button className="btn">Generate file</button>
+        <button className="btn pri">Generate file</button>
       </form>
-      <h2 style={{ marginTop: 24 }}>Earlier files</h2>
+      <h2>Earlier files</h2>
       {exps.data?.items.length === 0 && <p>No files yet.</p>}
-      <ul style={{ listStyle: "none", padding: 0 }}>
+      <ul className="cards">
         {exps.data?.items.map((x) => (
-          <li key={x.id} className="card row" style={{ marginBottom: 8 }}>
-            <span><strong>{x.filename}</strong><br /><span className="hint">{x.period} · {x.row_count} rows · {money(x.total_amount)} · {day(x.created_at.slice(0, 10))}</span></span>
+          <li key={x.id} className="card row">
+            <span><strong>{x.filename}</strong><br /><span className="hint">{x.period}, {x.row_count} rows, {money(x.total_amount)}, made {day(x.created_at.slice(0, 10))}</span></span>
             <button className="btn ghost" onClick={() => void get(x)} aria-label={`Download ${x.filename}`}>Download</button>
           </li>
         ))}

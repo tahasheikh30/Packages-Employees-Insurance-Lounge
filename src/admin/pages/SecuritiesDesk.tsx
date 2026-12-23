@@ -4,6 +4,10 @@ import { useSession } from "../../shared/auth/AuthGate";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
+import { PageHead } from "../ui/PageHead";
+import { Pager } from "../ui/Pager";
+import { Segments } from "../ui/Segments";
+import { Status } from "../ui/Status";
 
 type Doc = { kind: string; filename: string; mime_type: string; size_bytes: number };
 type Request = {
@@ -18,7 +22,8 @@ const LABEL: Record<string, string> = { cnic_front: "CNIC front", cnic_back: "CN
 const NEXT: Record<string, string[]> = { submitted: ["in_progress", "rejected"], in_progress: ["opened", "rejected"], opened: [], rejected: [] };
 const MOVE: Record<string, string> = { in_progress: "Start working on it", opened: "Mark account opened", rejected: "Do not accept" };
 const STATUS: Record<string, string> = { submitted: "Received", in_progress: "In progress", opened: "Account opened", rejected: "Not accepted" };
-const SHOW = [["", "Open requests"], ["opened", "Accounts opened"], ["rejected", "Not accepted"]] as const;
+const SHOW = [{ value: "", label: "Open requests" }, { value: "opened", label: "Accounts opened" }, { value: "rejected", label: "Not accepted" }];
+const PAGE = 50;
 
 function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () => void; canProcess: boolean; onDownload: Download }) {
   const [target, setTarget] = useState<string | null>(null);
@@ -42,10 +47,10 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
   };
 
   return (
-    <article className="card stack" aria-label={`${e.full_name} (${e.employee_no})`}>
-      <div className="row"><h2>{e.full_name}</h2><span className="pill">{STATUS[r.status] ?? words(r.status)}</span></div>
-      <p>{e.employee_no}, {e.company_name} · CNIC ending {e.cnic_last4}</p>
-      <p>{e.work_email}{e.mobile && ` · ${e.mobile}`}</p>
+    <article className="card desk-card" aria-label={`${e.full_name} (${e.employee_no})`}>
+      <div className="desk-head"><h2>{e.full_name}</h2><Status value={r.status} label={STATUS[r.status]} /></div>
+      <p>{e.employee_no}, {e.company_name}, CNIC ending {e.cnic_last4}</p>
+      <p>{e.work_email}{e.mobile && `, ${e.mobile}`}</p>
       <p className="hint">Sent {day(r.created_at.slice(0, 10))}</p>
       <ul style={{ listStyle: "none", padding: 0 }}>
         {r.documents.map((d) => (
@@ -53,7 +58,7 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
             <button className="linkish" aria-label={`Open ${LABEL[d.kind] ?? words(d.kind)}`} onClick={() => open(d)}>
               {LABEL[d.kind] ?? words(d.kind)}
             </button>
-            <span className="hint"> · {d.filename}</span>
+            <span className="hint"> {d.filename}</span>
           </li>
         ))}
       </ul>
@@ -65,7 +70,7 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
             <label htmlFor={`n-${r.id}`}>Reason for the employee</label>
             <textarea id={`n-${r.id}`} rows={3} maxLength={1000} value={note} onChange={(ev) => setNote(ev.target.value)} />
           </div>
-          <div className="row"><button className="btn">Confirm, do not accept</button>
+          <div className="row"><button className="btn pri">Confirm, do not accept</button>
             <button type="button" className="linkish" onClick={() => setTarget(null)}>Cancel</button></div>
         </form>
       ) : canProcess ? (
@@ -80,23 +85,20 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
 export function SecuritiesDesk({ onDownload = downloadFile }: { onDownload?: Download } = {}) {
   const { can } = useSession();
   const [show, setShow] = useState("");
+  const [offset, setOffset] = useState(0);
   const { data, error, reload } = useLoad<{ total: number; items: Request[] }>(
-    `/api/securities-desk/requests?limit=50&offset=0${show ? `&status=${show}` : ""}`,
+    `/api/securities-desk/requests?limit=${PAGE}&offset=${offset}${show ? `&status=${show}` : ""}`,
   );
   return (
     <>
-      <h1>IGI Securities</h1>
-      <div className="field" style={{ maxWidth: 260 }}>
-        <label htmlFor="sec-show">Show</label>
-        <select id="sec-show" value={show} onChange={(e) => setShow(e.target.value)}>
-          {SHOW.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-      </div>
+      <PageHead title="IGI Securities" intro="Employees who have asked to open a securities account." />
+      <Segments label="Show" value={show} options={SHOW} onChange={(v) => { setShow(v); setOffset(0); }} />
       <ErrorBox>{error}</ErrorBox>
-      {data?.items.length === 0 && <p>{show ? "Nothing here." : "No requests are waiting."}</p>}
-      <div className="grid">
+      {data?.items.length === 0 && <p className="panel-empty">{show ? "Nothing here." : "No requests are waiting."}</p>}
+      <div className="desk-grid">
         {data?.items.map((r) => <Card key={r.id} r={r} reload={reload} canProcess={can("securities.process")} onDownload={onDownload} />)}
       </div>
+      {data && data.total > PAGE && <Pager total={data.total} offset={offset} size={PAGE} onMove={setOffset} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { words } from "../../shared/format";
@@ -8,6 +8,9 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { emptyTerms, FIELD_TYPES, formFromTerms, ratesFromRows, rateColumns, rowsFromRates, termsFromForm } from "../catalogue/model";
 import type { FieldType, FormField, PlanDocument, Options, PlanRecord, ProductRecord, RateRow, Strategy, TermsForm } from "../catalogue/model";
+import { TableFrame } from "../ui/TableFrame";
+import { PageHead } from "../ui/PageHead";
+import { Status } from "../ui/Status";
 
 const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const PERIODS: [string, string][] = [["year", "Per year, taken from salary monthly, quarterly, half-yearly or yearly"], ["month", "Per month"], ["trip", "Per trip, paid once"]];
@@ -237,7 +240,7 @@ function PlanForm({ product, strategy, plan, manage, onSaved }: {
           </fieldset>
         )}
       </fieldset>
-      {manage && <div style={{ marginTop: 6 }}><button className="btn">{plan ? "Save plan" : "Add plan"}</button></div>}
+      {manage && <div style={{ marginTop: 6 }}><button className="btn pri">{plan ? "Save plan" : "Add plan"}</button></div>}
     </form>
   );
 }
@@ -269,34 +272,32 @@ function RateTable({ plan, strategy, manage, onSaved }: { plan: PlanRecord; stra
       </p>
       <ErrorBox>{problem}</ErrorBox>
       {plan.rates.length === 0 && rows.length === 0 && <p>No rates yet. Employees cannot buy this plan until it has rates.</p>}
-      <div className="tw" tabIndex={0} role="region" aria-label="Rates, scrolls sideways when narrow">
-        <table>
-          <thead><tr>{columns.map((c) => <th key={c.key}>{words(c.label)}</th>)}<th>{percent ? "Rate (%)" : "Amount (PKR)"}</th><th><span className="sr-only">Remove</span></th></tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                {columns.map((c, k) => (
-                  <td key={c.key}>
-                    {c.choices ? (
-                      <select aria-label={`${words(c.label)}, row ${i + 1}`} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage}>
-                        {c.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    ) : (
-                      <input aria-label={`${words(c.label)}, row ${i + 1}`} type={c.number ? "number" : "text"} min={c.number ? 0 : undefined} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage} />
-                    )}
-                  </td>
-                ))}
-                <td><input aria-label={`${percent ? "Rate" : "Amount"}, row ${i + 1}`} inputMode="decimal" value={r.amount} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} disabled={!manage} required /></td>
-                <td>{manage && <button type="button" className="btn ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove row {i + 1}</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TableFrame label="Rates">
+        <thead><tr>{columns.map((c) => <th key={c.key}>{words(c.label)}</th>)}<th>{percent ? "Rate (%)" : "Amount (PKR)"}</th><th><span className="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {columns.map((c, k) => (
+                <td key={c.key}>
+                  {c.choices ? (
+                    <select aria-label={`${words(c.label)}, row ${i + 1}`} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage}>
+                      {c.choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  ) : (
+                    <input aria-label={`${words(c.label)}, row ${i + 1}`} type={c.number ? "number" : "text"} min={c.number ? 0 : undefined} value={r.cells[k]} onChange={(e) => cell(i, k, e.target.value)} disabled={!manage} />
+                  )}
+                </td>
+              ))}
+              <td><input aria-label={`${percent ? "Rate" : "Amount"}, row ${i + 1}`} inputMode="decimal" value={r.amount} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} disabled={!manage} required /></td>
+              <td>{manage && <button type="button" className="btn ghost" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove row {i + 1}</button>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </TableFrame>
       {manage && (
-        <div className="row review-actions" style={{ marginTop: 8 }}>
+        <div className="row">
           <button type="button" className="btn ghost" onClick={() => setRows([...rows, { cells: columns.map(() => ""), amount: "" }])}>Add a row</button>
-          <button className="btn" disabled={rows.length === 0}>Save rates</button>
+          <button className="btn pri" disabled={rows.length === 0}>Save rates</button>
         </div>
       )}
     </form>
@@ -318,11 +319,11 @@ export function PlanEditor() {
   const strategy = options.data?.strategies.find((s) => s.name === product?.pricing_strategy);
   const loaded = plans.data?.find((p) => p.id === planId);
   const plan = latest && latest.id === planId ? latest : loaded ?? null;
-  const back = <Link to={`/catalogue/${productId}`}>Back to {product?.name ?? "product"}</Link>;
+  const back = { to: `/catalogue/${productId}`, label: product?.name ?? "Product" };
 
   if (!product || !strategy || (!adding && !plan)) {
     const waiting = !(products.error || plans.error || options.error) && (!products.data || !plans.data || !options.data);
-    return <>{back}<ErrorBox>{products.error || plans.error || options.error}</ErrorBox>{!waiting && !products.error && !plans.error && !options.error && <p>This plan is not available.</p>}</>;
+    return <><PageHead title="Plan" back={back} /><ErrorBox>{products.error || plans.error || options.error}</ErrorBox>{!waiting && !products.error && !plans.error && !options.error && <p>This plan is not available.</p>}</>;
   }
   const manage = can("plan.manage", product.provider_id);
   const saved = (p: PlanRecord, message: string) => { setLatest(p); setNotice(message); setProblem(""); };
@@ -340,18 +341,12 @@ export function PlanEditor() {
 
   return (
     <>
-      {back}
-      <h1 className="review-title">{adding ? `New plan for ${product.name}` : plan!.name}</h1>
-      {!adding && (
-        <p className="review-status"><span className="pill">{plan!.is_active ? "On sale" : "Retired"}</span> {product.name}</p>
-      )}
+      <PageHead title={adding ? `New plan for ${product.name}` : plan!.name} back={back}
+        intro={!adding && <Status value={plan!.is_active ? "on_sale" : "off"} label={plan!.is_active ? "On sale" : "Retired"} />}>
+        {!adding && manage && <button type="button" className="btn ghost" onClick={() => void toggleSale()}>{plan!.is_active ? "Retire this plan" : "Put back on sale"}</button>}
+      </PageHead>
       <ErrorBox>{problem}</ErrorBox>
       <Notice>{notice}</Notice>
-      {!adding && manage && (
-        <div className="review-actions" style={{ marginTop: 0 }}>
-          <button type="button" className="btn ghost" onClick={() => void toggleSale()}>{plan!.is_active ? "Retire this plan" : "Put back on sale"}</button>
-        </div>
-      )}
       <PlanForm key={plan ? `${plan.id}-${plan.version}` : "new"} product={product} strategy={strategy} plan={adding ? null : plan} manage={manage} onSaved={saved} />
       {!adding && plan && <RateTable key={`r-${plan.id}-${plan.version}`} plan={plan} strategy={strategy} manage={manage} onSaved={saved} />}
     </>
