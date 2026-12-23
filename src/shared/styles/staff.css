@@ -24,6 +24,9 @@ fieldset.prov .field {
 .cat-section { padding-block: 28px; border-top: 1px solid var(--line); }
 .cat-section:first-of-type { border-top: 0; }
 .cat-section h2 { margin: 0 0 12px; font-size: 20px; }
+/* A heading with its action beside it: the space below belongs to the whole row, as the button is taller than the heading. */
+.sec-head { margin-bottom: 14px; }
+.cat-section .sec-head h2 { margin: 0; }
 .cat-section fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .cat-section legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
 .cat-section textarea, .cat-section select { width: 100%; font: inherit; }

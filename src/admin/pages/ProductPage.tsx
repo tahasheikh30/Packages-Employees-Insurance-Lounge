@@ -105,7 +105,7 @@ export function ProductPage() {
         intro={<><Status value={product.is_active ? "on_sale" : "off"} label={product.is_active ? "On sale" : "Off sale"} /> {product.provider_name}, priced as: {method?.label ?? words(product.pricing_strategy)}</>} />
 
       <section className="cat-section" aria-labelledby="plans-h">
-        <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="row sec-head">
           <h2 id="plans-h">Plans</h2>
           {manage && <Link className="btn pri" to={`/catalogue/${product.id}/plans/new`}>Add a plan</Link>}
         </div>
