@@ -87,7 +87,7 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 export function AuthPage({ title, staff = false, children }: { title: string; staff?: boolean; children: ReactNode }) {
   return (
     <main className="lgy">
-      <div className="lgy-bg" aria-hidden="true"><i className="o1" /><i className="o2" /><i className="o3" /></div>
+      <div className="lgy-bg" aria-hidden="true" />
       <div className="lgy-c">
         <Logos />
         <h1>
