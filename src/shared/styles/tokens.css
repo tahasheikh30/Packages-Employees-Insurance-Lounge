@@ -3,7 +3,6 @@
 :root {
   --accent-ink: #FFFFFF;
   --hero-ink: #EAF4FB;
-  --hero-dim: #A9C3D6;
   --hero-line: rgba(255, 255, 255, 0.16);
   --good: #17744D;
   --good-soft: #DCF2E6;
@@ -51,7 +50,6 @@
     --accent-ink: #04202F;
     --accent-soft: #12344D;
     --hero-ink: #EAF4FB;
-    --hero-dim: #9DB9CD;
     --hero-line: rgba(255, 255, 255, 0.14);
     --good: #4CC38A;
     --good-soft: #12382A;
@@ -89,7 +87,6 @@
   --accent-ink: #04202F;
   --accent-soft: #12344D;
   --hero-ink: #EAF4FB;
-  --hero-dim: #9DB9CD;
   --hero-line: rgba(255, 255, 255, 0.14);
   --good: #4CC38A;
   --good-soft: #12382A;
