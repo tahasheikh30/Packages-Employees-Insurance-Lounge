@@ -88,7 +88,7 @@
   background:
     radial-gradient(ellipse 560px 75% at 50% 42%, rgba(6, 27, 48, 0.86) 30%, rgba(6, 27, 48, 0) 100%),
     linear-gradient(rgba(6, 27, 48, 0.3), rgba(6, 27, 48, 0.3)),
-    url("../assets/signin-background.webp") center / cover no-repeat;
+    url("../assets/signin-background.webp") center 20% / cover no-repeat;
 }
 .lgy .lgc {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
