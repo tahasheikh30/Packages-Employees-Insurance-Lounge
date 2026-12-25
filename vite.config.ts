@@ -3,6 +3,7 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
+import { assetBase } from "./config/cdn.ts";
 
 /** Deep links under /admin/ belong to the staff portal, everything else to the employee portal. `/admin` with no slash goes to `/admin/`. */
 type Res = { statusCode: number; setHeader: (name: string, value: string) => void; end: () => void };
@@ -23,7 +24,9 @@ const adminFallback = (): Plugin => {
   return { name: "admin-spa-fallback", configureServer(server) { rewrite(server); }, configurePreviewServer(server) { rewrite(server); } };
 };
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // Set CDN_URL when building for production to load the static files from a CDN (see README).
+  base: command === "build" ? assetBase(process.env.CDN_URL) : "/",
   plugins: [react(), adminFallback()],
   server: { proxy: { "/api": "http://localhost:8000" } },
   build: {
@@ -32,4 +35,4 @@ export default defineConfig({
     },
   },
   test: { environment: "jsdom", globals: true, setupFiles: ["./src/test-setup.ts"], css: false },
-});
+}));
