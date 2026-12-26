@@ -34,6 +34,7 @@ const ProductPage = lazy(() => import("./pages/ProductPage").then((m) => ({ defa
 const PlanEditor = lazy(() => import("./pages/PlanEditor").then((m) => ({ default: m.PlanEditor })));
 const CatalogueSettings = lazy(() => import("./pages/CatalogueSettings").then((m) => ({ default: m.CatalogueSettings })));
 const Policies = lazy(() => import("./policies/Policies").then((m) => ({ default: m.Policies })));
+const SignInCodes = lazy(() => import("./pages/SignInCodes").then((m) => ({ default: m.SignInCodes })));
 const PolicyPage = lazy(() => import("./policies/PolicyPage").then((m) => ({ default: m.PolicyPage })));
 
 function Shell() {
@@ -93,6 +94,7 @@ function Shell() {
                   <Route path="/accounts/:id" element={<PrivilegeEditor />} />
                   <Route path="/companies" element={<Companies />} />
                   <Route path="/providers" element={<Providers />} />
+                  <Route path="/sign-in-codes" element={<SignInCodes />} />
                   <Route path="/audit" element={<AuditLog />} />
                   <Route path="/employees" element={<CompanyGate><Employees /></CompanyGate>} />
                   <Route path="/deductions" element={<CompanyGate><Deductions /></CompanyGate>} />
