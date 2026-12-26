@@ -3,16 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { api, errorText } from "../../shared/api";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
-import { day, money, words } from "../../shared/format";
+import { day, money, words, daysUntil } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, TextAreaField } from "../../shared/ui";
 import { Form } from "../../shared/Form";
 import { toast } from "../../shared/toast";
 import { metaFor, onPolicy } from "../productMeta";
-import { daysUntil } from "./Home";
 
 /** What a kind of claim asks for: set by the claims rules on the server, so the form never has to guess. */
-export type ClaimForm = {
+type ClaimForm = {
   amount_required: boolean;
   details: { key: string; label: string; required: boolean }[];
   documents: { kind: string; label: string; required: boolean }[];

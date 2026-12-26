@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, ApiError, downloadFile } from "../../shared/api";
+import { api, downloadFile, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -37,13 +37,13 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
     try {
       await api(`/api/securities-desk/requests/${r.id}/status`, { method: "POST", body: text.trim() ? { status, note: text.trim() } : { status } });
       setTarget(null); setNote(""); reload();
-    } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   const pick = (status: string) => (status === "rejected" ? setTarget(status) : void move(status, ""));
   const open = (d: Doc) => {
     setProblem("");
     Promise.resolve(onDownload(`/api/securities-desk/requests/${r.id}/pictures/${d.kind}`, d.filename))
-      .catch((err) => setProblem(err instanceof ApiError ? err.message : "The download failed."));
+      .catch((err) => setProblem(errorText(err, "The download failed.")));
   };
 
   return (

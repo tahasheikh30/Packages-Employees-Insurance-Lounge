@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { applyPreferences, clean, followDevice, remember, type Preferences } from "../preferences";
 
-export type SaveStatus = "" | "saved" | "failed";
+type SaveStatus = "" | "saved" | "failed";
 export type PreferenceControls = { prefs: Preferences; status: SaveStatus; change: (patch: Partial<Preferences>) => void };
 
 /**

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -67,7 +67,7 @@ export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: str
       const results = chosen.map((r) => ({ employee_no: r.employee_no, policy_number: r.policy_number, outcome: picked[key(r.employee_no, r.policy_number)] }));
       setReport(await api<Report>(`/api/companies/${company.id}/deductions/reconcile`, { method: "POST", body: { period, results }, idempotent: true }));
       setPicked({}); setFileNote(""); reload();
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : "Something went wrong."); } finally { setBusy(false); }
+    } catch (e) { setProblem(errorText(e)); } finally { setBusy(false); }
   }
 
   return (

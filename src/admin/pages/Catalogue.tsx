@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { words } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
 import { useLoad } from "../../shared/useLoad";
@@ -36,7 +36,7 @@ function AddProduct({ options }: { options: Options }) {
         body: { provider_id: provider, code: code.trim(), name: name.trim(), category, pricing_strategy: strategy, icon, description: description.trim() || null },
       });
       navigate(`/catalogue/${made.id}`);
-    } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); } finally { setBusy(false); }
+    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
   }
 
   return (

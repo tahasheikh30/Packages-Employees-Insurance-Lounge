@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { Icon } from "../../shared/Icon";
 import { SAFE_PATH, setCustomIcons } from "../../shared/customIcons";
 import { useLoad } from "../../shared/useLoad";
@@ -8,7 +8,6 @@ import { ErrorBox, Field, Notice } from "../../shared/ui";
 import type { Category, IconOption } from "../catalogue/model";
 import { PageHead } from "../ui/PageHead";
 
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
 
 function CategoryRow({ c, onSaved }: { c: Category; onSaved: (message: string) => void }) {
@@ -23,7 +22,7 @@ function CategoryRow({ c, onSaved }: { c: Category; onSaved: (message: string) =
     try {
       await api(`/api/admin/catalogue/categories/${c.code}`, { method: "PATCH", body: { label, chip, sort_order: Number(order), is_active: active } });
       onSaved(`${label} saved.`);
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <form className="row-edit" onSubmit={save} aria-label={`Category ${c.code}`}>
@@ -51,7 +50,7 @@ function Categories({ onChanged }: { onChanged: (message: string) => void }) {
       await api("/api/admin/catalogue/categories", { method: "POST", body: { code: code || slug(label), label, chip: chip || label, sort_order: (list.data?.length ?? 0) * 10 + 10 } });
       setCode(""); setLabel(""); setChip(""); setRev(rev + 1); list.reload();
       onChanged(`${label} added.`);
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <section className="cat-section stack" aria-labelledby="cats-h">
@@ -95,11 +94,11 @@ function IconRow({ i, onSaved, onGone }: { i: IconOption; onSaved: (message: str
   async function save(e: FormEvent) {
     e.preventDefault();
     setProblem("");
-    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "PUT", body: { label, path } }); onSaved(`${label} saved.`); } catch (err) { setProblem(say(err)); }
+    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "PUT", body: { label, path } }); onSaved(`${label} saved.`); } catch (err) { setProblem(errorText(err)); }
   }
   async function remove() {
     setProblem("");
-    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "DELETE" }); onGone(`${i.label} removed.`); } catch (err) { setProblem(say(err)); }
+    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "DELETE" }); onGone(`${i.label} removed.`); } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <form className="row-edit" onSubmit={save} aria-label={`Icon ${i.code}`}>
@@ -132,7 +131,7 @@ function Icons({ onChanged }: { onChanged: (message: string) => void }) {
       await api("/api/admin/catalogue/icons", { method: "POST", body: { code: code || slug(label), label, path: path.trim() } });
       setLabel(""); setCode(""); setPath("");
       refresh(`${label} added.`);
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <section className="cat-section stack" aria-labelledby="icons-h">

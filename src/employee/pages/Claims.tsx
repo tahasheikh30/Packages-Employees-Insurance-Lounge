@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { api, errorText, upload } from "../../shared/api";
-import { day, words } from "../../shared/format";
+import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, SelectField, TextAreaField } from "../../shared/ui";
 import { Form } from "../../shared/Form";
 import { toast } from "../../shared/toast";
 import type { Policy } from "./Policies";
-import { money } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
 import { Footer } from "../../shared/chrome";
 import { StoreButtons } from "../../shared/StoreButtons";

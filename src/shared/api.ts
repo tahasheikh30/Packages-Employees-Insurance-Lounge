@@ -12,9 +12,11 @@ export class ApiError extends Error {
   }
 }
 
+const GENERIC = "Something went wrong. Please try again.";
+
 /** What to tell the person when a call failed: the server's own words when it gave some. */
-export function errorText(e: unknown): string {
-  if (!(e instanceof ApiError)) return "Something went wrong. Please try again.";
+export function errorText(e: unknown, otherwise = GENERIC): string {
+  if (!(e instanceof ApiError)) return otherwise;
   const names = Object.keys(e.fields).map((path) => words(path.split(".").pop()!));
   return names.length ? `Please check ${names.join(", ")}, then try again.` : e.message;
 }
@@ -37,7 +39,6 @@ const CACHE_MS = 60_000;
 const cache = new Map<string, { at: number; data: unknown }>();
 const cacheable = (path: string, method: string) => method === "GET" && path.startsWith("/api/catalogue/");
 
-const GENERIC = "Something went wrong. Please try again.";
 const NO_CONNECTION = "No connection. Check your internet and try again.";
 // A request that never answers must not leave a spinner running for ever.
 const TIMEOUT_MS = 30_000;

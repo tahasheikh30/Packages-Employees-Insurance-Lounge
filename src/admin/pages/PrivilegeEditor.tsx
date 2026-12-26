@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
@@ -34,7 +34,7 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
     try {
       await api(`/api/admin/users/${userId}/privileges`, { method: "PUT", body: { privileges } });
       setSaved("Privileges saved.");
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again."); }
+    } catch (e) { setError(errorText(e)); }
   }
 
   return (

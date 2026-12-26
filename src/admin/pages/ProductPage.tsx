@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -13,7 +13,6 @@ import { PageHead } from "../ui/PageHead";
 import { Status } from "../ui/Status";
 
 const BACK = { to: "/catalogue", label: "Catalogue" };
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 
 function Details({ product, options, manage, onSaved }: { product: ProductRecord; options: Options; manage: boolean; onSaved: () => void }) {
   const [name, setName] = useState(product.name);
@@ -32,7 +31,7 @@ function Details({ product, options, manage, onSaved }: { product: ProductRecord
         method: "PATCH", body: { name: name.trim(), category, icon, description: description.trim() || null, is_active: onSale },
       });
       setDone("Saved."); onSaved();
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <form className="cat-section stack" onSubmit={save} aria-labelledby="pd-h">
@@ -70,7 +69,7 @@ function Discount({ product, manage, onSaved }: { product: ProductRecord; manage
     try {
       await api(`/api/underwriting/products/${product.id}/discount`, { method: "PUT", body: { percent: percent.trim(), ...(from ? { effective_from: from } : {}) } });
       setDone(from ? `Saved. It starts on ${day(from)}.` : "Saved. It applies from today."); onSaved();
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <form className="cat-section stack" onSubmit={save} aria-labelledby="disc-h">

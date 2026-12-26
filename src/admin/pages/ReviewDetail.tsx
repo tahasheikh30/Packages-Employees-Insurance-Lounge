@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import { api, ApiError, downloadFile } from "../../shared/api";
+import { api, downloadFile, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -31,7 +31,6 @@ const DOCUMENT_NAMES: Record<string, string> = {
 const documentName = (kind: string) => DOCUMENT_NAMES[kind] ?? words(kind);
 type Download = (path: string, name: string) => Promise<void> | void;
 
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Download } = {}) {
   const { id } = useParams();
@@ -49,7 +48,7 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
 
   async function act(job: () => Promise<unknown>, message = "") {
     setProblem(""); setDone("");
-    try { await job(); setMode(""); setNote(""); setDone(message); reload(); } catch (e) { setProblem(say(e)); }
+    try { await job(); setMode(""); setNote(""); setDone(message); reload(); } catch (e) { setProblem(errorText(e)); }
   }
   const withNote = (path: "reject" | "request-info") => (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +109,7 @@ export function ReviewDetail({ onDownload = downloadFile }: { onDownload?: Downl
                 {a.documents!.map((d) => (
                   <li key={d.kind}>
                     <button type="button" className="linkish" aria-label={`Download ${d.label ?? documentName(d.kind)}`}
-                      onClick={() => { setProblem(""); Promise.resolve(onDownload(`${base}/documents/${d.kind}`, d.filename)).catch((e) => setProblem(say(e))); }}>
+                      onClick={() => { setProblem(""); Promise.resolve(onDownload(`${base}/documents/${d.kind}`, d.filename)).catch((e) => setProblem(errorText(e))); }}>
                       {d.label ?? documentName(d.kind)}
                     </button>
                     <span className="hint"> {d.filename}</span>

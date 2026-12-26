@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 
@@ -30,7 +30,7 @@ function ScheduleForm({ saved, editable }: { saved: Schedule; editable: boolean 
       setCurrent(now); setForm(now);
       setNote("Schedule saved.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     }
   }
 

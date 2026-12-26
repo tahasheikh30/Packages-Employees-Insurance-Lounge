@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
@@ -53,7 +53,7 @@ export function Integrations() {
       await api("/api/integrations/directory/sync", { method: "POST" });
       setNote("The sync has started. This page updates when it finishes.");
       reload();
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : "Something went wrong."); }
+    } catch (e) { setProblem(errorText(e)); }
   }
 
   return (

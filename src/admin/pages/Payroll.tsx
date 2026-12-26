@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError, downloadFile } from "../../shared/api";
+import { api, downloadFile, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -36,12 +36,12 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
       setNote("The deduction file is ready.");
       exps.reload();
     } catch (err) {
-      setProblem(err instanceof ApiError ? err.message : "Something went wrong.");
+      setProblem(errorText(err));
     }
   }
   const get = async (x: Export) => {
     try { await onDownload(`${base}/payroll-exports/${x.id}/download`, x.filename); }
-    catch (err) { setProblem(err instanceof ApiError ? err.message : "The download failed."); }
+    catch (err) { setProblem(errorText(err, "The download failed.")); }
   };
 
   if (!canExport) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "./api";
+import { api, errorText } from "./api";
 
 export function useLoad<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
@@ -11,7 +11,7 @@ export function useLoad<T>(path: string | null) {
     let live = true;
     api<T>(path)
       .then((d) => live && (setData(d), setError("")))
-      .catch((e) => live && setError(e instanceof ApiError ? e.message : "Something went wrong."));
+      .catch((e) => live && setError(errorText(e)));
     return () => {
       live = false;
     };
