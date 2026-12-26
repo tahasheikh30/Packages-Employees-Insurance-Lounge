@@ -97,7 +97,7 @@ describe("employee portal", () => {
     render(<MemoryRouter><App /></MemoryRouter>);
     const foot = await screen.findByRole("contentinfo");
     const links = within(foot).getAllByRole("link").map((a) => a.getAttribute("href"));
-    for (const href of ["/policies", "/claims", "/applications", "/family", "/securities", "/settings", "tel:+9221111308308", "mailto:contact.center@igi.com.pk"]) expect(links).toContain(href);
+    for (const href of ["/policies", "/claims", "/applications", "/family", "/securities", "/#settings", "tel:+9221111308308", "mailto:contact.center@igi.com.pk"]) expect(links).toContain(href);
     for (const name of [/^igi general \(opens/i, /^igi life \(opens/i, /^igi securities \(opens/i]) {
       const a = within(foot).getByRole("link", { name });
       expect(a).toHaveAttribute("target", "_blank");

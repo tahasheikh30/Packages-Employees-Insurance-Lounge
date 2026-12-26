@@ -18,7 +18,7 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     await user.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("menuitem", { name: /settings/i })).toHaveAttribute("href", "/settings");
+    expect(screen.getByRole("menuitem", { name: /settings/i })).toHaveAttribute("href", "/#settings");
     expect(screen.getByRole("menuitem", { name: /sign out/i })).toBeInTheDocument();
     expect(screen.getByRole("menu")).toHaveTextContent("Employee ID amna");
     expect(await axe(container)).toHaveNoViolations();

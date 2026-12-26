@@ -44,7 +44,7 @@ export function AccountMenu({ name, detail, signOut }: { name: string; detail: s
       {open && (
         <div className="amenu-menu" role="menu" aria-label="Account">
           <div className="amenu-who"><b>{name}</b><small>{detail}</small></div>
-          <Link role="menuitem" to="/settings" onClick={() => close()}><Icon name="gear" size={16} /> Settings</Link>
+          <Link role="menuitem" to="#settings" onClick={() => close(true)}><Icon name="gear" size={16} /> Settings</Link>
           <button role="menuitem" type="button" onClick={() => { close(); signOut(); }}><Icon name="out" size={16} /> Sign out</button>
         </div>
       )}

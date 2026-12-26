@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../shared/auth/AuthGate";
 import { Logos } from "../shared/chrome";
 import { AccountMenu } from "../shared/AccountMenu";
+import { SettingsModal } from "../shared/settings/SettingsModal";
 import { Icon } from "../shared/Icon";
 import { useLoad } from "../shared/useLoad";
 
@@ -38,6 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="page">{children}</main>
+      <SettingsModal me={me} />
     </>
   );
 }
