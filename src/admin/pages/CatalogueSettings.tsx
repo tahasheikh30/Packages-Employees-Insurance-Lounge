@@ -1,28 +1,27 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
+import { slug } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
 import { SAFE_PATH, setCustomIcons } from "../../shared/customIcons";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import type { Category, IconOption } from "../catalogue/model";
 import { PageHead } from "../ui/PageHead";
-
-const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
 
 function CategoryRow({ c, onSaved }: { c: Category; onSaved: (message: string) => void }) {
   const [label, setLabel] = useState(c.label);
   const [chip, setChip] = useState(c.chip);
   const [order, setOrder] = useState(String(c.sort_order));
   const [active, setActive] = useState(c.is_active);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
-    try {
+    await attempt(async () => {
       await api(`/api/admin/catalogue/categories/${c.code}`, { method: "PATCH", body: { label, chip, sort_order: Number(order), is_active: active } });
       onSaved(`${label} saved.`);
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <form className="edit-line cat-line" onSubmit={save} aria-label={`Category ${c.code}`}>
@@ -41,16 +40,15 @@ function Categories({ onChanged }: { onChanged: (message: string) => void }) {
   const [code, setCode] = useState("");
   const [label, setLabel] = useState("");
   const [chip, setChip] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [rev, setRev] = useState(0);
   async function add(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
-    try {
-      await api("/api/admin/catalogue/categories", { method: "POST", body: { code: code || slug(label), label, chip: chip || label, sort_order: (list.data?.length ?? 0) * 10 + 10 } });
+    await attempt(async () => {
+      await api("/api/admin/catalogue/categories", { method: "POST", body: { code: code || slug(label, 30), label, chip: chip || label, sort_order: (list.data?.length ?? 0) * 10 + 10 } });
       setCode(""); setLabel(""); setChip(""); setRev(rev + 1); list.reload();
       onChanged(`${label} added.`);
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <section className="cat-section lists" aria-labelledby="cats-h">
@@ -71,7 +69,7 @@ function Categories({ onChanged }: { onChanged: (message: string) => void }) {
         <ErrorBox>{problem}</ErrorBox>
         <div className="cols">
           <Field label="New category name" value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={40} />
-          <Field label="New category code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug(label)} hint="Lowercase letters, digits and dashes. It cannot be changed later. Leave empty to use the name." />
+          <Field label="New category code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug(label, 30)} hint="Lowercase letters, digits and dashes. It cannot be changed later. Leave empty to use the name." />
           <Field label="New category filter chip" value={chip} onChange={(e) => setChip(e.target.value)} placeholder={label} hint="Leave empty to use the name." maxLength={40} />
         </div>
         <div><button className="btn pri">Add category</button></div>
@@ -96,15 +94,13 @@ type AddedIcon = IconOption & { path: string };
 function IconRow({ i, onSaved, onGone }: { i: AddedIcon; onSaved: (message: string) => void; onGone: (message: string) => void }) {
   const [label, setLabel] = useState(i.label);
   const [path, setPath] = useState(i.path);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
-    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "PUT", body: { label, path } }); onSaved(`${label} saved.`); } catch (err) { setProblem(errorText(err)); }
+    await attempt(async () => { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "PUT", body: { label, path } }); onSaved(`${label} saved.`); });
   }
   async function remove() {
-    setProblem("");
-    try { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "DELETE" }); onGone(`${i.label} removed.`); } catch (err) { setProblem(errorText(err)); }
+    await attempt(async () => { await api(`/api/admin/catalogue/icons/${i.code}`, { method: "DELETE" }); onGone(`${i.label} removed.`); });
   }
   return (
     <form className="edit-line icon-line" onSubmit={save} aria-label={`Icon ${i.code}`}>
@@ -125,7 +121,7 @@ function Icons({ onChanged }: { onChanged: (message: string) => void }) {
   const [label, setLabel] = useState("");
   const [code, setCode] = useState("");
   const [path, setPath] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const builtIn = list.data?.filter((i) => i.path === null) ?? [];
   const added = list.data?.filter((i): i is AddedIcon => i.path !== null) ?? [];
   const refresh = (message: string) => {
@@ -136,12 +132,11 @@ function Icons({ onChanged }: { onChanged: (message: string) => void }) {
   };
   async function add(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
-    try {
-      await api("/api/admin/catalogue/icons", { method: "POST", body: { code: code || slug(label), label, path: path.trim() } });
+    await attempt(async () => {
+      await api("/api/admin/catalogue/icons", { method: "POST", body: { code: code || slug(label, 30), label, path: path.trim() } });
       setLabel(""); setCode(""); setPath("");
       refresh(`${label} added.`);
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <section className="cat-section lists" aria-labelledby="icons-h">
@@ -173,7 +168,7 @@ function Icons({ onChanged }: { onChanged: (message: string) => void }) {
         <ErrorBox>{problem}</ErrorBox>
         <div className="cols">
           <Field label="New icon name" value={label} onChange={(e) => setLabel(e.target.value)} required maxLength={40} />
-          <Field label="New icon code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug(label)} hint="Leave empty to use the name." />
+          <Field label="New icon code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={slug(label, 30)} hint="Leave empty to use the name." />
         </div>
         <div className="field">
           <label htmlFor="ic-path">New icon drawing</label>

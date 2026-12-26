@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { listPath } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -17,7 +18,7 @@ export function ReviewQueue() {
   const status = params.get("status") ?? "";
   const offset = Number(params.get("offset")) || 0;
   const { data, error } = useLoad<{ total: number; items: Item[] }>(
-    `/api/underwriting/applications?limit=${PAGE}&offset=${offset}${status ? `&status=${status}` : ""}`,
+    listPath("/api/underwriting/applications", { limit: PAGE, offset, status }),
   );
   return (
     <>

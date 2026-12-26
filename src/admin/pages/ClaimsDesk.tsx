@@ -1,11 +1,14 @@
 import { Fragment, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, downloadFile, errorText } from "../../shared/api";
+import { api, DOWNLOAD_FAILED, downloadFile, listPath, type Download } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
+import { DocumentChecklist, type ChecklistLine } from "../../shared/DocumentChecklist";
 import { ErrorBox, Field } from "../../shared/ui";
+import { NoteForm } from "../ui/NoteForm";
 import { PageHead } from "../ui/PageHead";
 import { Pager } from "../ui/Pager";
 import { Segments } from "../ui/Segments";
@@ -18,9 +21,8 @@ type Claim = {
   documents?: { id: string; filename: string; kind?: string }[];
   amount_claimed?: string | null; approved_amount?: string | null; settled_amount?: string | null; turnaround_days?: number | null;
   details?: Record<string, string>; registered_by_staff?: boolean; nominee?: { name: string; relationship: string } | null;
-  checklist?: { kind: string; label: string; required: boolean; received: boolean }[];
+  checklist?: ChecklistLine[];
 };
-type Download = (path: string, name: string) => Promise<void> | void;
 
 const PAGE = 50;
 const SHOW = [{ value: "", label: "Open claims" }, ...["intimated", "documents_requested", "under_review", "approved", "settled", "rejected", "closed"].map((s) => ({ value: s, label: statusLabel(s) }))];
@@ -46,18 +48,17 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
   const [target, setTarget] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, setProblem, attempt } = useAction();
 
   async function move(status: string, text: string, paid: string) {
-    setProblem("");
     if (NEEDS_NOTE.includes(status) && text.trim().length < 3) return setProblem("Please write a note for the employee.");
     if (status === "approved" && !paid.trim()) return setProblem("Please enter the amount you are approving.");
-    try {
+    await attempt(async () => {
       await api(`/api/underwriting/claims/${c.id}/status`, {
         method: "POST", body: { status, ...(text.trim() ? { note: text.trim() } : {}), ...(paid.trim() ? { amount: paid.trim() } : {}) },
       });
       setTarget(null); setNote(""); setAmount(""); reload();
-    } catch (e) { setProblem(errorText(e)); }
+    });
   }
   const pick = (status: string) => (NEEDS_NOTE.includes(status) || NEEDS_AMOUNT.includes(status) ? setTarget(status) : void move(status, "", ""));
 
@@ -82,14 +83,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
       {(c.checklist?.length ?? 0) > 0 && (
         <>
           <p className="sec-title">Document checklist</p>
-          <ul className="ticks" aria-label={`Documents for ${c.reference}`}>
-            {c.checklist!.map((l) => (
-              <li key={l.kind} className={l.received ? "got" : l.required ? "need" : ""}>
-                <span className="mark" aria-hidden="true">{l.received ? "✓" : l.required ? "!" : "·"}</span>
-                <span>{l.received ? "Received" : l.required ? "Missing" : "Not sent, optional"}: {l.label}</span>
-              </li>
-            ))}
-          </ul>
+          <DocumentChecklist reference={c.reference} lines={c.checklist!} missing="Missing" optional="Not sent, optional" />
         </>
       )}
       {(c.documents?.length ?? 0) > 0 && (
@@ -97,7 +91,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
           {c.documents!.map((d) => (
             <li key={d.id}>
               <button className="linkish" aria-label={`Download ${d.filename}`}
-                onClick={() => { setProblem(""); Promise.resolve(onDownload(`/api/underwriting/claims/${c.id}/documents/${d.id}`, d.filename)).catch((e) => setProblem(errorText(e, "The download failed."))); }}>
+                onClick={() => void attempt(() => onDownload(`/api/underwriting/claims/${c.id}/documents/${d.id}`, d.filename), DOWNLOAD_FAILED)}>
                 {d.filename}
               </button>
             </li>
@@ -107,7 +101,8 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
       {c.review_note && <p className="hint">Last note: {c.review_note}</p>}
       <ErrorBox>{problem}</ErrorBox>
       {canProcess && target ? (
-        <form onSubmit={(e) => { e.preventDefault(); void move(target, note, amount); }}>
+        <NoteForm label="Note to the employee" note={note} onNote={setNote} confirm={`Confirm ${words(target).toLowerCase()}`}
+          onConfirm={() => void move(target, note, amount)} onCancel={() => setTarget(null)}>
           {NEEDS_AMOUNT.includes(target) && (
             <div className="field">
               <label htmlFor={`a-${c.id}`}>{target === "approved" ? "Amount approved (PKR)" : "Amount paid (PKR)"}</label>
@@ -115,13 +110,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
               {target === "settled" && <span className="hint">Leave empty to pay the approved amount{c.approved_amount ? ` (${money(c.approved_amount)})` : ""}.</span>}
             </div>
           )}
-          <div className="field">
-            <label htmlFor={`n-${c.id}`}>Note to the employee</label>
-            <textarea id={`n-${c.id}`} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-          </div>
-          <div className="row"><button className="btn pri">Confirm {words(target).toLowerCase()}</button>
-            <button type="button" className="linkish" onClick={() => setTarget(null)}>Cancel</button></div>
-        </form>
+        </NoteForm>
       ) : canProcess ? (
         <div className="desk-actions">
           {NEXT[c.status]?.map((s) => <button key={s} className="btn ghost" onClick={() => pick(s)}>Move to {words(s).toLowerCase()}</button>)}
@@ -134,19 +123,17 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
 /** A nominee cannot sign in, so the claims team registers the death claim for them, from the policy number. */
 function DeathClaim({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [v, setV] = useState({ policy: "", date: "", name: "", relation: "", mobile: "" });
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem, busy, attempt } = useAction();
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true); setProblem("");
-    try {
+    await attempt(async () => {
       await api("/api/underwriting/claims/death", {
         method: "POST",
         body: { policy_number: v.policy.trim(), date_of_death: v.date, details: { claimant_name: v.name.trim(), claimant_relation: v.relation.trim(), claimant_mobile: v.mobile.trim() } },
       });
       onDone();
-    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
+    });
   }
   return (
     <form className="card desk-form" onSubmit={submit} aria-label="Register a death claim">
@@ -174,7 +161,7 @@ export function ClaimsDesk({ onDownload = downloadFile }: { onDownload?: Downloa
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
   const offset = Number(params.get("offset")) || 0;
-  const { data, error, reload } = useLoad<{ total: number; items: Claim[] }>(`/api/underwriting/claims?limit=${PAGE}&offset=${offset}${status ? `&status=${status}` : ""}`);
+  const { data, error, reload } = useLoad<{ total: number; items: Claim[] }>(listPath("/api/underwriting/claims", { limit: PAGE, offset, status }));
   const [registering, setRegistering] = useState(false);
   return (
     <>

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import type { Options, PlanRecord, ProductRecord } from "../catalogue/model";
@@ -20,18 +21,18 @@ function Details({ product, options, manage, onSaved }: { product: ProductRecord
   const [icon, setIcon] = useState(product.icon ?? "shield");
   const [description, setDescription] = useState(product.description ?? "");
   const [onSale, setOnSale] = useState(product.is_active);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [done, setDone] = useState("");
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setDone("");
-    try {
+    setDone("");
+    await attempt(async () => {
       await api(`/api/underwriting/products/${product.id}`, {
         method: "PATCH", body: { name: name.trim(), category, icon, description: description.trim() || null, is_active: onSale },
       });
       setDone("Saved."); onSaved();
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <form className="cat-section stack" onSubmit={save} aria-labelledby="pd-h">
@@ -60,16 +61,16 @@ function Details({ product, options, manage, onSaved }: { product: ProductRecord
 function Discount({ product, manage, onSaved }: { product: ProductRecord; manage: boolean; onSaved: () => void }) {
   const [percent, setPercent] = useState(String(Number(product.discount_percent)));
   const [from, setFrom] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [done, setDone] = useState("");
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setDone("");
-    try {
+    setDone("");
+    await attempt(async () => {
       await api(`/api/underwriting/products/${product.id}/discount`, { method: "PUT", body: { percent: percent.trim(), ...(from ? { effective_from: from } : {}) } });
       setDone(from ? `Saved. It starts on ${day(from)}.` : "Saved. It applies from today."); onSaved();
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <form className="cat-section stack" onSubmit={save} aria-labelledby="disc-h">

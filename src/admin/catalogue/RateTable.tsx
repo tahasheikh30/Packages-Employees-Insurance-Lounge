@@ -1,28 +1,28 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { words } from "../../shared/format";
 import { ErrorBox } from "../../shared/ui";
 import { TableFrame } from "../ui/TableFrame";
 import { rateColumns, ratesFromRows, rowsFromRates } from "./model";
 import type { PlanRecord, RateRow, Strategy } from "./model";
+import { useAction } from "../../shared/useAction";
 
 export function RateTable({ plan, strategy, manage, onSaved }: { plan: PlanRecord; strategy: Strategy; manage: boolean; onSaved: (p: PlanRecord, message: string) => void }) {
   const columns = rateColumns(strategy.rate_shape, plan.terms);
   const [rows, setRows] = useState<RateRow[]>(() => rowsFromRates(columns, plan.rates));
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const percent = strategy.rate_method === "percent_of_value";
   const cell = (i: number, c: number, value: string) => setRows(rows.map((r, j) => (j === i ? { ...r, cells: r.cells.map((x, k) => (k === c ? value : x)) } : r)));
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
-    try {
+    await attempt(async () => {
       const saved = await api<PlanRecord>(`/api/underwriting/plans/${plan.id}/rates`, {
         method: "PUT", body: { rates: ratesFromRows(strategy.rate_method, columns, plan.terms, rows) },
       });
       onSaved(saved, "Rates saved.");
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <form className="cat-section stack" onSubmit={save} aria-labelledby="rates-h">

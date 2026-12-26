@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -13,15 +14,15 @@ function Row({ p }: { p: Provider }) {
   const [uw, setUw] = useState(p.underwriting_email);
   const [cl, setCl] = useState(p.claims_email);
   const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
+  const { problem: error, attempt } = useAction();
   const manage = can("provider.manage", p.id);
 
   async function save() {
-    setError(""); setMsg("");
-    try {
+    setMsg("");
+    await attempt(async () => {
       await api(`/api/admin/providers/${p.id}`, { method: "PATCH", body: { underwriting_email: uw.trim(), claims_email: cl.trim() } });
       setMsg("Saved.");
-    } catch (e) { setError(errorText(e)); }
+    });
   }
   return (
     <fieldset className="card prov">
@@ -52,19 +53,19 @@ function SharedMailboxes() {
   const { data, error, reload } = useLoad<Shared>("/api/admin/mailboxes");
   const [edits, setEdits] = useState<Partial<Shared>>({});
   const [msg, setMsg] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const manage = can("integration.manage");
   const value = (k: keyof Shared) => edits[k] ?? data?.[k] ?? "";
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setMsg("");
+    setMsg("");
     const body: Partial<Shared> = {};
     for (const [k, v] of Object.entries(edits)) body[k as keyof Shared] = (v as string).trim();
-    try {
+    await attempt(async () => {
       await api("/api/admin/mailboxes", { method: "PATCH", body });
       setEdits({}); reload(); setMsg("Saved.");
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <form className="card" onSubmit={(e) => void save(e)} aria-label="Shared mailboxes">

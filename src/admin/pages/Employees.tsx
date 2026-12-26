@@ -1,13 +1,15 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, upload, errorText } from "../../shared/api";
+import { api, listPath, upload } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
 import { Pager } from "../ui/Pager";
+import { SearchForm } from "../ui/SearchForm";
 import { Status } from "../ui/Status";
 
 type Emp = { id: string; employee_no: string; full_name: string; department: string | null; grade: string | null; status: "active" | "inactive"; work_email: string };
@@ -18,17 +20,16 @@ const PAGE = 50;
 function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (message: string) => void }) {
   const blank = { employee_no: "", full_name: "", cnic: "", work_email: "", mobile: "", department: "", grade: "", joining_date: "", date_of_birth: "", gender: "" };
   const [f, setF] = useState(blank);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
     const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v !== ""));
-    try {
+    await attempt(async () => {
       await api(`/api/companies/${companyId}/employments`, { method: "POST", body });
       onAdded(`${f.full_name.trim()} added.`);
       setF(blank);
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <details className="card">
@@ -56,18 +57,17 @@ function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (mess
 
 function UploadEmployees({ companyId, onDone }: { companyId: string; onDone: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const { problem, busy, attempt } = useAction();
   const [result, setResult] = useState<Summary | null>(null);
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
-    setBusy(true); setProblem(""); setResult(null);
-    try {
+    setResult(null);
+    await attempt(async () => {
       setResult(await upload<Summary>(`/api/companies/${companyId}/employments/upload`, file));
       setFile(null);
       onDone();
-    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
+    });
   }
   return (
     <details className="card">
@@ -105,20 +105,19 @@ function EditEmployee({ companyId, e, onSaved, onCancel }: { companyId: string; 
   const [dept, setDept] = useState(e.department ?? "");
   const [grade, setGrade] = useState(e.grade ?? "");
   const [joined, setJoined] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   async function save(ev: FormEvent) {
     ev.preventDefault();
-    setProblem("");
     const body: Record<string, string> = {};
     if (email.trim() !== e.work_email) body.work_email = email.trim();
     if (dept.trim() !== (e.department ?? "")) body.department = dept.trim();
     if (grade.trim() !== (e.grade ?? "")) body.grade = grade.trim();
     if (joined) body.joining_date = joined;
     if (Object.keys(body).length === 0) { onCancel(); return; }
-    try {
+    await attempt(async () => {
       await api(`/api/companies/${companyId}/employments/${e.id}`, { method: "PATCH", body });
       onSaved(`${e.full_name} saved.`);
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <tr>
@@ -143,25 +142,21 @@ export function Employees() {
   const company = useCompany();
   const { can } = useSession();
   const [q, setQ] = useState("");
-  const [applied, setApplied] = useState("");
   const [offset, setOffset] = useState(0);
   const [removing, setRemoving] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [note, setNote] = useState("");
-  const path = `/api/companies/${company.id}/employments?limit=${PAGE}&offset=${offset}${applied ? `&q=${encodeURIComponent(applied)}` : ""}`;
+  const path = listPath(`/api/companies/${company.id}/employments`, { limit: PAGE, offset, q });
   const { data, error, reload } = useLoad<{ total: number; items: Emp[] }>(path);
   const manage = can("employment.manage", company.id);
 
   async function remove(id: string) {
     setRemoving(null);
-    setProblem("");
-    try {
+    await attempt(async () => {
       await api(`/api/companies/${company.id}/employments/${id}/deactivate`, { method: "POST" });
       reload();
-    } catch (e) {
-      setProblem(errorText(e));
-    }
+    });
   }
 
   return (
@@ -170,13 +165,7 @@ export function Employees() {
       {manage && <AddEmployee companyId={company.id} onAdded={(m) => { setNote(m); reload(); }} />}
       {manage && <UploadEmployees companyId={company.id} onDone={reload} />}
       <Notice>{note}</Notice>
-      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
-        <div className="field" style={{ flex: 1, margin: 0 }}>
-          <label htmlFor="emp-q">Search by name or employee number</label>
-          <input id="emp-q" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <button className="btn pri">Search</button>
-      </form>
+      <SearchForm label="Search by name or employee number" onSearch={(text) => { setOffset(0); setQ(text); }} />
       <ErrorBox>{error || problem}</ErrorBox>
       {data && (
         <>

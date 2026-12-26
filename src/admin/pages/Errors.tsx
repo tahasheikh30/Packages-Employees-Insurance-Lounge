@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -15,17 +16,14 @@ export function Errors() {
   const { can } = useSession();
   const [view, setView] = useState<"open" | "fixed">("open");
   const { data, error, reload } = useLoad<Fault[]>(`/api/admin/errors?fixed=${view === "fixed"}`);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const canFix = view === "open" && can("error.manage");
 
   async function fix(id: string) {
-    setProblem("");
-    try {
+    await attempt(async () => {
       await api(`/api/admin/errors/${id}/resolve`, { method: "POST" });
       reload();
-    } catch (e) {
-      setProblem(errorText(e));
-    }
+    });
   }
 
   return (

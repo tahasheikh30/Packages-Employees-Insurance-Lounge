@@ -1,22 +1,23 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
 import { Status } from "../ui/Status";
+import type { Company } from "./CompanyGate";
 
-type Company = { id: string; code: string; name: string; is_active: boolean };
+type Attempt = ReturnType<typeof useAction>["attempt"];
 
-function Row({ c, manage, onDone, onError }: { c: Company; manage: boolean; onDone: (message: string) => void; onError: (message: string) => void }) {
+function Row({ c, manage, attempt, onDone }: { c: Company; manage: boolean; attempt: Attempt; onDone: (message: string) => void }) {
   const [name, setName] = useState(c.name);
   const [confirm, setConfirm] = useState(false);
-  async function patch(body: { name?: string; is_active?: boolean }, message: string) {
+  function patch(body: { name?: string; is_active?: boolean }, message: string) {
     setConfirm(false);
-    onError("");
-    try { await api(`/api/admin/companies/${c.id}`, { method: "PATCH", body }); onDone(message); } catch (err) { onError(errorText(err)); }
+    return attempt(async () => { await api(`/api/admin/companies/${c.id}`, { method: "PATCH", body }); onDone(message); });
   }
   return (
     <tr>
@@ -53,17 +54,17 @@ export function Companies() {
   const { data, error, reload } = useLoad<Company[]>("/api/admin/companies");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [note, setNote] = useState("");
   const manage = can("company.manage");
 
   async function add(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setNote("");
-    try {
+    setNote("");
+    await attempt(async () => {
       await api("/api/admin/companies", { method: "POST", body: { code: code.trim().toLowerCase(), name: name.trim() } });
       setCode(""); setName(""); reload();
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   return (
     <>
@@ -73,7 +74,7 @@ export function Companies() {
       <TableFrame>
         <thead><tr><th>Name</th><th>Code</th><th>Status</th>{manage && <th><span className="sr-only">Actions</span></th>}</tr></thead>
         <tbody>
-          {data?.map((c) => <Row key={`${c.id}-${c.name}-${c.is_active}`} c={c} manage={manage} onDone={(m) => { setNote(m); reload(); }} onError={setProblem} />)}
+          {data?.map((c) => <Row key={`${c.id}-${c.name}-${c.is_active}`} c={c} manage={manage} attempt={attempt} onDone={(m) => { setNote(m); reload(); }} />)}
         </tbody>
       </TableFrame>
       {manage && (

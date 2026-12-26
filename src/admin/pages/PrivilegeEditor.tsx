@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
+import { PickMany } from "../ui/PickMany";
 
 type Perm = { permission: string; label: string; scope: "company" | "provider" | "none" | "self"; implies: string[] };
 type Held = { permission: string; everything: boolean; ids: string[] };
@@ -16,25 +18,25 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
   const editable = can("privilege.manage");
   const [choice, setChoice] = useState<Record<string, Choice>>(() =>
     Object.fromEntries(held.map((h) => [h.permission, { mode: h.everything ? "all" : "some", ids: h.ids } as Choice])));
-  const [error, setError] = useState("");
+  const { problem: error, setProblem: setError, attempt } = useAction();
   const [saved, setSaved] = useState("");
 
   const get = (p: string): Choice => choice[p] ?? { mode: "none", ids: [] };
   const set = (p: string, c: Choice) => { setChoice({ ...choice, [p]: c }); setSaved(""); };
 
   async function save() {
-    setError(""); setSaved("");
-    const privileges = [];
+    setSaved("");
+    const privileges: Held[] = [];
     for (const p of [...perms].sort((a, b) => a.permission.localeCompare(b.permission))) {
       const c = get(p.permission);
       if (c.mode === "none") continue;
       if (c.mode === "some" && c.ids.length === 0) return setError(`Choose at least one ${p.scope} for ${p.label}, or set it to Not granted.`);
       privileges.push({ permission: p.permission, everything: c.mode === "all", ids: c.mode === "all" ? [] : c.ids });
     }
-    try {
+    await attempt(async () => {
       await api(`/api/admin/users/${userId}/privileges`, { method: "PUT", body: { privileges } });
       setSaved("Privileges saved.");
-    } catch (e) { setError(errorText(e)); }
+    });
   }
 
   return (
@@ -57,13 +59,7 @@ function Editor({ userId, perms, held, companies, providers }: { userId: string;
                 {(p.scope === "company" || p.scope === "provider") && <option value="some">Only selected</option>}
               </select>
             </div>
-            {c.mode === "some" && pool.map((n) => (
-              <label key={n.id} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
-                <input type="checkbox" disabled={!editable} checked={c.ids.includes(n.id)}
-                  onChange={() => set(p.permission, { mode: "some", ids: c.ids.includes(n.id) ? c.ids.filter((i) => i !== n.id) : [...c.ids, n.id] })} />
-                {n.name}
-              </label>
-            ))}
+            {c.mode === "some" && <PickMany options={pool} chosen={c.ids} disabled={!editable} onChange={(ids) => set(p.permission, { mode: "some", ids })} />}
           </fieldset>
         );
       })}

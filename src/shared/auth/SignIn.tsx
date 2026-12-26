@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { authApi } from "./authApi";
-import { errorText } from "../api";
 import { Form } from "../Form";
 import { ErrorBox, Field, Notice } from "../ui";
 import { AuthPage } from "../chrome";
+import { useAction } from "../useAction";
 
 type Props = { onSignedIn: (token: string, mustChangePassword: boolean) => void; staff?: boolean; onForgot?: () => void };
 
@@ -15,30 +15,21 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const { problem: error, busy, attempt } = useAction();
   const [info, setInfo] = useState("");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (staff) return;
     authApi.methods().then((m) => setSso(m.sso)).catch(() => setSso(false)).finally(() => setKnown(true));
   }, [staff]);
 
-  async function run(job: () => Promise<void>) {
-    setBusy(true);
-    setError("");
+  const run = (job: () => Promise<void>) => {
     setInfo("");
-    try {
-      await job();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+    void attempt(job);
+  };
 
   const submitCredentials = () => {
-    void run(async () => {
+    run(async () => {
       const c = await authApi.login(identifier.trim(), password);
       if ("access_token" in c) return onSignedIn(c.access_token, c.must_change_password);
       setChallenge(c.challenge_id);
@@ -47,14 +38,14 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
   };
 
   const submitCode = () => {
-    void run(async () => {
+    run(async () => {
       const t = await authApi.verify(challenge!, code.trim());
       onSignedIn(t.access_token, t.must_change_password);
     });
   };
 
   const resend = () =>
-    void run(async () => {
+    run(async () => {
       await authApi.resend(challenge!);
       setInfo("We sent you a new code.");
     });

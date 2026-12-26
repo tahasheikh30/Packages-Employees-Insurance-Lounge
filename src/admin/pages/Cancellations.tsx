@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { day, money } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -20,19 +21,17 @@ function Card({ r, reload }: { r: Request; reload: () => void }) {
   const [date, setDate] = useState(r.requested_at.slice(0, 10));
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
 
   async function look() {
-    setProblem("");
-    try { setPreview(await api<Preview>(`/api/underwriting/policies/${r.id}/cancel-preview?effective_date=${date}`)); }
-    catch (e) { setPreview(null); setProblem(errorText(e)); }
+    const found = await attempt(async () => setPreview(await api<Preview>(`/api/underwriting/policies/${r.id}/cancel-preview?effective_date=${date}`)));
+    if (!found) setPreview(null);
   }
   async function confirm() {
-    setProblem("");
-    try {
+    await attempt(async () => {
       await api(`/api/underwriting/policies/${r.id}/cancel`, { method: "POST", body: { version: r.version, effective_date: date, ...(note.trim() ? { note: note.trim() } : {}) } });
       reload();
-    } catch (e) { setProblem(errorText(e)); }
+    });
   }
 
   return (

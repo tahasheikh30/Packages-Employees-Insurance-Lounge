@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { monthName } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -19,22 +20,16 @@ const usernameFor = (email: string) => email.toLowerCase().replace(/[^a-z0-9._@-
 function AddAccount({ companies, onAdded }: { companies: Company[]; onAdded: (message: string) => void }) {
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem: error, busy, attempt } = useAction();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(""); setBusy(true);
     const address = email.trim();
-    try {
+    await attempt(async () => {
       await api("/api/admin/users", { method: "POST", body: { username: usernameFor(address), email: address, preset: "company_hr", company_ids: [company] } });
       setEmail(""); setCompany("");
       onAdded(`Account added. A temporary password was emailed to ${address}.`);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

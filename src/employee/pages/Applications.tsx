@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, TextAreaField } from "../../shared/ui";
 import { Form } from "../../shared/Form";
@@ -19,11 +20,10 @@ const OPEN = ["submitted", "in_review", "info_requested", "approved"];
 function Card({ a, reload }: { a: App; reload: () => void }) {
   const [mode, setMode] = useState<"" | "withdraw">("");
   const [reply, setReply] = useState("");
-  const [error, setError] = useState("");
+  const { problem: error, attempt } = useAction();
 
   async function act(job: () => Promise<unknown>, done: string) {
-    setError("");
-    try { await job(); toast.success(done); setMode(""); reload(); } catch (e) { setError(errorText(e)); }
+    await attempt(async () => { await job(); toast.success(done); setMode(""); reload(); });
   }
 
   return (

@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { api, downloadFile, errorText } from "../../shared/api";
+import { api, DOWNLOAD_FAILED, downloadFile, listPath, type Download } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
+import { NoteForm } from "../ui/NoteForm";
 import { PageHead } from "../ui/PageHead";
 import { Pager } from "../ui/Pager";
 import { Segments } from "../ui/Segments";
@@ -15,7 +17,6 @@ type Request = {
   employee: { full_name: string; employee_no: string; company_name: string; work_email: string; mobile: string | null; cnic_last4: string };
   documents: Doc[];
 };
-type Download = (path: string, name: string) => Promise<void> | void;
 
 const LABEL: Record<string, string> = { cnic_front: "CNIC front", cnic_back: "CNIC back", cheque_leaf: "Cheque leaf" };
 /** The same moves the server allows; the server still decides. */
@@ -28,23 +29,18 @@ const PAGE = 50;
 function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () => void; canProcess: boolean; onDownload: Download }) {
   const [target, setTarget] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, setProblem, attempt } = useAction();
   const e = r.employee;
 
   async function move(status: string, text: string) {
-    setProblem("");
     if (status === "rejected" && text.trim().length < 3) return setProblem("Please write the reason for the employee.");
-    try {
+    await attempt(async () => {
       await api(`/api/securities-desk/requests/${r.id}/status`, { method: "POST", body: text.trim() ? { status, note: text.trim() } : { status } });
       setTarget(null); setNote(""); reload();
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
   const pick = (status: string) => (status === "rejected" ? setTarget(status) : void move(status, ""));
-  const open = (d: Doc) => {
-    setProblem("");
-    Promise.resolve(onDownload(`/api/securities-desk/requests/${r.id}/pictures/${d.kind}`, d.filename))
-      .catch((err) => setProblem(errorText(err, "The download failed.")));
-  };
+  const open = (d: Doc) => void attempt(() => onDownload(`/api/securities-desk/requests/${r.id}/pictures/${d.kind}`, d.filename), DOWNLOAD_FAILED);
 
   return (
     <article className="card desk-card" aria-label={`${e.full_name} (${e.employee_no})`}>
@@ -65,14 +61,8 @@ function Card({ r, reload, canProcess, onDownload }: { r: Request; reload: () =>
       {r.review_note && <p className="hint">Note to the employee: {r.review_note}</p>}
       <ErrorBox>{problem}</ErrorBox>
       {canProcess && target ? (
-        <form onSubmit={(ev) => { ev.preventDefault(); void move(target, note); }}>
-          <div className="field">
-            <label htmlFor={`n-${r.id}`}>Reason for the employee</label>
-            <textarea id={`n-${r.id}`} rows={3} maxLength={1000} value={note} onChange={(ev) => setNote(ev.target.value)} />
-          </div>
-          <div className="row"><button className="btn pri">Confirm, do not accept</button>
-            <button type="button" className="linkish" onClick={() => setTarget(null)}>Cancel</button></div>
-        </form>
+        <NoteForm label="Reason for the employee" note={note} onNote={setNote} confirm="Confirm, do not accept"
+          onConfirm={() => void move(target, note)} onCancel={() => setTarget(null)} />
       ) : canProcess ? (
         <div className="row" style={{ justifyContent: "flex-start" }}>
           {NEXT[r.status]?.map((s) => <button key={s} className="btn ghost" onClick={() => pick(s)}>{MOVE[s]}</button>)}
@@ -87,7 +77,7 @@ export function SecuritiesDesk({ onDownload = downloadFile }: { onDownload?: Dow
   const [show, setShow] = useState("");
   const [offset, setOffset] = useState(0);
   const { data, error, reload } = useLoad<{ total: number; items: Request[] }>(
-    `/api/securities-desk/requests?limit=${PAGE}&offset=${offset}${show ? `&status=${show}` : ""}`,
+    listPath("/api/securities-desk/requests", { limit: PAGE, offset, status: show }),
   );
   return (
     <>

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { money, providerName } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { Form } from "../../shared/Form";
@@ -46,8 +47,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const [declared, setDeclared] = useState(false); // the insured family member knows and agrees
   const [frequency, setFrequency] = useState("");
   const [agreed, setAgreed] = useState(""); // the price and instalments the consent box was ticked for
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem: error, setProblem: setError, busy, attempt } = useAction();
   const key = useRef(crypto.randomUUID()); // the same request on a retry or double click
 
   const form = formKind(plan);
@@ -83,8 +83,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
       setError(quoteError || "Your price is not ready yet. Answer the questions above, then try again.");
       return;
     }
-    setBusy(true); setError("");
-    try {
+    await attempt(async () => {
       const made = await api<{ id: string }>("/api/applications", {
         method: "POST", idempotent: key.current,
         body: {
@@ -103,7 +102,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
       if (documents.slots.length) await api(`/api/applications/${made.id}/documents-done`, { method: "POST" });
       toast.success("Your request was sent to underwriting.");
       navigate("/applications");
-    } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
+    });
   }
 
   const familyPicker = plan.family_cover && !forFamily && (

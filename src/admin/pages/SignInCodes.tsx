@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { Choice } from "../../shared/Choice";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -17,24 +18,19 @@ const GROUPS: { key: keyof Codes; title: string; hint: string }[] = [
 function CodesForm({ saved }: { saved: Codes }) {
   const [before, setBefore] = useState(saved);
   const [codes, setCodes] = useState(saved);
-  const [error, setError] = useState("");
+  const { problem: error, busy, attempt } = useAction();
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
   const changed = GROUPS.some((g) => codes[g.key] !== before[g.key]);
   const anyOff = GROUPS.some((g) => !codes[g.key]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setError(""); setNote(""); setBusy(true);
-    try {
+    setNote("");
+    await attempt(async () => {
       const now = await api<Codes>("/api/admin/sign-in-codes", { method: "PUT", body: codes });
       setBefore(now); setCodes(now);
       setNote("Saved. It applies from the next sign-in.");
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

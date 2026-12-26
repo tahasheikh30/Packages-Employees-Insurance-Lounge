@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { money, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
 import { MonthPicker } from "./MonthPicker";
-import { thisMonth } from "./Deductions";
+import { thisMonth, type DeductionRow } from "./Deductions";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
 
-type Row = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
 type Outcome = "deducted" | "failed" | "";
 type Report = {
   period: string; deducted: number; failed: number; amount_deducted: string; amount_failed: string; remaining_approved: number;
@@ -38,11 +38,10 @@ export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: str
   const [params] = useSearchParams();
   const [period, setPeriod] = useState(params.get("month") ?? defaultPeriod);
   const [picked, setPicked] = useState<Record<string, Outcome>>({});
-  const [problem, setProblem] = useState("");
+  const { problem, busy, attempt } = useAction();
   const [report, setReport] = useState<Report | null>(null);
   const [fileNote, setFileNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const { data, error, reload } = useLoad<{ items: Row[] }>(`/api/companies/${company.id}/deductions?period=${period}&limit=500&offset=0`);
+  const { data, error, reload } = useLoad<{ items: DeductionRow[] }>(`/api/companies/${company.id}/deductions?period=${period}&limit=500&offset=0`);
   const approved = (data?.items ?? []).filter((r) => r.status === "approved");
   const chosen = approved.filter((r) => picked[key(r.employee_no, r.policy_number)]);
 
@@ -62,12 +61,11 @@ export function Reconcile({ defaultPeriod = thisMonth() }: { defaultPeriod?: str
     setFileNote(`${matched} of ${found.size} lines in the file matched an approved deduction${ignored ? `, ${ignored} lines were not understood` : ""}.`);
   }
   async function send() {
-    setProblem(""); setBusy(true);
-    try {
+    await attempt(async () => {
       const results = chosen.map((r) => ({ employee_no: r.employee_no, policy_number: r.policy_number, outcome: picked[key(r.employee_no, r.policy_number)] }));
       setReport(await api<Report>(`/api/companies/${company.id}/deductions/reconcile`, { method: "POST", body: { period, results }, idempotent: true }));
       setPicked({}); setFileNote(""); reload();
-    } catch (e) { setProblem(errorText(e)); } finally { setBusy(false); }
+    });
   }
 
   return (

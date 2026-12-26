@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { api, downloadFile, errorText } from "../../shared/api";
+import { api, DOWNLOAD_FAILED, downloadFile, type Download } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
@@ -13,7 +14,7 @@ import { PageHead } from "../ui/PageHead";
 type Format = { id: string; name: string; is_active: boolean };
 type Export = { id: string; period: string; row_count: number; total_amount: string; format: string; filename: string; created_at: string };
 
-export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile }: { defaultPeriod?: string; onDownload?: (path: string, name: string) => Promise<void> | void }) {
+export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile }: { defaultPeriod?: string; onDownload?: Download }) {
   const company = useCompany();
   const { can } = useSession();
   const base = `/api/companies/${company.id}`;
@@ -23,25 +24,22 @@ export function Payroll({ defaultPeriod = thisMonth(), onDownload = downloadFile
   const fmts = useLoad<Format[]>(canSeeFormats ? `${base}/payroll-formats` : null);
   const [period, setPeriod] = useState(defaultPeriod);
   const [format, setFormat] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [note, setNote] = useState("");
   const key = useRef(crypto.randomUUID());
 
   async function generate(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setNote("");
-    try {
+    setNote("");
+    await attempt(async () => {
       await api(`${base}/payroll-exports`, { method: "POST", body: { period, format_id: format }, idempotent: key.current });
       key.current = crypto.randomUUID();
       setNote("The deduction file is ready.");
       exps.reload();
-    } catch (err) {
-      setProblem(errorText(err));
-    }
+    });
   }
   const get = async (x: Export) => {
-    try { await onDownload(`${base}/payroll-exports/${x.id}/download`, x.filename); }
-    catch (err) { setProblem(errorText(err, "The download failed.")); }
+    await attempt(() => onDownload(`${base}/payroll-exports/${x.id}/download`, x.filename), DOWNLOAD_FAILED);
   };
 
   if (!canExport) {

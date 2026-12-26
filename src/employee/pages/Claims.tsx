@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { api, errorText, upload } from "../../shared/api";
+import { api, upload } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, SelectField, TextAreaField } from "../../shared/ui";
+import { DocumentChecklist, type ChecklistLine } from "../../shared/DocumentChecklist";
 import { Form } from "../../shared/Form";
 import { toast } from "../../shared/toast";
 import type { Policy } from "./Policies";
@@ -18,7 +20,7 @@ type Claim = {
   documents?: { id: string; filename: string; kind?: string }[];
   amount_claimed?: string | null; approved_amount?: string | null; settled_amount?: string | null; turnaround_days?: number | null;
   details?: Record<string, string>;
-  checklist?: { kind: string; label: string; required: boolean; received: boolean }[];
+  checklist?: ChecklistLine[];
 };
 
 // Claims ship in the next phase. Everything below still works; this flag only puts the "Coming soon" layer over it.
@@ -30,37 +32,23 @@ const TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const MAX = 10 * 1024 * 1024;
 
 function Documents({ c, reload }: { c: Claim; reload: () => void }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem: error, setProblem: setError, busy, attempt } = useAction();
   const [kind, setKind] = useState("other");
   async function pick(file: File | undefined) {
     if (!file) return;
-    setError("");
     if (!TYPES.includes(file.type)) return setError("Please choose a PDF, JPEG or PNG file.");
     if (file.size > MAX) return setError("That file is larger than 10 MB.");
-    setBusy(true);
-    try {
+    await attempt(async () => {
       await upload(`/api/claims/${c.id}/documents`, file, kind === "other" ? undefined : { kind });
       toast.success(`Your document was added to ${c.reference}.`);
       reload();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
   return (
     <div className="claim-docs">
       <ErrorBox>{error}</ErrorBox>
       {(c.checklist?.length ?? 0) > 0 && (
-        <ul className="ticks" aria-label={`Documents for ${c.reference}`}>
-          {c.checklist!.map((l) => (
-            <li key={l.kind} className={l.received ? "got" : l.required ? "need" : ""}>
-              <span className="mark" aria-hidden="true">{l.received ? "✓" : l.required ? "!" : "·"}</span>
-              <span>{l.received ? "Received" : l.required ? "Needed" : "If you have it"}: {l.label}</span>
-            </li>
-          ))}
-        </ul>
+        <DocumentChecklist reference={c.reference} lines={c.checklist!} missing="Needed" optional="If you have it" />
       )}
       {(c.documents?.length ?? 0) > 0 && <ul className="files static">{c.documents!.map((d) => <li key={d.id}>{d.filename}</li>)}</ul>}
       {OPEN.includes(c.status) && (
@@ -91,16 +79,13 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
   const [what, setWhat] = useState("");
   const [amount, setAmount] = useState("");
   const [facts, setFacts] = useState<Record<string, string>>({});
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem: error, busy, attempt } = useAction();
   const key = useRef(crypto.randomUUID()); // a double click or retry is the same claim
   const chosen = policies.find((p) => p.id === policyId);
   const form = chosen?.claim_forms?.[type];
 
   async function submit() {
-    setBusy(true);
-    setError("");
-    try {
+    await attempt(async () => {
       await api("/api/claims", {
         method: "POST", idempotent: key.current,
         body: {
@@ -111,11 +96,7 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
       });
       toast.success("Your claim was submitted.");
       onDone();
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (
