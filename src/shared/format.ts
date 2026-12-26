@@ -26,3 +26,9 @@ export const isoDay = (days = 0) => {
 
 /** Whole days from now until a date; negative once it has passed. */
 export const daysUntil = (iso: string | null) => (iso ? Math.round((new Date(iso).getTime() - Date.now()) / 86400000) : null);
+
+/** A moment: "26 Dec 2026, 23:58". */
+export const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
+
+/** A name as a code: "Home and travel" becomes "home-and-travel". */
+export const slug = (name: string, longest: number) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, longest);

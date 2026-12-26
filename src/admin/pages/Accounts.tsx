@@ -1,19 +1,20 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
+import { PickMany } from "../ui/PickMany";
 import { Status } from "../ui/Status";
 
 type User = { id: string; username: string; email: string; kind: string; is_active: boolean; must_change_password: boolean };
 type Catalogue = { presets: { preset: string; needs: "companies" | "providers" | null }[] };
 type Named = { id: string; name: string };
-
 
 function Create({ onDone }: { onDone: (message: string) => void }) {
   const { can } = useSession();
@@ -25,11 +26,10 @@ function Create({ onDone }: { onDone: (message: string) => void }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [ids, setIds] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const { problem: error, attempt } = useAction();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError("");
     const body: Record<string, unknown> = { username: username.trim(), email: email.trim() };
     if (!preset) body.privileges = [];
     else {
@@ -37,11 +37,11 @@ function Create({ onDone }: { onDone: (message: string) => void }) {
       if (needs === "companies") body.company_ids = ids;
       if (needs === "providers") body.provider_ids = ids;
     }
-    try {
+    await attempt(async () => {
       await api("/api/admin/users", { method: "POST", body });
       setUsername(""); setEmail(""); setPreset(""); setIds([]);
       onDone("Account created. A welcome email with a temporary password has been sent.");
-    } catch (err) { setError(errorText(err)); }
+    });
   }
   const pool = needs === "companies" ? companies.data : providers.data;
 
@@ -62,12 +62,7 @@ function Create({ onDone }: { onDone: (message: string) => void }) {
       {needs && (
         <fieldset>
           <legend>{needs === "companies" ? "Companies" : "Providers"}</legend>
-          {pool?.map((c) => (
-            <label key={c.id} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
-              <input type="checkbox" checked={ids.includes(c.id)} onChange={() => setIds(ids.includes(c.id) ? ids.filter((i) => i !== c.id) : [...ids, c.id])} />
-              {c.name}
-            </label>
-          ))}
+          <PickMany options={pool ?? []} chosen={ids} onChange={setIds} />
         </fieldset>
       )}
       <button className="btn pri">Create account</button>
@@ -80,12 +75,12 @@ export function Accounts() {
   const { data, error, reload } = useLoad<User[]>("/api/admin/users?limit=50&offset=0");
   const [pending, setPending] = useState<{ id: string; what: "toggle" | "reset" } | null>(null);
   const [note, setNote] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const manage = can("user.manage");
 
   async function run(job: () => Promise<unknown>, message: string) {
-    setPending(null); setProblem(""); setNote("");
-    try { await job(); setNote(message); reload(); } catch (e) { setProblem(errorText(e)); }
+    setPending(null); setNote("");
+    await attempt(async () => { await job(); setNote(message); reload(); });
   }
 
   return (

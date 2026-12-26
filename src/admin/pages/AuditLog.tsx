@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { listPath } from "../../shared/api";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { TableFrame } from "../ui/TableFrame";
@@ -13,7 +14,7 @@ export function AuditLog() {
   const [typed, setTyped] = useState("");
   const [action, setAction] = useState("");
   const { data, error } = useLoad<{ chain_ok: boolean; first_bad_id: number | null; entries: Entry[] }>(
-    `/api/admin/audit?limit=${PAGE}&offset=${offset}${action ? `&action=${encodeURIComponent(action)}` : ""}`,
+    listPath("/api/admin/audit", { limit: PAGE, offset, action }),
   );
   const filter = (e: FormEvent) => { e.preventDefault(); setOffset(0); setAction(typed.trim()); };
 

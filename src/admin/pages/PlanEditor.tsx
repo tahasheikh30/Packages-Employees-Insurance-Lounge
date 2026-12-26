@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import type { Options, PlanRecord, ProductRecord } from "../catalogue/model";
@@ -19,7 +20,7 @@ export function PlanEditor() {
   const options = useLoad<Options>("/api/underwriting/options");
   const [latest, setLatest] = useState<PlanRecord | null>(null);
   const [notice, setNotice] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, setProblem, attempt } = useAction();
 
   const product = products.data?.find((p) => p.id === productId);
   const strategy = options.data?.strategies.find((s) => s.name === product?.pricing_strategy);
@@ -36,13 +37,13 @@ export function PlanEditor() {
 
   async function toggleSale() {
     if (!plan) return;
-    setProblem(""); setNotice("");
-    try {
+    setNotice("");
+    await attempt(async () => {
       const r = plan.is_active
         ? await api<PlanRecord>(`/api/underwriting/plans/${plan.id}`, { method: "DELETE" })
         : await api<PlanRecord>(`/api/underwriting/plans/${plan.id}`, { method: "PATCH", body: { version: plan.version, is_active: true, effective_to: null } });
       saved(r, plan.is_active ? "The plan is retired. Existing policies are not affected." : "The plan is back on sale.");
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
 
   return (

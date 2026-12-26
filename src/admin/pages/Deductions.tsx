@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { money, monthName, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { useCompany } from "./CompanyGate";
@@ -12,8 +13,8 @@ import { PageHead } from "../ui/PageHead";
 import { Pager } from "../ui/Pager";
 import { Status } from "../ui/Status";
 
-type Row = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
-type Result = { period: string; total: number; amount_total: string; by_status: Record<string, number>; items: Row[] };
+export type DeductionRow = { employee_no: string; employee_name: string; policy_number: string; product: string; amount: string; status: string };
+type Result = { period: string; total: number; amount_total: string; by_status: Record<string, number>; items: DeductionRow[] };
 
 const PAGE = 200;
 
@@ -27,22 +28,19 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
   const [offset, setOffset] = useState(0);
   const [confirm, setConfirm] = useState(false);
   const [note, setNote] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const { data, error, reload } = useLoad<Result>(`/api/companies/${company.id}/deductions?period=${period}&limit=${PAGE}&offset=${offset}`);
   const waiting = data?.by_status.scheduled ?? 0;
 
   async function approve() {
     setConfirm(false);
-    setProblem("");
-    try {
+    await attempt(async () => {
       const r = await api<{ approved: number; amount_total: string }>(`/api/companies/${company.id}/deductions/approve`, {
         method: "POST", body: { period }, idempotent: true,
       });
       setNote(`Approved ${r.approved} deductions, ${money(r.amount_total)} in total.`);
       reload();
-    } catch (e) {
-      setProblem(errorText(e));
-    }
+    });
   }
 
   return (

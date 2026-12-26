@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { dateTime } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
 import { TableFrame } from "../ui/TableFrame";
@@ -13,7 +15,6 @@ type Run = {
   error: string | null; rejected_detail?: unknown;
 };
 type List = { total: number; items: Run[] };
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
 const n = (v: number | null) => (v === null ? "" : String(v));
 
 function Detail({ id }: { id: string }) {
@@ -35,7 +36,7 @@ function Detail({ id }: { id: string }) {
 export function Integrations() {
   const { can } = useSession();
   const { data, error, reload } = useLoad<List>("/api/integrations/directory/runs?limit=20&offset=0");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [note, setNote] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const running = data?.items.some((r) => r.status === "running") ?? false;
@@ -48,12 +49,12 @@ export function Integrations() {
   }, [running, reload]);
 
   async function start() {
-    setProblem(""); setNote("");
-    try {
+    setNote("");
+    await attempt(async () => {
       await api("/api/integrations/directory/sync", { method: "POST" });
       setNote("The sync has started. This page updates when it finishes.");
       reload();
-    } catch (e) { setProblem(errorText(e)); }
+    });
   }
 
   return (
@@ -70,12 +71,12 @@ export function Integrations() {
           <tbody>
             {data.items.map((r) => (
               <tr key={r.id}>
-                <td>{when(r.started_at)}</td><td>{r.trigger === "manual" ? "By hand" : "Scheduled"}</td>
+                <td>{dateTime(r.started_at)}</td><td>{r.trigger === "manual" ? "By hand" : "Scheduled"}</td>
                 <td><Status value={["running", "failed"].includes(r.status) ? r.status : "finished"} /></td>
                 <td>{n(r.fetched)}</td><td>{n(r.created)}</td><td>{n(r.updated)}</td><td>{n(r.deactivated)}</td><td>{n(r.rejected)}</td>
                 <td>
                   <button className="linkish" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
-                    {open === r.id ? "Hide" : "Details"}<span className="sr-only"> of the run started {when(r.started_at)}</span>
+                    {open === r.id ? "Hide" : "Details"}<span className="sr-only"> of the run started {dateTime(r.started_at)}</span>
                   </button>
                   {open === r.id && <Detail id={r.id} />}
                 </td>

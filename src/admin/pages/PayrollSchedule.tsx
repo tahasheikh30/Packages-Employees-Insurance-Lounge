@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 
@@ -13,7 +14,7 @@ const when = (iso: string) =>
 function ScheduleForm({ saved, editable }: { saved: Schedule; editable: boolean }) {
   const [current, setCurrent] = useState(saved);
   const [form, setForm] = useState(saved);
-  const [error, setError] = useState("");
+  const { problem: error, attempt } = useAction();
   const [note, setNote] = useState("");
 
   function change(patch: Partial<Schedule>) {
@@ -23,15 +24,13 @@ function ScheduleForm({ saved, editable }: { saved: Schedule; editable: boolean 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setError(""); setNote("");
-    try {
+    setNote("");
+    await attempt(async () => {
       const { enabled, day, time } = form;
       const now = await api<Schedule>("/api/admin/payroll-schedule", { method: "PUT", body: { enabled, day, time } });
       setCurrent(now); setForm(now);
       setNote("Schedule saved.");
-    } catch (err) {
-      setError(errorText(err));
-    }
+    });
   }
 
   return (

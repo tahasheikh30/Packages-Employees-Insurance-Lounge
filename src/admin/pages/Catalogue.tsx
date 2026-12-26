@@ -1,17 +1,16 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
-import { words } from "../../shared/format";
+import { api } from "../../shared/api";
+import { slug, words } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field } from "../../shared/ui";
 import type { IconOption, Options, PlanRecord, ProductRecord } from "../catalogue/model";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
 import { Status } from "../ui/Status";
-
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
 function AddProduct({ options }: { options: Options }) {
   const navigate = useNavigate();
@@ -23,20 +22,18 @@ function AddProduct({ options }: { options: Options }) {
   const [strategy, setStrategy] = useState("");
   const [icon, setIcon] = useState("shield");
   const [description, setDescription] = useState("");
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem, busy, attempt } = useAction();
   const method = options.strategies.find((s) => s.name === strategy);
 
   async function add(e: FormEvent) {
     e.preventDefault();
-    setProblem(""); setBusy(true);
-    try {
+    await attempt(async () => {
       const made = await api<ProductRecord>("/api/underwriting/products", {
         method: "POST",
         body: { provider_id: provider, code: code.trim(), name: name.trim(), category, pricing_strategy: strategy, icon, description: description.trim() || null },
       });
       navigate(`/catalogue/${made.id}`);
-    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
+    });
   }
 
   return (
@@ -52,7 +49,7 @@ function AddProduct({ options }: { options: Options }) {
         </select>
       </div>
       <Field label="Name" value={name} required maxLength={120}
-        onChange={(e) => { setName(e.target.value); if (!codeEdited) setCode(slug(e.target.value)); }} />
+        onChange={(e) => { setName(e.target.value); if (!codeEdited) setCode(slug(e.target.value, 40)); }} />
       <Field label="Code" value={code} required hint="Lowercase letters, digits and dashes. It cannot be changed later."
         onChange={(e) => { setCode(e.target.value); setCodeEdited(true); }} />
       <div className="field">

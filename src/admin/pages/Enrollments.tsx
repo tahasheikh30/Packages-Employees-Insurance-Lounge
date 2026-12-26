@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import { listPath } from "../../shared/api";
 import { money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -7,6 +7,7 @@ import { useCompany } from "./CompanyGate";
 import { TableFrame } from "../ui/TableFrame";
 import { PageHead } from "../ui/PageHead";
 import { Pager } from "../ui/Pager";
+import { SearchForm } from "../ui/SearchForm";
 import { Status } from "../ui/Status";
 import { TwoLines } from "../ui/TwoLines";
 
@@ -20,21 +21,14 @@ const PAGE = 50;
 export function Enrollments() {
   const company = useCompany();
   const [q, setQ] = useState("");
-  const [applied, setApplied] = useState("");
   const [offset, setOffset] = useState(0);
-  const path = `/api/companies/${company.id}/enrollments?limit=${PAGE}&offset=${offset}${applied ? `&q=${encodeURIComponent(applied)}` : ""}`;
+  const path = listPath(`/api/companies/${company.id}/enrollments`, { limit: PAGE, offset, q });
   const { data, error } = useLoad<{ total: number; items: Item[] }>(path);
 
   return (
     <>
       <PageHead title="Enrollments" intro="Who has enrolled in which cover, and what it costs through payroll. Medical details are never shown here." />
-      <form className="row search-row" onSubmit={(e: FormEvent) => { e.preventDefault(); setOffset(0); setApplied(q.trim()); }} role="search">
-        <div className="field" style={{ flex: 1, margin: 0 }}>
-          <label htmlFor="enr-q">Search by name, employee number or policy number</label>
-          <input id="enr-q" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <button className="btn pri">Search</button>
-      </form>
+      <SearchForm label="Search by name, employee number or policy number" onSearch={(text) => { setOffset(0); setQ(text); }} />
       <ErrorBox>{error}</ErrorBox>
       {data && (
         <>

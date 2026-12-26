@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { day, words } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, SelectField } from "../../shared/ui";
 import { Form } from "../../shared/Form";
@@ -15,12 +16,11 @@ export function Dependents() {
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
   const [idn, setIdn] = useState("");
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const [removing, setRemoving] = useState<string | null>(null);
 
   async function run(job: () => Promise<unknown>, done: string) {
-    setProblem("");
-    try { await job(); toast.success(done); reload(); } catch (e) { setProblem(errorText(e)); }
+    await attempt(async () => { await job(); toast.success(done); reload(); });
   }
   const add = () =>
     void run(async () => {

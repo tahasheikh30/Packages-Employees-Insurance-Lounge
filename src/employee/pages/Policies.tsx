@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { day, money, words, daysUntil } from "../../shared/format";
+import { useAction } from "../../shared/useAction";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, TextAreaField } from "../../shared/ui";
 import { Form } from "../../shared/Form";
@@ -75,8 +76,7 @@ function Renewal({ p, st }: { p: Policy; st: State }) {
 function Card({ p }: { p: Policy }) {
   const go = useNavigate();
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { problem: error, busy, attempt } = useAction();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [cancelSent, setCancelSent] = useState(false);
@@ -86,32 +86,20 @@ function Card({ p }: { p: Policy }) {
   const m = metaFor(onPolicy(p));
 
   async function cancel() {
-    setBusy(true);
-    setError("");
-    try {
+    await attempt(async () => {
       await api(`/api/policies/${p.id}/cancellation-request`, { method: "POST", body: { reason: reason.trim() }, idempotent: cancelKey.current });
       setCancelSent(true);
       toast.success("Your cancellation request was sent.");
       setAsking(false);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   async function renew() {
-    setBusy(true);
-    setError("");
-    try {
+    await attempt(async () => {
       await api(`/api/policies/${p.id}/renewal-request`, { method: "POST", idempotent: key.current });
       setSent(true);
       toast.success("Your renewal request has been sent to the underwriting team.");
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

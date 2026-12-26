@@ -44,7 +44,19 @@ const NO_CONNECTION = "No connection. Check your internet and try again.";
 const TIMEOUT_MS = 30_000;
 const UPLOAD_TIMEOUT_MS = 120_000;
 
-async function send(path: string, init: RequestInit, ms: number): Promise<Response> {
+/** One call as the person signed in. A sign-in that is no longer accepted ends the session, whatever was being asked for. */
+async function send(path: string, init: RequestInit & { headers?: Record<string, string> }, ms: number): Promise<Response> {
+  const token = getToken();
+  const res = await reach(path, { ...init, headers: { ...init.headers, ...(token && { Authorization: `Bearer ${token}` }) } }, ms);
+  if (res.status === 401 && token) {
+    setToken(null);
+    onUnauthorized?.();
+  }
+  if (!res.ok) throw await failure(res);
+  return res;
+}
+
+async function reach(path: string, init: RequestInit, ms: number): Promise<Response> {
   try {
     return await fetch(path, { ...init, signal: AbortSignal.timeout(ms) });
   } catch (e) {
@@ -76,25 +88,17 @@ async function failure(res: Response): Promise<ApiError> {
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.idempotent) {
     headers["Idempotency-Key"] = typeof opts.idempotent === "string" ? opts.idempotent : crypto.randomUUID();
   }
 
   const method = opts.method ?? "GET";
-  const key = `${token ?? ""} ${path}`;
+  const key = `${getToken() ?? ""} ${path}`;
   const hit = cacheable(path, method) ? cache.get(key) : undefined;
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.data as T;
 
   const res = await send(path, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, TIMEOUT_MS);
-
-  if (res.status === 401 && token) {
-    setToken(null);
-    onUnauthorized?.();
-  }
-  if (!res.ok) throw await failure(res);
   if (method !== "GET") cache.clear();
   if (res.status === 204) return undefined as T;
   const data = await readJson<T>(res);
@@ -109,24 +113,20 @@ export function clearApiCache(): void {
 
 /** Sends one file as multipart form data. The browser sets the boundary, so no Content-Type here. */
 export async function upload<T = unknown>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
-  const token = getToken();
   const form = new FormData();
   form.append("file", file);
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  const res = await send(path, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form }, UPLOAD_TIMEOUT_MS);
-  if (res.status === 401 && token) {
-    setToken(null);
-    onUnauthorized?.();
-  }
-  if (!res.ok) throw await failure(res);
+  const res = await send(path, { method: "POST", body: form }, UPLOAD_TIMEOUT_MS);
   return readJson<T>(res);
 }
 
+/** How a page fetches a file; tests put their own in its place. */
+export type Download = (path: string, name: string) => Promise<void> | void;
+export const DOWNLOAD_FAILED = "The download failed.";
+
 /** Downloads a protected file: the sign-in token cannot ride on a plain link. */
 export async function downloadFile(path: string, filename: string): Promise<void> {
-  const token = getToken();
-  const res = await send(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} }, UPLOAD_TIMEOUT_MS);
-  if (!res.ok) throw await failure(res);
+  const res = await send(path, {}, UPLOAD_TIMEOUT_MS);
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
@@ -135,4 +135,10 @@ export async function downloadFile(path: string, filename: string): Promise<void
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** The address of one page of a list. A filter left empty is not sent. */
+export function listPath(path: string, query: Record<string, string | number>): string {
+  const sent = Object.entries(query).filter(([, v]) => v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`);
+  return `${path}?${sent.join("&")}`;
 }

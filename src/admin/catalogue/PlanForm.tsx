@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, errorText } from "../../shared/api";
+import { api } from "../../shared/api";
 import { ErrorBox, Field } from "../../shared/ui";
 import { ItemList } from "./ItemList";
 import { emptyTerms, FIELD_TYPES, formFromTerms, termsFromForm } from "./model";
 import type { FieldType, PlanRecord, ProductRecord, Strategy, TermsForm } from "./model";
+import { useAction } from "../../shared/useAction";
 
 const PERIODS: [string, string][] = [["year", "Per year, taken from salary monthly, quarterly, half-yearly or yearly"], ["month", "Per month"], ["trip", "Per trip, paid once"]];
 
@@ -20,15 +21,14 @@ export function PlanForm({ product, strategy, plan, manage, onSaved }: {
   const [from, setFrom] = useState(plan?.effective_from ?? "");
   const [to, setTo] = useState(plan?.effective_to ?? "");
   const [terms, setTerms] = useState<TermsForm>(plan ? formFromTerms(plan.terms) : emptyTerms());
-  const [problem, setProblem] = useState("");
+  const { problem, attempt } = useAction();
   const has = (key: string) => strategy.term_keys.includes(key);
   const set = (patch: Partial<TermsForm>) => setTerms({ ...terms, ...patch });
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    setProblem("");
     const common = { name: name.trim(), description: description.trim() || null, sum_insured: sum.trim() || null, terms: termsFromForm(terms, strategy.term_keys) };
-    try {
+    await attempt(async () => {
       if (!plan) {
         const made = await api<PlanRecord>("/api/underwriting/plans", {
           method: "POST", body: { ...common, product_id: product.id, code: code.trim(), ...(from ? { effective_from: from } : {}) },
@@ -40,7 +40,7 @@ export function PlanForm({ product, strategy, plan, manage, onSaved }: {
         });
         onSaved(saved, "Plan saved.");
       }
-    } catch (err) { setProblem(errorText(err)); }
+    });
   }
 
   return (
