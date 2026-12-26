@@ -16,7 +16,7 @@ export function usePreferences(initial: unknown): PreferenceControls {
   useEffect(() => {
     latest.current = prefs;
   });
-  useEffect(() => followDevice(() => latest.current), []);
+  useEffect(() => { return followDevice(() => latest.current); }, []);
 
   function change(patch: Partial<Preferences>) {
     const next = { ...prefs, ...patch };
