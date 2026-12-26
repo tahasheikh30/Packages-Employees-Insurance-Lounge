@@ -30,8 +30,10 @@ export default defineConfig(({ command }) => ({
   plugins: [react(), adminFallback()],
   server: { proxy: { "/api": "http://localhost:8000" } },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: { employee: resolve(import.meta.dirname, "index.html"), admin: resolve(import.meta.dirname, "admin/index.html") },
+      // React changes far less often than the portals, so browsers can keep it from one release to the next.
+      output: { codeSplitting: { groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ }] } },
     },
   },
   test: { environment: "jsdom", globals: true, setupFiles: ["./src/test-setup.ts"], css: false },
