@@ -47,7 +47,8 @@ describe("ChangePassword", () => {
     await user.type(screen.getByLabelText(/^new password/i), "New-pass-12345");
     await user.type(screen.getByLabelText(/confirm new password/i), "Different-1");
     await user.click(screen.getByRole("button", { name: /change password/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/do not match/i);
+    expect(screen.getByLabelText(/confirm new password/i)).toHaveAccessibleDescription("The new passwords do not match.");
+    expect(screen.getByLabelText(/confirm new password/i)).toHaveFocus();
     expect(calls).toHaveLength(0);
   });
 

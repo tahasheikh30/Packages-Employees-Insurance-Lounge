@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Toaster } from "../../shared/Toaster";
 import { Apply } from "./Apply";
 import { Applications } from "./Applications";
 import { Dependents } from "./Dependents";
@@ -222,7 +223,8 @@ describe("Apply", () => {
     await screen.findByText(/you pay/i);
     await user.click(screen.getByLabelText(/i agree/i));
     await user.click(screen.getByRole("button", { name: /get plan/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/please add: latest medical report/i);
+    expect(screen.getByLabelText(/latest medical report/i)).toHaveAccessibleDescription("Choose a file.");
+    expect(calls.map((c) => c.key)).not.toContain("POST /api/applications");
     await user.upload(screen.getByLabelText(/latest medical report/i), new File([new Uint8Array(100)], "r.pdf", { type: "application/pdf" }));
     await user.click(screen.getByRole("button", { name: /get plan/i }));
     await waitFor(() => expect(calls.some((c) => c.key === "POST /api/applications/app1/documents-done")).toBe(true));
@@ -504,7 +506,9 @@ describe("Apply", () => {
     await screen.findByText(/you pay/i);
     await user.click(screen.getByLabelText(/I agree/i));
     await user.click(screen.getByRole("button", { name: /get plan/i }));
-    expect(await screen.findByText(/Please add: Passport, CNIC front side, CNIC back side/)).toBeInTheDocument();   // the three papers are needed
+    for (const paper of ["Passport *", "CNIC front side *", "CNIC back side *"]) {
+      expect(screen.getByLabelText(paper)).toHaveAccessibleDescription("Choose a file.");   // the three papers are needed
+    }
     expect(calls.map((c) => c.key)).not.toContain("POST /api/applications");
 
     const png = (n: string) => new File(["x"], n, { type: "image/png" });
@@ -534,7 +538,7 @@ describe("Apply", () => {
     expect(await screen.findByText(/choose a pdf, jpeg or png/i)).toBeInTheDocument();
   });
 
-  it("does not ask for a price, or allow the request, until every required question is answered", async () => {
+  it("asks for no price until every required question is answered, and marks what is missing", async () => {
     const calls = mockApi({
       "GET /api/catalogue/products": () => ({ body: [travel] }), "GET /api/dependents": () => ({ body: [] }),
       "POST /api/quotes": () => ({ body: quoteReply }),
@@ -543,8 +547,12 @@ describe("Apply", () => {
     renderApply();
     await user.selectOptions(await screen.findByLabelText(/^trip/i), "single");
     expect(screen.getByText(/your price and payment options will appear here/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /get plan/i })).toBeDisabled();
-    expect(calls.some((c) => c.key === "POST /api/quotes")).toBe(false);
+    await user.click(screen.getByRole("button", { name: /get plan/i }));
+    expect(screen.getByLabelText("Days")).toHaveAccessibleDescription("Fill in this field.");
+    expect(screen.getByLabelText("Days")).toBeInvalid();
+    expect(calls.some((c) => c.key.startsWith("POST"))).toBe(false);
+    await user.type(screen.getByLabelText("Days"), "1");
+    expect(screen.getByLabelText("Days")).not.toHaveAccessibleDescription();
   });
 
   it("says so when the plan does not exist", async () => {
@@ -582,7 +590,7 @@ describe("Applications", () => {
       "POST /api/applications/a1/reply": () => ({ body: {} }),
     });
     const user = userEvent.setup();
-    render(<MemoryRouter><Applications /></MemoryRouter>);
+    render(<MemoryRouter><Applications /><Toaster /></MemoryRouter>);
     expect(await screen.findByText(/send the vehicle registration/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/your reply/i), "Registration is LEA-123");
     await user.click(screen.getByRole("button", { name: /send reply/i }));

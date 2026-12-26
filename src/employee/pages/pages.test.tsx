@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Toaster } from "../../shared/Toaster";
 import { Policies } from "./Policies";
 import { Claims } from "./Claims";
 import { ProductDetail } from "./ProductDetail";
@@ -39,7 +40,9 @@ describe("Policies", () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Policies /></MemoryRouter>);
     await user.click(await screen.findByRole("button", { name: /cancel this policy/i }));
-    expect(screen.getByRole("button", { name: /send cancellation request/i })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /send cancellation request/i }));
+    expect(screen.getByLabelText(/why do you want to cancel/i)).toHaveAccessibleDescription("Fill in this field.");
+    expect(calls.some((c) => c.key.startsWith("POST"))).toBe(false);
     await user.type(screen.getByLabelText(/why do you want to cancel/i), "Sold the car");
     await user.click(screen.getByRole("button", { name: /send cancellation request/i }));
     expect(await screen.findByText(/stays in force until underwriting confirms/i)).toBeInTheDocument();
@@ -78,9 +81,9 @@ describe("Policies", () => {
       "POST /api/policies/p1/renewal-request": () => ({ status: 201, body: {} }),
     });
     const user = userEvent.setup();
-    render(<MemoryRouter><Policies /></MemoryRouter>);
+    render(<MemoryRouter><Policies /><Toaster /></MemoryRouter>);
     await user.click(await screen.findByRole("button", { name: /request renewal/i }));
-    expect(await screen.findByRole("status")).toHaveTextContent(/renewal request/i);
+    expect(await screen.findByText(/renewal request has been sent/i)).toBeInTheDocument();
     expect(calls.filter((c) => c.key.startsWith("POST")).length).toBe(1);
     expect(screen.queryByRole("button", { name: /request renewal/i })).not.toBeInTheDocument();
   });

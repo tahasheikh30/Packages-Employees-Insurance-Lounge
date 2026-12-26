@@ -1,13 +1,15 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { api, ApiError } from "./api";
+import type { ReactNode } from "react";
+import { api, errorText } from "./api";
+import { Form } from "./Form";
+import { toast } from "./toast";
 import { authApi } from "./auth/authApi";
 import { Choice } from "./Choice";
 import type { Me } from "./auth/AuthGate";
 import { applyPreferences, clean, followDevice, remember } from "./preferences";
 import type { Preferences } from "./preferences";
 import { setToken } from "./session";
-import { ErrorBox, Field, Notice } from "./ui";
+import { ErrorBox, Field } from "./ui";
 
 function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -42,36 +44,31 @@ function PasswordForm() {
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setError("");
-    setDone(false);
-    if (next !== again) return setError("The new passwords do not match.");
     setBusy(true);
     try {
       const t = await authApi.change(current, next);
       setToken(t.access_token);
       setCurrent(""); setNext(""); setAgain("");
-      setDone(true);
+      toast.success("Your password has been changed.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="setting-form" onSubmit={submit}>
+    <Form className="setting-form" onValid={() => void submit()}>
       <ErrorBox>{error}</ErrorBox>
-      <Notice>{done ? "Your password has been changed." : ""}</Notice>
       <Field label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
       <Field label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
-      <Field label="Confirm new password" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
+      <Field label="Confirm new password" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required check={again && next !== again ? "The new passwords do not match." : ""} />
       <button className="btn pri" disabled={busy}>Change password</button>
-    </form>
+    </Form>
   );
 }
 

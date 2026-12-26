@@ -1,25 +1,20 @@
+import { Field, SelectField, TextAreaField } from "../../shared/ui";
 import type { Answers } from "./questions";
 import type { OwnQuestion } from "./types";
 
 function OwnQuestionField({ question: q, value, onChange }: { question: OwnQuestion; value: string; onChange: (value: string) => void }) {
-  const id = `own-${q.key}`;
   const shared = {
-    id, value, "aria-describedby": q.help ? `${id}-h` : undefined,
+    id: `own-${q.key}`, value, required: q.required, label: `${q.label}${q.required ? "" : " (optional)"}`, hint: q.help || undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
   };
+  if (q.type === "long_text") return <TextAreaField rows={3} maxLength={500} {...shared} />;
+  if (q.type !== "choice" && q.type !== "yes_no") return <Field type={q.type} maxLength={q.type === "text" ? 120 : undefined} {...shared} />;
   const choices = q.type === "yes_no" ? [["yes", "Yes"], ["no", "No"]] : q.options.map((o) => [o, o]);
   return (
-    <div className="field">
-      <label htmlFor={id}>{q.label}{q.required ? "" : " (optional)"}</label>
-      {q.type === "long_text" ? <textarea rows={3} maxLength={500} {...shared} />
-        : q.type === "choice" || q.type === "yes_no" ? (
-          <select {...shared}>
-            <option value="">Choose</option>
-            {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-          </select>
-        ) : <input type={q.type} maxLength={q.type === "text" ? 120 : undefined} {...shared} />}
-      {q.help && <p className="hint" id={`${id}-h`}>{q.help}</p>}
-    </div>
+    <SelectField {...shared}>
+      <option value="">Choose</option>
+      {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+    </SelectField>
   );
 }
 

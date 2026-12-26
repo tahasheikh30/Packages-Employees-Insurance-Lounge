@@ -1,4 +1,4 @@
-import { Field } from "../../shared/ui";
+import { CheckField, Field, SelectField, TextAreaField } from "../../shared/ui";
 import { words } from "../../shared/format";
 import { CarCompanyField } from "./CarCompanyField";
 import { type Answers, type Question, isRequired, labelFor } from "./questions";
@@ -10,17 +10,14 @@ export type Sheet = { plan: Plan; answers: Answers; set: (key: string, value: st
 const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1980 }, (_, i) => String(new Date().getFullYear() + 1 - i));
 const isoDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
-function SelectField({ name, value, required, options, onChange }: {
+function ChoiceField({ name, value, required, options, onChange }: {
   name: string; value: string; required: boolean; options: { value: string; label: string }[]; onChange: (value: string) => void;
 }) {
   return (
-    <div className="field">
-      <label htmlFor={`in-${name}`}>{labelFor(name)}</label>
-      <select id={`in-${name}`} value={value} onChange={(e) => onChange(e.target.value)} required={required}>
-        <option value="">Choose</option>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </div>
+    <SelectField id={`in-${name}`} label={labelFor(name)} value={value} onChange={(e) => onChange(e.target.value)} required={required}>
+      <option value="">Choose</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </SelectField>
   );
 }
 
@@ -34,30 +31,20 @@ function QuestionField({ question: { key, kind }, sheet: { plan, answers, set } 
     case "car_make":
       return <CarCompanyField label="Car company" value={value} onChange={put} required={required} />;
     case "year":
-      return <SelectField name={key} value={value} required={required} options={asIs(YEARS)} onChange={put} />;
+      return <ChoiceField name={key} value={value} required={required} options={asIs(YEARS)} onChange={put} />;
     case "choice":
-      return <SelectField name={key} value={value} required={required} options={asIs((plan.inputs.input_options[key] ?? []).map(String))} onChange={put} />;
+      return <ChoiceField name={key} value={value} required={required} options={asIs((plan.inputs.input_options[key] ?? []).map(String))} onChange={put} />;
     case "long_text":
-      return (
-        <div className="field">
-          <label htmlFor={`in-${key}`}>{labelFor(key)}</label>
-          <textarea id={`in-${key}`} rows={3} maxLength={250} value={value} onChange={(e) => put(e.target.value)} required={required} />
-        </div>
-      );
+      return <TextAreaField id={`in-${key}`} label={labelFor(key)} rows={3} maxLength={250} value={value} onChange={(e) => put(e.target.value)} required={required} />;
     case "declaration":
-      return (
-        <label className="check">
-          <input type="checkbox" checked={value === "Yes"} onChange={(e) => put(e.target.checked ? "Yes" : "")} required />
-          <span>{labelFor(key)}</span>
-        </label>
-      );
+      return <CheckField checked={value === "Yes"} onChange={(e) => put(e.target.checked ? "Yes" : "")} required>{labelFor(key)}</CheckField>;
     case "date":
       return <Field label={labelFor(key)} type="date" min={isoDay(0)} max={isoDay(365)} value={value} onChange={(e) => put(e.target.value)} required={required} />;
     case "money":
       return <Field label={labelFor(key)} type="number" min={1} value={value} onChange={(e) => put(e.target.value)} required={required} />;
     case "imei":
       return (
-        <Field label="Device IMEI" type="text" inputMode="numeric" hint="15 digits. Dial *#06# on the phone to see it."
+        <Field label="Device IMEI" type="text" inputMode="numeric" pattern="\s*[0-9]{15}\s*" title="Enter the 15 digits of the IMEI." hint="15 digits. Dial *#06# on the phone to see it."
           value={value} onChange={(e) => put(e.target.value)} required={required} />
       );
     default:
@@ -78,7 +65,7 @@ export function PricingFields({ sheet: { plan, answers, set } }: { sheet: Sheet 
         const options = plan.inputs.input_options[key];
         const shared = { value: answers[key] ?? "", required: isRequired(plan, key) };
         return options
-          ? <SelectField key={key} name={key} {...shared} options={options.map((o) => ({ value: String(o), label: text(o) }))} onChange={(v) => set(key, v)} />
+          ? <ChoiceField key={key} name={key} {...shared} options={options.map((o) => ({ value: String(o), label: text(o) }))} onChange={(v) => set(key, v)} />
           : <Field key={key} label={labelFor(key)} {...shared} onChange={(e) => set(key, e.target.value)} />;
       })}
     </>
