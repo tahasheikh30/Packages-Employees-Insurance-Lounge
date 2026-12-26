@@ -1,5 +1,6 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import { reportError } from "./errorReporting";
 
 /** A screen that crashes while drawing shows this instead of a blank page, and reloading is one click away. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -11,6 +12,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("Screen failed to draw:", error.message, info.componentStack?.split("\n")[1]?.trim());
+    reportError(error);
   }
 
   render() {

@@ -212,3 +212,6 @@
   .staffbar .in { gap: 10px; }
   .staffbar .brand { font-size: 14px; }
 }
+
+/* Errors page: file and line numbers, which scroll rather than stretch the table. */
+.trace { margin: 4px 0 0; max-width: 46ch; overflow-x: auto; font-size: 12px; white-space: pre; }

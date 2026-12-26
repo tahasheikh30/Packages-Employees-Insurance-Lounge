@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { to: "/catalogue-settings", label: "Categories and icons", icon: "star", needs: ["provider.manage"], group: "Administration" },
   { to: "/integrations", label: "SAP directory", icon: "refresh", needs: ["integration.read"], group: "Administration" },
   { to: "/sign-in-codes", label: "Sign-in codes", icon: "key", needs: ["security.manage"], group: "Administration" },
+  { to: "/errors", label: "Errors", icon: "bell", needs: ["error.read"], group: "Administration" },
   { to: "/audit", label: "Audit log", icon: "clock", needs: ["audit.read"], group: "Administration" },
 ];
 const DASHBOARD: NavItem = { to: "/", label: "Dashboard", icon: "gauge", needs: [], group: "" };

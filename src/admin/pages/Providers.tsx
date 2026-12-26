@@ -39,11 +39,12 @@ function Row({ p }: { p: Provider }) {
   );
 }
 
-type Shared = { default_underwriting_email: string; default_claims_email: string; securities_email: string };
+type Shared = { default_underwriting_email: string; default_claims_email: string; securities_email: string; errors_email: string };
 const SHARED: { key: keyof Shared; label: string; hint: string }[] = [
   { key: "default_underwriting_email", label: "Default underwriting email", hint: "New purchase and renewal requests go here when the provider has no address of its own." },
   { key: "default_claims_email", label: "Default claims email", hint: "New claims go here when the provider has no address of its own." },
   { key: "securities_email", label: "IGI Securities contact", hint: "Told when an employee asks to open a securities account." },
+  { key: "errors_email", label: "Error alerts", hint: "Told once when a new kind of error appears in the website or the server." },
 ];
 
 function SharedMailboxes() {
