@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { Link, MemoryRouter } from "react-router-dom";
-import { getToken } from "../session";
+import { getToken, setToken } from "../session";
 import { mockApi } from "../testing";
 import type { Me } from "../auth/AuthGate";
 import { SettingsModal } from "./SettingsModal";
@@ -113,6 +113,22 @@ describe("Settings window", () => {
     await user.click(screen.getByRole("button", { name: "Change password" }));
     expect((await screen.findAllByText("Your password has been changed.")).length).toBeGreaterThan(0);
     expect(calls.find((c) => c.key.startsWith("POST"))?.body).toEqual({ current_password: "Old-pass-123!", new_password: "New-pass-456!" });
+  });
+
+  it.each([
+    [422, "validation_failed", "The current password is incorrect"],
+    [429, "rate_limited", "Too many wrong passwords. Try again in 15 minutes"],
+  ])("keeps you signed in and says why when the server answers %i", async (status, code, detail) => {
+    setToken("t1");
+    mockApi({ ...signIns, "POST /api/auth/password/change": () => ({ status, body: { detail, code } }) });
+    const { user } = await open("Security");
+    await user.type(screen.getByLabelText("Current password"), "Wrong-pass-1");
+    await user.type(screen.getByLabelText("New password"), "New-pass-456!");
+    await user.type(screen.getByLabelText("Confirm new password"), "New-pass-456!");
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    expect(getToken()).toBe("t1");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("does not send a password change when the two new passwords differ", async () => {
