@@ -13,6 +13,7 @@ const NAV: NavItem[] = [
   { to: "/deductions", label: "Deductions", icon: "wallet", needs: ["deduction.read"], group: "People and payroll" },
   { to: "/reconcile", label: "Reconcile", icon: "check", needs: ["deduction.reconcile"], group: "People and payroll" },
   { to: "/payroll", label: "Payroll files", icon: "upload", needs: ["payroll.export"], group: "People and payroll" },
+  { to: "/hr-accounts", label: "HR accounts", icon: "users", needs: ["user.manage"], group: "Administration" },
   { to: "/companies", label: "Companies", icon: "home", needs: ["company.read"], group: "Administration" },
   { to: "/providers", label: "Providers", icon: "mail", needs: ["provider.read"], group: "Administration" },
   { to: "/accounts", label: "Accounts", icon: "key", needs: ["user.read", "privilege.read"], group: "Administration" },
