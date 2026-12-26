@@ -17,5 +17,6 @@ export const authApi = {
   change: (current_password: string, new_password: string) =>
     api<TokenReply>("/api/auth/password/change", { method: "POST", body: { current_password, new_password } }),
   exchange: (code: string) => api<TokenReply>("/api/auth/sso/exchange", { method: "POST", body: { code } }),
+  signOutOthers: () => api<TokenReply>("/api/auth/sessions/revoke-others", { method: "POST" }),
   logout: () => api<void>("/api/auth/logout", { method: "POST" }),
 };

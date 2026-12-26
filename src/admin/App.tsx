@@ -2,6 +2,7 @@ import { lazy, useCallback, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { ScrollToTop } from "../shared/ScrollToTop";
 import { AccountMenu } from "../shared/AccountMenu";
+import { SettingsModal } from "../shared/settings/SettingsModal";
 import { AuthGate, useSession } from "../shared/auth/AuthGate";
 import { CompanyGate } from "./pages/CompanyGate";
 import { useLoadCustomIcons } from "../shared/customIcons";
@@ -12,7 +13,6 @@ import { Dashboard } from "./dashboard/Dashboard";
 import { PageLoader } from "../shared/PageLoader";
 
 // The dashboard is where everyone lands, so it is downloaded with the portal.
-const Settings = lazy(() => import("../shared/Settings").then((m) => ({ default: m.Settings })));
 const Cancellations = lazy(() => import("./pages/Cancellations").then((m) => ({ default: m.Cancellations })));
 const ClaimsDesk = lazy(() => import("./pages/ClaimsDesk").then((m) => ({ default: m.ClaimsDesk })));
 const SecuritiesDesk = lazy(() => import("./pages/SecuritiesDesk").then((m) => ({ default: m.SecuritiesDesk })));
@@ -74,7 +74,7 @@ function Shell() {
           <ScrollToTop />
           <PageLoader>
             <Routes>
-              <Route path="/settings" element={<Settings me={me} />} />
+              <Route path="/settings" element={<Navigate to="/#settings" replace />} />
               {links.length === 0 ? (
                 <Route path="*" element={<><h1>No access yet</h1><p>This account has no access to anything. Ask an administrator to grant it.</p></>} />
               ) : (
@@ -112,6 +112,7 @@ function Shell() {
           <footer className="staff-foot">© {new Date().getFullYear()} IGI. For authorised staff of IGI and Packages Group.</footer>
         </main>
       </div>
+      <SettingsModal me={me} />
     </div>
   );
 }

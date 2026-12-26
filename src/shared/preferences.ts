@@ -1,13 +1,19 @@
-/** Display choices. They apply at once, are remembered in this browser (so the page does not flash on load),
+/** The person's choices: how the portal looks and which emails they get. They apply at once, are remembered in this browser (so the page does not flash on load),
  * and are saved to the account so they follow the person to every device. */
 export type Preferences = {
   theme: "system" | "light" | "dark";
   density: "comfortable" | "compact";
   text_size: "normal" | "large";
   animations: boolean;
+  email_request_updates: boolean;
+  email_claim_updates: boolean;
+  email_renewal_reminders: boolean;
 };
 
-const DEFAULTS: Preferences = { theme: "system", density: "comfortable", text_size: "normal", animations: true };
+const DEFAULTS: Preferences = {
+  theme: "system", density: "comfortable", text_size: "normal", animations: true,
+  email_request_updates: true, email_claim_updates: true, email_renewal_reminders: true,
+};
 const KEY = "lounge-preferences";
 
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
@@ -15,11 +21,15 @@ const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T)
 /** Keeps only valid values, so damaged storage or an older server never breaks the page. */
 export function clean(raw: unknown): Preferences {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const flag = (key: keyof Preferences) => (typeof r[key] === "boolean" ? (r[key] as boolean) : (DEFAULTS[key] as boolean));
   return {
     theme: oneOf(r.theme, ["system", "light", "dark"], DEFAULTS.theme),
     density: oneOf(r.density, ["comfortable", "compact"], DEFAULTS.density),
     text_size: oneOf(r.text_size, ["normal", "large"], DEFAULTS.text_size),
-    animations: typeof r.animations === "boolean" ? r.animations : DEFAULTS.animations,
+    animations: flag("animations"),
+    email_request_updates: flag("email_request_updates"),
+    email_claim_updates: flag("email_claim_updates"),
+    email_renewal_reminders: flag("email_renewal_reminders"),
   };
 }
 

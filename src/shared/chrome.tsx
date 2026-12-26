@@ -21,7 +21,7 @@ const COMPANY_SITES: [string, string][] = [
 ];
 const PORTAL_LINKS: [string, string][] = [
   ["Products", "/"], ["My policies", "/policies"], ["Claims", "/claims"], ["My requests", "/applications"],
-  ["My family", "/family"], ["Securities account", "/securities"], ["Settings", "/settings"],
+  ["My family", "/family"], ["Securities account", "/securities"], ["Settings", "#settings"],
 ];
 
 export function Footer() {

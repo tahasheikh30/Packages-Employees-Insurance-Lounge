@@ -130,9 +130,6 @@
 .staff-main form.card:not(.form-grid), .staff-main fieldset.card { max-width: 760px; }
 .staff-main .card > .hint:has(+ .btn) { margin-bottom: 14px; }
 /* the shared Settings page brings its own page frame and pill tabs */
-.staff-main > .settings { padding-inline: 0; margin: 0; }
-.staff-main .settings .eyebrow { display: none; }
-.staff-main .settings-tabs button { border-radius: var(--r-btn); }
 .cards { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
 /* a boxed group's name sits inside the box, like any other heading */
 .staff-main fieldset.card > legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 16px; }

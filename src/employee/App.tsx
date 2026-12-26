@@ -16,7 +16,6 @@ const Apply = lazy(() => import("./pages/Apply").then((m) => ({ default: m.Apply
 const Applications = lazy(() => import("./pages/Applications").then((m) => ({ default: m.Applications })));
 const Dependents = lazy(() => import("./pages/Dependents").then((m) => ({ default: m.Dependents })));
 const ProductDetail = lazy(() => import("./pages/ProductDetail").then((m) => ({ default: m.ProductDetail })));
-const SettingsPage = lazy(() => import("../shared/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const Claims = lazy(() => import("./pages/Claims").then((m) => ({ default: m.Claims })));
 const Policies = lazy(() => import("./pages/Policies").then((m) => ({ default: m.Policies })));
 const Securities = lazy(() => import("./pages/Securities").then((m) => ({ default: m.Securities })));
@@ -33,7 +32,7 @@ function Routed() {
       <PageLoader>
         <Routes>
           <Route path="/catalogue" element={<Navigate to="/#catalogue" replace />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings" element={<Navigate to="/#settings" replace />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/apply/:planId" element={<Apply />} />
           <Route path="/applications" element={<Boxed><Applications /></Boxed>} />
