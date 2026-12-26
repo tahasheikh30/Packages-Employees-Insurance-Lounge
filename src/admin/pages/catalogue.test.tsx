@@ -92,7 +92,8 @@ describe("CatalogueSettings", () => {
       "GET /api/catalogue/icons": () => ({ body: { paw: "M4 4 L20 20" } }),
     }, { "/catalogue-settings": <CatalogueSettings /> });
     await screen.findByLabelText("Name of vehicle");
-    expect(screen.getByText(/built in/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Built-in icons" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save vehicle" })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("New category name"), "Pet care");
     await user.click(screen.getByRole("button", { name: "Add category" }));
