@@ -20,6 +20,7 @@ const ReviewDetail = lazy(() => import("./pages/ReviewDetail").then((m) => ({ de
 const ReviewQueue = lazy(() => import("./pages/ReviewQueue").then((m) => ({ default: m.ReviewQueue })));
 const Accounts = lazy(() => import("./pages/Accounts").then((m) => ({ default: m.Accounts })));
 const Errors = lazy(() => import("./pages/Errors").then((m) => ({ default: m.Errors })));
+const SystemHealth = lazy(() => import("./pages/SystemHealth").then((m) => ({ default: m.SystemHealth })));
 const AuditLog = lazy(() => import("./pages/AuditLog").then((m) => ({ default: m.AuditLog })));
 const Companies = lazy(() => import("./pages/Companies").then((m) => ({ default: m.Companies })));
 const PrivilegeEditor = lazy(() => import("./pages/PrivilegeEditor").then((m) => ({ default: m.PrivilegeEditor })));
@@ -98,6 +99,7 @@ function Shell() {
                   <Route path="/companies" element={<Companies />} />
                   <Route path="/providers" element={<Providers />} />
                   <Route path="/sign-in-codes" element={<SignInCodes />} />
+                  <Route path="/system-health" element={<SystemHealth />} />
                   <Route path="/errors" element={<Errors />} />
                   <Route path="/audit" element={<AuditLog />} />
                   <Route path="/employees" element={<CompanyGate><Employees /></CompanyGate>} />
