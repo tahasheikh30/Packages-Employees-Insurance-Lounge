@@ -1,3 +1,4 @@
+import { words } from "./format";
 import { getToken, setToken } from "./session";
 
 export class ApiError extends Error {
@@ -12,7 +13,11 @@ export class ApiError extends Error {
 }
 
 /** What to tell the person when a call failed: the server's own words when it gave some. */
-export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+export function errorText(e: unknown): string {
+  if (!(e instanceof ApiError)) return "Something went wrong. Please try again.";
+  const names = Object.keys(e.fields).map((path) => words(path.split(".").pop()!));
+  return names.length ? `Please check ${names.join(", ")}, then try again.` : e.message;
+}
 
 type Options = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

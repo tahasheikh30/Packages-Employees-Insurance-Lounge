@@ -14,13 +14,6 @@ export function useDocuments(slots: DocumentSlot[]) {
     sent.current.delete(kind);
   };
 
-  /** Why the request cannot be sent yet, or "". */
-  const blocker = () => {
-    const missing = slots.filter((s) => s.required && !files[s.kind]).map((s) => s.label);
-    if (missing.length) return `Please add: ${missing.join(", ")}.`;
-    return Object.values(problems).some(Boolean) ? "Fix or remove the documents marked above, then send again." : "";
-  };
-
   /** Sends what has not been sent yet and returns the names of the papers that failed. */
   const uploadTo = async (applicationId: string) => {
     const failed: string[] = [];
@@ -37,5 +30,5 @@ export function useDocuments(slots: DocumentSlot[]) {
     return failed;
   };
 
-  return { slots, files, problems, pick, blocker, uploadTo };
+  return { slots, files, problems, pick, uploadTo };
 }

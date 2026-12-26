@@ -1,5 +1,7 @@
 import { Fragment } from "react";
-import { ErrorBox } from "../../shared/ui";
+import { useContext } from "react";
+import { FormErrors } from "../../shared/formErrors";
+import { CheckField, ErrorBox, FieldError } from "../../shared/ui";
 import { money, words } from "../../shared/format";
 import type { Quote } from "./types";
 
@@ -20,8 +22,9 @@ function PriceBreakdown({ quote }: { quote: Quote }) {
 }
 
 function PayrollChoice({ quote, frequency, onChoose }: { quote: Quote; frequency: string; onChoose: (frequency: string) => void }) {
+  const problem = useContext(FormErrors).freq;
   return (
-    <fieldset>
+    <fieldset aria-describedby={problem ? "freq-e" : undefined}>
       <legend>How would you like it taken from your salary?</legend>
       {quote.payroll_options.map((o) => (
         <label key={o.frequency} style={{ display: "flex", gap: 8, minHeight: 44, alignItems: "center" }}>
@@ -29,6 +32,7 @@ function PayrollChoice({ quote, frequency, onChoose }: { quote: Quote; frequency
           {o.count} {o.count === 1 ? "payment" : "payments"}, {money(o.first_amount)} {o.count > 1 ? "each" : ""}
         </label>
       ))}
+      <FieldError id="freq">{problem}</FieldError>
     </fieldset>
   );
 }
@@ -44,10 +48,9 @@ function PayrollConsent({ quote, frequency, agreed, onAgree }: {
         instalments I chose ({words(frequency).toLowerCase()}), and to pay it to the insurer. I can withdraw this request
         before it is approved. (Wording version {quote.consent_text_version})
       </p>
-      <label>
-        <input type="checkbox" checked={agreed} onChange={(e) => onAgree(e.target.checked)} required />
-        <span>I have read and understood this, and I agree</span>
-      </label>
+      <CheckField className="" checked={agreed} onChange={(e) => onAgree(e.target.checked)} required>
+        I have read and understood this, and I agree
+      </CheckField>
     </fieldset>
   );
 }
@@ -72,7 +75,7 @@ export function PaymentDetails({ quote, ready, working, frequency, onFrequency, 
         )}
       </div>
       <ErrorBox>{error}</ErrorBox>
-      <button className="btn pri lg" disabled={busy || !quote}>Get plan</button>
+      <button className="btn pri lg" disabled={busy}>Get plan</button>
       <p className="hint">Underwriting reviews your request. Follow it from My requests.</p>
     </section>
   );

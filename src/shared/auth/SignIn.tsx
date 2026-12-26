@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
 import { authApi } from "./authApi";
-import { ApiError } from "../api";
+import { errorText } from "../api";
+import { Form } from "../Form";
 import { ErrorBox, Field, Notice } from "../ui";
 import { AuthPage } from "../chrome";
 
 type Props = { onSignedIn: (token: string, mustChangePassword: boolean) => void; staff?: boolean; onForgot?: () => void };
-
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
   const [sso, setSso] = useState(false);
@@ -33,14 +31,13 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
     try {
       await job();
     } catch (e) {
-      setError(say(e));
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
   }
 
-  const submitCredentials = (e: FormEvent) => {
-    e.preventDefault();
+  const submitCredentials = () => {
     void run(async () => {
       const c = await authApi.login(identifier.trim(), password);
       if ("access_token" in c) return onSignedIn(c.access_token, c.must_change_password);
@@ -49,8 +46,7 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
     });
   };
 
-  const submitCode = (e: FormEvent) => {
-    e.preventDefault();
+  const submitCode = () => {
     void run(async () => {
       const t = await authApi.verify(challenge!, code.trim());
       onSignedIn(t.access_token, t.must_change_password);
@@ -76,22 +72,22 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
             <p className="hint">Not an employee? <a href="/admin/">Staff sign in</a></p>
           </div>
         ) : challenge ? (
-          <form onSubmit={submitCode}>
+          <Form onValid={submitCode}>
             <Notice>{info}</Notice>
             <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-              value={code} onChange={(e) => setCode(e.target.value)} required hint="We emailed it to you." />
+              value={code} onChange={(e) => setCode(e.target.value)} required pattern="\s*[0-9]{6}\s*" title="Enter the 6 digits from the email." hint="We emailed it to you." />
             <button className="btn block" disabled={busy}>Sign in</button>
             <button type="button" className="linkish" onClick={resend} disabled={busy}>Send a new code</button>
-          </form>
+          </Form>
         ) : (
-          <form onSubmit={submitCredentials}>
+          <Form onValid={submitCredentials}>
             <Field label={staff ? "Email" : "Employee number or email"} autoComplete="username"
               value={identifier} onChange={(e) => setIdentifier(e.target.value)} required />
             <Field label="Password" type="password" autoComplete="current-password"
               value={password} onChange={(e) => setPassword(e.target.value)} required />
             <button className="btn block" disabled={busy}>Continue</button>
             {onForgot && <button type="button" className="linkish" onClick={onForgot}>Forgot your password?</button>}
-          </form>
+          </Form>
         )}
     </AuthPage>
   );

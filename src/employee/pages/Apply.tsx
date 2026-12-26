@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
-import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, errorText } from "../../shared/api";
 import { money, providerName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
+import { Form } from "../../shared/Form";
+import { toast } from "../../shared/toast";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { metaFor } from "../productMeta";
@@ -76,11 +77,12 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
   const changing = <A extends unknown[]>(change: (...args: A) => void) => (...args: A) => { change(...args); setError(""); };
   const sheet = { plan, answers, set: changing((k: string, v: string) => setAnswers((a) => ({ ...a, [k]: v }))) };
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    if (!quote || !chosen || agreed !== terms) return;
-    const blocker = documents.blocker();
-    if (blocker) { setError(blocker); return; }
+  async function send() {
+    // Every control has passed its own check by now. What is left is a price that has not arrived.
+    if (!quote || !chosen || agreed !== terms) {
+      setError(quoteError || "Your price is not ready yet. Answer the questions above, then try again.");
+      return;
+    }
     setBusy(true); setError("");
     try {
       const made = await api<{ id: string }>("/api/applications", {
@@ -99,6 +101,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
       }
       // Underwriting is emailed now, with the PDF and whatever was sent. Not for plans that take no documents.
       if (documents.slots.length) await api(`/api/applications/${made.id}/documents-done`, { method: "POST" });
+      toast.success("Your request was sent to underwriting.");
       navigate("/applications");
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   }
@@ -112,7 +115,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
     <>
       <PageHead product={product} plan={plan} onBack={() => navigate(`/products/${product.id}`)} />
       <div className="in"><div className="wiz"><div>
-      <form className="stack" onSubmit={send} style={{ marginBottom: 40, gap: 24 }}>
+      <Form className="stack" onValid={() => void send()} style={{ marginBottom: 40, gap: 24 }}>
         <Section id="details" title="Your details">
           {job && <EmployeeRecord job={job} jobs={activeJobs} form={form} onChoose={setJobId} />}
           {plan.buy_for_family !== false && (
@@ -134,7 +137,7 @@ function ApplyForm({ product, plan }: { product: Product; plan: Plan }) {
         {form === "general" && <PlanDocuments documents={documents} />}
         <PaymentDetails quote={quote} ready={ready} working={working} frequency={chosen} onFrequency={setFrequency}
           agreed={agreed === terms} onAgree={(yes) => setAgreed(yes ? terms : "")} error={quoteError || error} busy={busy} />
-      </form>
+      </Form>
       </div>
       <CoverSummary product={product} plan={plan} quote={quote} />
       </div></div>

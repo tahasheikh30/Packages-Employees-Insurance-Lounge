@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
-import { ErrorBox, Notice } from "../../shared/ui";
+import { ErrorBox, TextAreaField } from "../../shared/ui";
+import { Form } from "../../shared/Form";
+import { toast } from "../../shared/toast";
 import { metaFor, onPolicy } from "../productMeta";
 import { daysUntil } from "./Home";
 
@@ -90,9 +92,10 @@ function Card({ p }: { p: Policy }) {
     try {
       await api(`/api/policies/${p.id}/cancellation-request`, { method: "POST", body: { reason: reason.trim() }, idempotent: cancelKey.current });
       setCancelSent(true);
+      toast.success("Your cancellation request was sent.");
       setAsking(false);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -104,8 +107,9 @@ function Card({ p }: { p: Policy }) {
     try {
       await api(`/api/policies/${p.id}/renewal-request`, { method: "POST", idempotent: key.current });
       setSent(true);
+      toast.success("Your renewal request has been sent to the underwriting team.");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -126,7 +130,6 @@ function Card({ p }: { p: Policy }) {
       </div>
       <Renewal p={p} st={st} />
       <ErrorBox>{error}</ErrorBox>
-      <Notice>{sent ? "Your renewal request has been sent to the underwriting team." : ""}</Notice>
       {p.status === "expired" && st.days !== null && st.days >= -RENEWAL_GRACE_DAYS && !sent && (
         <div className="acts">
           <button className="btn pri sm" onClick={renew} disabled={busy}><Icon name="refresh" size={16} /> Request renewal</button>
@@ -143,17 +146,15 @@ function Card({ p }: { p: Policy }) {
         <p className="hint" role="status">You have asked to cancel this policy. It stays in force until underwriting confirms the date, and they will tell you what is refunded.</p>
       )}
       {asking && p.status === "active" && (
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) void cancel(); }}>
-          <div className="field">
-            <label htmlFor={`why-${p.id}`}>Why do you want to cancel?</label>
-            <textarea id={`why-${p.id}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <p className="hint">Within 7 days of issue, and with no claim, everything deducted is returned. After that you get back what was deducted beyond the days you were covered.</p>
-          </div>
+        <Form className="stack" onValid={() => void cancel()}>
+          <TextAreaField id={`why-${p.id}`} label="Why do you want to cancel?" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} required
+            check={reason && reason.trim().length < 3 ? "Tell us why, in at least 3 characters." : ""} />
+          <p className="hint">Within 7 days of issue, and with no claim, everything deducted is returned. After that you get back what was deducted beyond the days you were covered.</p>
           <div className="acts">
-            <button className="btn pri sm" disabled={busy || reason.trim().length < 3}>Send cancellation request</button>
+            <button className="btn pri sm" disabled={busy}>Send cancellation request</button>
             <button type="button" className="btn ghost sm" onClick={() => setAsking(false)}>Keep the policy</button>
           </div>
-        </form>
+        </Form>
       )}
       {p.status === "cancelled" && p.cancellation && (
         <p className="hint">Cancelled from {day(p.cancellation.effective_date)}. {Number(p.cancellation.refund) > 0 ? `Refund due to you: ${money(p.cancellation.refund)}.` : "No refund is due."}</p>

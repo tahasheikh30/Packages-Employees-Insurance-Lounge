@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { words } from "../../shared/format";
+import { CheckField, SelectField } from "../../shared/ui";
 
 export type BuyFor = "self" | "family";
 type Person = { id: string; full_name: string; relation: string; id_number_masked?: string | null };
@@ -18,21 +19,16 @@ export function BuyingFor({ buyFor, insured, dependents, declared, onBuyFor, onI
   const chosen = people.find((d) => d.id === insured);
   return (
     <div className="ask-grid">
-      <div className="field">
-        <label htmlFor="in-buying-for">Buying for</label>
-        <select id="in-buying-for" value={buyFor} onChange={(e) => onBuyFor(e.target.value as BuyFor)}>
-          <option value="self">Myself</option>
-          <option value="family">A family member</option>
-        </select>
-      </div>
+      <SelectField id="in-buying-for" label="Buying for" value={buyFor} onChange={(e) => onBuyFor(e.target.value as BuyFor)}>
+        <option value="self">Myself</option>
+        <option value="family">A family member</option>
+      </SelectField>
       {buyFor === "family" && people.length > 0 && (
-        <div className="field">
-          <label htmlFor="in-insured">Family member</label>
-          <select id="in-insured" value={insured} onChange={(e) => onInsured(e.target.value)} required>
-            <option value="">Choose</option>
-            {people.map((d) => <option key={d.id} value={d.id}>{d.full_name} ({words(d.relation)})</option>)}
-          </select>
-        </div>
+        <SelectField id="in-insured" label="Family member" value={insured} onChange={(e) => onInsured(e.target.value)} required
+          check={chosen && !chosen.id_number_masked ? "This person has no CNIC or B-form number on file. Add it under My family." : ""}>
+          <option value="">Choose</option>
+          {people.map((d) => <option key={d.id} value={d.id}>{d.full_name} ({words(d.relation)})</option>)}
+        </SelectField>
       )}
       {buyFor === "family" && dependents && people.length === 0 && (
         <p className="hint wide">You have not added anyone yet. <Link to="/family">Add a family member</Link> first, then come back to this plan. You pay the premium from your payroll.</p>
@@ -43,10 +39,9 @@ export function BuyingFor({ buyFor, insured, dependents, declared, onBuyFor, onI
         </p>
       )}
       {buyFor === "family" && chosen && (
-        <label className="check wide" htmlFor="in-declared">
-          <input id="in-declared" type="checkbox" checked={declared} onChange={(e) => onDeclared(e.target.checked)} />
-          <span>I confirm that {chosen.full_name} knows about this cover and agrees to it, and that I am entitled to insure them.</span>
-        </label>
+        <CheckField className="check wide" id="in-declared" checked={declared} onChange={(e) => onDeclared(e.target.checked)} required>
+          I confirm that {chosen.full_name} knows about this cover and agrees to it, and that I am entitled to insure them.
+        </CheckField>
       )}
     </div>
   );

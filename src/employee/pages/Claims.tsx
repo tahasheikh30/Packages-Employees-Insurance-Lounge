@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { api, ApiError, upload } from "../../shared/api";
+import { api, errorText, upload } from "../../shared/api";
 import { day, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
-import { ErrorBox, Field } from "../../shared/ui";
+import { ErrorBox, Field, SelectField, TextAreaField } from "../../shared/ui";
+import { Form } from "../../shared/Form";
+import { toast } from "../../shared/toast";
 import type { Policy } from "./Policies";
 import { money } from "../../shared/format";
 import { Icon } from "../../shared/Icon";
@@ -41,9 +42,10 @@ function Documents({ c, reload }: { c: Claim; reload: () => void }) {
     setBusy(true);
     try {
       await upload(`/api/claims/${c.id}/documents`, file, kind === "other" ? undefined : { kind });
+      toast.success(`Your document was added to ${c.reference}.`);
       reload();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -96,8 +98,7 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
   const chosen = policies.find((p) => p.id === policyId);
   const form = chosen?.claim_forms?.[type];
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setBusy(true);
     setError("");
     try {
@@ -109,35 +110,30 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
           details: Object.fromEntries((form?.details ?? []).map((d) => [d.key, (facts[d.key] ?? "").trim()]).filter(([, v]) => v)),
         },
       });
+      toast.success("Your claim was submitted.");
       onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className="wcard" onSubmit={submit} aria-label="New claim" noValidate={false}>
+    <Form className="wcard" onValid={() => void submit()} aria-label="New claim">
       <h2>New claim</h2>
       <p className="sub">Takes about a minute. The right IGI contact calls you for documents.</p>
       <ErrorBox>{error}</ErrorBox>
-      <div className="field">
-        <label htmlFor="cl-policy">Policy</label>
-        <select id="cl-policy" value={policyId} onChange={(e) => { setPolicyId(e.target.value); setType(""); }} required>
-          <option value="">Choose a policy</option>
-          {policies.filter((p) => p.status === "active").map((p) => (
-            <option key={p.id} value={p.id}>{p.product} ({p.policy_number})</option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="cl-type">Type of claim</label>
-        <select id="cl-type" value={type} onChange={(e) => { setType(e.target.value); setFacts({}); }} required disabled={!chosen}>
-          <option value="">Choose a type</option>
-          {chosen?.claim_types.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-      </div>
+      <SelectField id="cl-policy" label="Policy" value={policyId} onChange={(e) => { setPolicyId(e.target.value); setType(""); }} required>
+        <option value="">Choose a policy</option>
+        {policies.filter((p) => p.status === "active").map((p) => (
+          <option key={p.id} value={p.id}>{p.product} ({p.policy_number})</option>
+        ))}
+      </SelectField>
+      <SelectField id="cl-type" label="Type of claim" value={type} onChange={(e) => { setType(e.target.value); setFacts({}); }} required disabled={!chosen}>
+        <option value="">Choose a type</option>
+        {chosen?.claim_types.map((t) => <option key={t} value={t}>{t}</option>)}
+      </SelectField>
       <Field label="Date of incident" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       {form && (
         <>
@@ -154,16 +150,13 @@ function NewClaim({ policies, initial, onDone, onCancel }: { policies: Policy[];
           )}
         </>
       )}
-      <div className="field">
-        <label htmlFor="cl-what">What happened</label>
-        <textarea id="cl-what" rows={4} maxLength={2000} value={what} onChange={(e) => setWhat(e.target.value)} />
-        <span className="hint">Do not include ID or bank details here.</span>
-      </div>
+      <TextAreaField id="cl-what" label="What happened" hint="Do not include ID or bank details here." rows={4} maxLength={2000}
+        value={what} onChange={(e) => setWhat(e.target.value)} />
       <div className="row">
         <button className="btn pri lg" disabled={busy}>Submit claim <Icon name="arrow" size={18} /></button>
         <button type="button" className="btn sec" onClick={onCancel}>Cancel</button>
       </div>
-    </form>
+    </Form>
   );
 }
 

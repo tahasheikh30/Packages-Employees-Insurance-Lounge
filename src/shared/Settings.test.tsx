@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
+import { Toaster } from "./Toaster";
 import { Settings } from "./Settings";
 import { mockApi } from "./testing";
 import type { Me } from "./auth/AuthGate";
@@ -57,7 +58,7 @@ describe("Settings", () => {
 
   it("shows who is signed in and changes the password", async () => {
     const calls = mockApi({ "POST /api/auth/password/change": () => ({ body: { access_token: "t2", token_type: "bearer", must_change_password: false } }) });
-    render(<Settings me={me} />);
+    render(<><Settings me={me} /><Toaster /></>);
     expect(screen.getByText("amna@packages.com.pk")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Current password"), "Old-pass-123!");
     await userEvent.type(screen.getByLabelText("New password"), "New-pass-456!");

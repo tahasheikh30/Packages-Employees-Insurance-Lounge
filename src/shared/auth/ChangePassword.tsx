@@ -1,7 +1,8 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
 import { authApi } from "./authApi";
-import { ApiError } from "../api";
+import { errorText } from "../api";
+import { Form } from "../Form";
+import { toast } from "../toast";
 import { ErrorBox, Field } from "../ui";
 import { AuthPage } from "../chrome";
 
@@ -12,16 +13,15 @@ export function ChangePassword({ onChanged, forced = false }: { onChanged: (toke
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setError("");
-    if (next !== again) return setError("The new passwords do not match.");
     setBusy(true);
     try {
       const t = await authApi.change(current, next);
+      toast.success("Your password has been changed.");
       onChanged(t.access_token);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -29,14 +29,14 @@ export function ChangePassword({ onChanged, forced = false }: { onChanged: (toke
 
   return (
     <AuthPage title="Change your password">
-      <form onSubmit={submit}>
+      <Form onValid={() => void submit()}>
         {forced && <p className="hint">You need to choose a new password before you continue.</p>}
         <ErrorBox>{error}</ErrorBox>
         <Field label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         <Field label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
-        <Field label="Confirm new password" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
+        <Field label="Confirm new password" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required check={again && next !== again ? "The new passwords do not match." : ""} />
         <button className="btn block" disabled={busy}>Change password</button>
-      </form>
+      </Form>
     </AuthPage>
   );
 }

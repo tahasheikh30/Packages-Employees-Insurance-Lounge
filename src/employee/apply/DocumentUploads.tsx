@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Field } from "../../shared/ui";
 
 export type DocumentSlot = { kind: string; label: string; required?: boolean };
 
@@ -38,13 +39,9 @@ export function DocumentUploads({ slots, files, problems, onPick }: {
       <p className="hint">{slots.some((x) => x.required) ? (slots.every((x) => x.required) ? "All are required." : "Papers marked * are required.") : "Optional."} PDF, JPEG or PNG, up to 10 MB each. They are stored encrypted and only your insurer's underwriter can open them.</p>
       <div className="docs-grid">
         {slots.map(({ kind, label, required }) => (
-          <div className="field" key={kind}>
-            <label htmlFor={`${id}-${kind}`}>{label}{required && <span aria-hidden> *</span>}</label>
-            <input id={`${id}-${kind}`} type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={problems[kind] ? `${id}-${kind}-e` : undefined}
-              onChange={(e) => onPick(kind, e.target.files?.[0])} />
-            {files[kind] && !problems[kind] && <span className="hint">{files[kind]!.name}</span>}
-            {problems[kind] && <span id={`${id}-${kind}-e`} className="hint" style={{ color: "var(--bad)" }}>{problems[kind]}</span>}
-          </div>
+          <Field key={kind} id={`${id}-${kind}`} label={<>{label}{required && <span aria-hidden> *</span>}</>} type="file"
+            accept="application/pdf,image/jpeg,image/png" required={required} error={problems[kind]} check={problems[kind]}
+            hint={files[kind] && !problems[kind] ? files[kind]!.name : undefined} onChange={(e) => onPick(kind, e.target.files?.[0])} />
         ))}
       </div>
     </div>

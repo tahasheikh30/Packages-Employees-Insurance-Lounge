@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
-import { ErrorBox, Notice } from "../../shared/ui";
+import { ErrorBox, TextAreaField } from "../../shared/ui";
+import { Form } from "../../shared/Form";
+import { toast } from "../../shared/toast";
 import { PageHeading } from "../../shared/chrome";
 
 type App = {
@@ -13,17 +15,15 @@ type App = {
 };
 
 const OPEN = ["submitted", "in_review", "info_requested", "approved"];
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 function Card({ a, reload }: { a: App; reload: () => void }) {
   const [mode, setMode] = useState<"" | "withdraw">("");
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
 
   async function act(job: () => Promise<unknown>, done: string) {
     setError("");
-    try { await job(); setNote(done); setMode(""); reload(); } catch (e) { setError(say(e)); }
+    try { await job(); toast.success(done); setMode(""); reload(); } catch (e) { setError(errorText(e)); }
   }
 
   return (
@@ -33,16 +33,13 @@ function Card({ a, reload }: { a: App; reload: () => void }) {
       <p className="hint">Sent {day(a.submitted_at.slice(0, 10))} · {a.bought_for ? "Bought for" : "Covers"} {a.members.map((m) => m.full_name).join(", ")}</p>
       {a.review_note && <p><strong>Note from underwriting:</strong> {a.review_note}</p>}
       <ErrorBox>{error}</ErrorBox>
-      <Notice>{note}</Notice>
 
       {a.status === "info_requested" && (
-        <form onSubmit={(e) => { e.preventDefault(); void act(() => api(`/api/applications/${a.id}/reply`, { method: "POST", body: { message: reply } }), "Reply sent."); }}>
-          <div className="field">
-            <label htmlFor={`r-${a.id}`}>Your reply</label>
-            <textarea id={`r-${a.id}`} rows={3} minLength={3} maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} required />
-          </div>
+        <Form onValid={() => void act(() => api(`/api/applications/${a.id}/reply`, { method: "POST", body: { message: reply } }), "Reply sent.")}>
+          <TextAreaField id={`r-${a.id}`} label="Your reply" rows={3} maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} required
+            check={reply && reply.trim().length < 3 ? "Write at least 3 characters." : ""} />
           <button className="btn">Send reply</button>
-        </form>
+        </Form>
       )}
 
       {mode === "withdraw" ? (
