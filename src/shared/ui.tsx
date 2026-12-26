@@ -16,7 +16,7 @@ function useControl<E extends Control>({ id, hint, error, check }: { id?: string
   const own = useId();
   const key = id ?? own;
   const ref = useRef<E>(null);
-  useEffect(() => ref.current?.setCustomValidity(check ?? ""), [check]);
+  useEffect(() => { ref.current?.setCustomValidity(check ?? ""); }, [check]);
   const formError = useContext(FormErrors)[key];
   const message = error || formError;
   const described = [hint && `${key}-h`, message && `${key}-e`].filter(Boolean).join(" ") || undefined;
@@ -70,7 +70,8 @@ export function CheckField({ children, className = "check", id, ...input }: { ch
 /** A failure the person has to read: it is brought into view in case the button that caused it is far from it. */
 export function ErrorBox({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.scrollIntoView?.({ block: "nearest" }), [children]);
+  // The braces matter: newer browsers return a promise here, and React would call it as the effect's clean-up.
+  useEffect(() => { ref.current?.scrollIntoView?.({ block: "nearest" }); }, [children]);
   return children ? <div role="alert" className="alert" ref={ref}>{children}</div> : null;
 }
 
