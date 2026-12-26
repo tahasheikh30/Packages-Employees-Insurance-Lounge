@@ -5,8 +5,9 @@ type TokenReply = { access_token: string; token_type: "bearer"; must_change_pass
 
 export const authApi = {
   methods: () => api<{ sso: boolean; password: boolean }>("/api/auth/methods"),
+  /** A session straight away where sign-in codes are switched off, otherwise the challenge for the emailed code. */
   login: (identifier: string, password: string) =>
-    api<Challenge>("/api/auth/login", { method: "POST", body: { identifier, password } }),
+    api<Challenge | TokenReply>("/api/auth/login", { method: "POST", body: { identifier, password } }),
   verify: (challenge_id: string, code: string) =>
     api<TokenReply>("/api/auth/otp/verify", { method: "POST", body: { challenge_id, code } }),
   resend: (challenge_id: string) => api<void>("/api/auth/otp/resend", { method: "POST", body: { challenge_id } }),

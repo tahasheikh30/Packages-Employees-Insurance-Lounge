@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { api, ApiError } from "./api";
 import { authApi } from "./auth/authApi";
+import { Choice } from "./Choice";
 import type { Me } from "./auth/AuthGate";
 import { applyPreferences, clean, followDevice, remember } from "./preferences";
 import type { Preferences } from "./preferences";
@@ -33,20 +34,6 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
       {hint && <p className="setting-hint">{hint}</p>}
       {children}
     </section>
-  );
-}
-
-function Choice<T extends string>({ name, legend, value, options, onChange }: { name: string; legend: string; value: T; options: [T, string, string?][]; onChange: (v: T) => void }) {
-  return (
-    <fieldset className="choice">
-      <legend className="sr">{legend}</legend>
-      {options.map(([v, label, hint]) => (
-        <label key={v} className={value === v ? "on" : ""}>
-          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
-          <span><b>{label}</b>{hint && <small>{hint}</small>}</span>
-        </label>
-      ))}
-    </fieldset>
   );
 }
 

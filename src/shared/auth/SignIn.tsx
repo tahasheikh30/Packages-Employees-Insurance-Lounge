@@ -43,6 +43,7 @@ export function SignIn({ onSignedIn, staff = false, onForgot }: Props) {
     e.preventDefault();
     void run(async () => {
       const c = await authApi.login(identifier.trim(), password);
+      if ("access_token" in c) return onSignedIn(c.access_token, c.must_change_password);
       setChallenge(c.challenge_id);
       setInfo(c.message);
     });

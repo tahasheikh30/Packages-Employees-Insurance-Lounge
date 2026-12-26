@@ -38,6 +38,16 @@ describe("SignIn", () => {
     expect(calls.find((c) => c.key === "POST /api/auth/otp/verify")?.body).toEqual({ challenge_id: "c1", code: "123456" });
   });
 
+  it("signs in from the password alone where codes are switched off", async () => {
+    mockApi({ ...methods(false), "POST /api/auth/login": () => ({ body: { access_token: "T", token_type: "bearer", must_change_password: true } }) });
+    const done = vi.fn();
+    const user = userEvent.setup();
+    render(<SignIn onSignedIn={done} />);
+    await fillCredentials(user);
+    await waitFor(() => expect(done).toHaveBeenCalledWith("T", true));
+    expect(screen.queryByLabelText(/6-digit code/i)).not.toBeInTheDocument();
+  });
+
   it("shows the server's message when the password is wrong, and stays on the first step", async () => {
     mockApi({ ...methods(false), "POST /api/auth/login": () => ({ status: 401, body: { detail: "Wrong details", code: "unauthorized" } }) });
     const user = userEvent.setup();
