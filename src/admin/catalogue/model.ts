@@ -31,9 +31,9 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "date", label: "Date" }, { value: "choice", label: "Dropdown" }, { value: "yes_no", label: "Yes or no" },
 ];
 /** One paper the plan asks for. A plan with none of its own takes the standard set for its product. */
-export type PlanDocument = { kind: string; label: string; required: boolean };
+type PlanDocument = { kind: string; label: string; required: boolean };
 /** One question the employee answers for this plan. `key` stays as saved; a new question gets one made from its label. */
-export type FormField = { key: string; label: string; type: FieldType; required: boolean; options: string; help: string };
+type FormField = { key: string; label: string; type: FieldType; required: boolean; options: string; help: string };
 export type TermsForm = {
   period: string; benefits: string; exclusions: string; roundTo: string; ageBasis: string;
   adultFrom: string; adultTo: string; childFrom: string; childTo: string; questions: Question[]; details: Detail[];

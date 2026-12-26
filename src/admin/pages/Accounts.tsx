@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -14,7 +14,6 @@ type User = { id: string; username: string; email: string; kind: string; is_acti
 type Catalogue = { presets: { preset: string; needs: "companies" | "providers" | null }[] };
 type Named = { id: string; name: string };
 
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Please try again.");
 
 function Create({ onDone }: { onDone: (message: string) => void }) {
   const { can } = useSession();
@@ -42,7 +41,7 @@ function Create({ onDone }: { onDone: (message: string) => void }) {
       await api("/api/admin/users", { method: "POST", body });
       setUsername(""); setEmail(""); setPreset(""); setIds([]);
       onDone("Account created. A welcome email with a temporary password has been sent.");
-    } catch (err) { setError(say(err)); }
+    } catch (err) { setError(errorText(err)); }
   }
   const pool = needs === "companies" ? companies.data : providers.data;
 
@@ -86,7 +85,7 @@ export function Accounts() {
 
   async function run(job: () => Promise<unknown>, message: string) {
     setPending(null); setProblem(""); setNote("");
-    try { await job(); setNote(message); reload(); } catch (e) { setProblem(say(e)); }
+    try { await job(); setNote(message); reload(); } catch (e) { setProblem(errorText(e)); }
   }
 
   return (

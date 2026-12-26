@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
+import { monthName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
 import { PageHead } from "../ui/PageHead";
@@ -12,7 +13,6 @@ import { PayrollSchedule } from "./PayrollSchedule";
 type Account = { id: string; username: string; email: string; is_active: boolean };
 type Company = { id: string; name: string; is_active: boolean; last_sent: string | null; accounts: Account[] };
 
-const month = (period: string) => new Date(`${period}-01T00:00:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 /** People sign in with their email; the username is only the same address made safe for the username rules. */
 const usernameFor = (email: string) => email.toLowerCase().replace(/[^a-z0-9._@-]/g, "_").slice(0, 80);
 
@@ -31,7 +31,7 @@ function AddAccount({ companies, onAdded }: { companies: Company[]; onAdded: (me
       setEmail(""); setCompany("");
       onAdded(`Account added. A temporary password was emailed to ${address}.`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -81,7 +81,7 @@ export function HrAccounts() {
                       <div key={a.id}>{a.email} {!a.is_active && <Status value="off" label="Inactive" />}</div>
                     ))}
                   </td>
-                  <td>{c.last_sent ? month(c.last_sent) : "Never"}</td>
+                  <td>{c.last_sent ? monthName(c.last_sent) : "Never"}</td>
                 </tr>
               ))}
             </tbody>

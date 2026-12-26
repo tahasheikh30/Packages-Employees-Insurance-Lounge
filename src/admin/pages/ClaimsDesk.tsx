@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, ApiError, downloadFile } from "../../shared/api";
+import { api, downloadFile, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { day, money, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -57,7 +57,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
         method: "POST", body: { status, ...(text.trim() ? { note: text.trim() } : {}), ...(paid.trim() ? { amount: paid.trim() } : {}) },
       });
       setTarget(null); setNote(""); setAmount(""); reload();
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : "Something went wrong."); }
+    } catch (e) { setProblem(errorText(e)); }
   }
   const pick = (status: string) => (NEEDS_NOTE.includes(status) || NEEDS_AMOUNT.includes(status) ? setTarget(status) : void move(status, "", ""));
 
@@ -97,7 +97,7 @@ function Card({ c, reload, canProcess, onDownload }: { c: Claim; reload: () => v
           {c.documents!.map((d) => (
             <li key={d.id}>
               <button className="linkish" aria-label={`Download ${d.filename}`}
-                onClick={() => { setProblem(""); Promise.resolve(onDownload(`/api/underwriting/claims/${c.id}/documents/${d.id}`, d.filename)).catch((e) => setProblem(e instanceof ApiError ? e.message : "The download failed.")); }}>
+                onClick={() => { setProblem(""); Promise.resolve(onDownload(`/api/underwriting/claims/${c.id}/documents/${d.id}`, d.filename)).catch((e) => setProblem(errorText(e, "The download failed."))); }}>
                 {d.filename}
               </button>
             </li>
@@ -146,7 +146,7 @@ function DeathClaim({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
         body: { policy_number: v.policy.trim(), date_of_death: v.date, details: { claimant_name: v.name.trim(), claimant_relation: v.relation.trim(), claimant_mobile: v.mobile.trim() } },
       });
       onDone();
-    } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); } finally { setBusy(false); }
+    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
   }
   return (
     <form className="card desk-form" onSubmit={submit} aria-label="Register a death claim">

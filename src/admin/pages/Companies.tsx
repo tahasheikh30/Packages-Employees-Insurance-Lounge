@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
@@ -9,7 +9,6 @@ import { PageHead } from "../ui/PageHead";
 import { Status } from "../ui/Status";
 
 type Company = { id: string; code: string; name: string; is_active: boolean };
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 
 function Row({ c, manage, onDone, onError }: { c: Company; manage: boolean; onDone: (message: string) => void; onError: (message: string) => void }) {
   const [name, setName] = useState(c.name);
@@ -17,7 +16,7 @@ function Row({ c, manage, onDone, onError }: { c: Company; manage: boolean; onDo
   async function patch(body: { name?: string; is_active?: boolean }, message: string) {
     setConfirm(false);
     onError("");
-    try { await api(`/api/admin/companies/${c.id}`, { method: "PATCH", body }); onDone(message); } catch (err) { onError(say(err)); }
+    try { await api(`/api/admin/companies/${c.id}`, { method: "PATCH", body }); onDone(message); } catch (err) { onError(errorText(err)); }
   }
   return (
     <tr>
@@ -64,7 +63,7 @@ export function Companies() {
     try {
       await api("/api/admin/companies", { method: "POST", body: { code: code.trim().toLowerCase(), name: name.trim() } });
       setCode(""); setName(""); reload();
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <>

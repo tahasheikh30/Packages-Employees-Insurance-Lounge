@@ -6,7 +6,7 @@ import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { metaFor } from "../productMeta";
 import type { Product } from "../productMeta";
-import { Nudges } from "./Home";
+import { Nudges } from "../Nudges";
 import type { Policy } from "./Policies";
 
 export function ProductDetail() {

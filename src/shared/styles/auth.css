@@ -81,6 +81,7 @@
 }
 /* The company picture collage. The shade is darkest behind the heading and card, so the text reads and the photos at the edges stay clear. */
 .lgy-bg {
+  --collage: url("../assets/signin-background.webp");
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -88,7 +89,11 @@
   background:
     radial-gradient(ellipse 560px 75% at 50% 42%, rgba(6, 27, 48, 0.86) 30%, rgba(6, 27, 48, 0) 100%),
     linear-gradient(rgba(6, 27, 48, 0.3), rgba(6, 27, 48, 0.3)),
-    url("../assets/signin-background.webp") center 20% / cover no-repeat;
+    var(--collage) center 20% / cover no-repeat;
+}
+/* An upright phone only ever shows the middle of the picture, so it downloads only the middle. */
+@media (max-aspect-ratio: 7/10) {
+  .lgy-bg { --collage: url("../assets/signin-background-phone.webp"); }
 }
 .lgy .lgc {
   background: color-mix(in srgb, var(--surface) 94%, transparent);

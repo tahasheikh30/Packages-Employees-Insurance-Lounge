@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError, upload } from "../../shared/api";
+import { api, upload, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Field, Notice } from "../../shared/ui";
@@ -14,7 +14,6 @@ type Emp = { id: string; employee_no: string; full_name: string; department: str
 type Rejected = { row: number; field: string; message: string };
 type Summary = { total: number; created: number; updated: number; rejected_count: number; rejected: Rejected[] };
 const PAGE = 50;
-const say = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.");
 
 function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (message: string) => void }) {
   const blank = { employee_no: "", full_name: "", cnic: "", work_email: "", mobile: "", department: "", grade: "", joining_date: "", date_of_birth: "", gender: "" };
@@ -29,7 +28,7 @@ function AddEmployee({ companyId, onAdded }: { companyId: string; onAdded: (mess
       await api(`/api/companies/${companyId}/employments`, { method: "POST", body });
       onAdded(`${f.full_name.trim()} added.`);
       setF(blank);
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <details className="card">
@@ -68,7 +67,7 @@ function UploadEmployees({ companyId, onDone }: { companyId: string; onDone: () 
       setResult(await upload<Summary>(`/api/companies/${companyId}/employments/upload`, file));
       setFile(null);
       onDone();
-    } catch (err) { setProblem(say(err)); } finally { setBusy(false); }
+    } catch (err) { setProblem(errorText(err)); } finally { setBusy(false); }
   }
   return (
     <details className="card">
@@ -119,7 +118,7 @@ function EditEmployee({ companyId, e, onSaved, onCancel }: { companyId: string; 
     try {
       await api(`/api/companies/${companyId}/employments/${e.id}`, { method: "PATCH", body });
       onSaved(`${e.full_name} saved.`);
-    } catch (err) { setProblem(say(err)); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <tr>
@@ -161,7 +160,7 @@ export function Employees() {
       await api(`/api/companies/${company.id}/employments/${id}/deactivate`, { method: "POST" });
       reload();
     } catch (e) {
-      setProblem(e instanceof ApiError ? e.message : "Something went wrong.");
+      setProblem(errorText(e));
     }
   }
 

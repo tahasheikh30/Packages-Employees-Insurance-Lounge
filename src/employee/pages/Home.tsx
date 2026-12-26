@@ -3,15 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSession } from "../../shared/auth/AuthGate";
 import { Footer } from "../../shared/chrome";
 import { Icon } from "../../shared/Icon";
-import { day, money, providerName } from "../../shared/format";
+import { day, daysUntil, money, providerName } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
 import { areasOf, chipsOf, labelsOf, metaFor, onPolicy } from "../productMeta";
 import type { Product } from "../productMeta";
 import type { Policy } from "./Policies";
+import { Nudges } from "../Nudges";
 import { HeroSlideshow } from "../../shared/HeroSlideshow";
 
-export const daysUntil = (iso: string | null) => (iso ? Math.round((new Date(iso).getTime() - Date.now()) / 86400000) : null);
 const COMPANIES: [string, string][] = [["all", "All companies"], ["igi-general", "IGI General"], ["igi-life", "IGI Life"], ["igi-securities", "IGI Securities"]];
 const minSum = (p: Product) => {
   const sums = p.plans.map((pl) => Number(pl.sum_insured)).filter((n) => n > 0);
@@ -63,33 +63,6 @@ function SecuritiesCard() {
         <span className="go">Explore <Icon name="arrow" size={16} /></span>
       </span>
     </button>
-  );
-}
-
-export function Nudges({ products, policies, except, n = 3 }: { products: Product[]; policies: Policy[]; except?: string; n?: number }) {
-  const go = useNavigate();
-  const labels = labelsOf(products);
-  const have = new Set(policies.filter((p) => p.status === "active").map((p) => metaFor(onPolicy(p, labels)).area));
-  const picks: Product[] = [];
-  for (const area of areasOf(products)) {
-    if (have.has(area)) continue;
-    const p = products.find((x) => metaFor(x).area === area && x.id !== except);
-    if (p) picks.push(p);
-  }
-  if (picks.length === 0) return null;
-  return (
-    <div className="nudges">
-      {picks.slice(0, n).map((p) => {
-        const m = metaFor(p);
-        return (
-          <button key={p.id} type="button" className={`nudge ${m.h}`} onClick={() => go(`/products/${p.id}`)}>
-            <span className="ptile"><Icon name={m.icon} size={22} /></span>
-            <span className="nt"><b>{p.name}</b><small>{m.nudge}</small></span>
-            <span className="go">View <Icon name="arrow" size={16} /></span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 

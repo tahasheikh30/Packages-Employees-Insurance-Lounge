@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { day, money } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -25,14 +25,14 @@ function Card({ r, reload }: { r: Request; reload: () => void }) {
   async function look() {
     setProblem("");
     try { setPreview(await api<Preview>(`/api/underwriting/policies/${r.id}/cancel-preview?effective_date=${date}`)); }
-    catch (e) { setPreview(null); setProblem(e instanceof ApiError ? e.message : "Something went wrong."); }
+    catch (e) { setPreview(null); setProblem(errorText(e)); }
   }
   async function confirm() {
     setProblem("");
     try {
       await api(`/api/underwriting/policies/${r.id}/cancel`, { method: "POST", body: { version: r.version, effective_date: date, ...(note.trim() ? { note: note.trim() } : {}) } });
       reload();
-    } catch (e) { setProblem(e instanceof ApiError ? e.message : "Something went wrong."); }
+    } catch (e) { setProblem(errorText(e)); }
   }
 
   return (

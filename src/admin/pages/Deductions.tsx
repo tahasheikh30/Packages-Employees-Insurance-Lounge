@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { money, monthName, words } from "../../shared/format";
 import { useLoad } from "../../shared/useLoad";
@@ -41,7 +41,7 @@ export function Deductions({ defaultPeriod = thisMonth() }: { defaultPeriod?: st
       setNote(`Approved ${r.approved} deductions, ${money(r.amount_total)} in total.`);
       reload();
     } catch (e) {
-      setProblem(e instanceof ApiError ? e.message : "Something went wrong.");
+      setProblem(errorText(e));
     }
   }
 

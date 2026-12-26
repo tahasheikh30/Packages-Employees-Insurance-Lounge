@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { authApi } from "./authApi";
-import { ApiError } from "../api";
+import { errorText } from "../api";
 import { ErrorBox } from "../ui";
 import { AuthPage } from "../chrome";
 
@@ -28,7 +28,7 @@ export function SsoCallback({ hash = window.location.hash, onSignedIn }: { hash?
     authApi
       .exchange(code)
       .then((t) => onSignedIn(t.access_token, t.must_change_password))
-      .catch((e) => setError(e instanceof ApiError ? e.message : GENERIC));
+      .catch((e) => setError(errorText(e, GENERIC)));
   }, [code, onSignedIn]);
 
   return (

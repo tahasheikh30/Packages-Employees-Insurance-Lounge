@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { Choice } from "../../shared/Choice";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox, Notice } from "../../shared/ui";
@@ -31,7 +31,7 @@ function CodesForm({ saved }: { saved: Codes }) {
       setBefore(now); setCodes(now);
       setNote("Saved. It applies from the next sign-in.");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }

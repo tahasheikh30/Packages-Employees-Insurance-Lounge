@@ -1,7 +1,7 @@
-import appStoreBlack from "./assets/app-store-black.png";
-import appStoreWhite from "./assets/app-store-white.png";
-import playStoreBlack from "./assets/google-play-black.png";
-import playStoreWhite from "./assets/google-play-white.png";
+import appStoreBlack from "./assets/app-store-black.webp";
+import appStoreWhite from "./assets/app-store-white.webp";
+import playStoreBlack from "./assets/google-play-black.webp";
+import playStoreWhite from "./assets/google-play-white.webp";
 
 const APP_STORE_URL = "https://apps.apple.com/us/app/igi-general-insurance/id6766212262";
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.igicsa&hl=en";

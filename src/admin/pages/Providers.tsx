@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { api, ApiError } from "../../shared/api";
+import { api, errorText } from "../../shared/api";
 import { useSession } from "../../shared/auth/AuthGate";
 import { useLoad } from "../../shared/useLoad";
 import { ErrorBox } from "../../shared/ui";
@@ -21,7 +21,7 @@ function Row({ p }: { p: Provider }) {
     try {
       await api(`/api/admin/providers/${p.id}`, { method: "PATCH", body: { underwriting_email: uw.trim(), claims_email: cl.trim() } });
       setMsg("Saved.");
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Something went wrong."); }
+    } catch (e) { setError(errorText(e)); }
   }
   return (
     <fieldset className="card prov">
@@ -64,7 +64,7 @@ function SharedMailboxes() {
     try {
       await api("/api/admin/mailboxes", { method: "PATCH", body });
       setEdits({}); reload(); setMsg("Saved.");
-    } catch (err) { setProblem(err instanceof ApiError ? err.message : "Something went wrong."); }
+    } catch (err) { setProblem(errorText(err)); }
   }
   return (
     <form className="card" onSubmit={(e) => void save(e)} aria-label="Shared mailboxes">
