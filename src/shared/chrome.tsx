@@ -96,7 +96,7 @@ export function AuthPage({ title, staff = false, children }: { title: string; st
         </h1>
         <p className="tag">Employee protection. Employee benefits. One Stop Solution.</p>
         <div className="lgc">
-          <h2 style={{ fontSize: 20, marginBottom: 14 }}>{title}</h2>
+          <h2>{title}</h2>
           {children}
         </div>
         <p className="lgy-f">Powered by IGI</p>
