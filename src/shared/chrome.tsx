@@ -94,7 +94,7 @@ export function AuthPage({ title, staff = false, children }: { title: string; st
           <span className="login-audience">{staff ? "IGI and Packages Group" : "Packages Employees"}</span>
           {staff ? "Staff Portal" : "Insurance Lounge"}
         </h1>
-        <p className="tag">Employee protection. Employee benefits. One Stop Solution.</p>
+        <p className="tag"><span>Employee protection.</span> <span>Employee benefits.</span> <span>One Stop Solution.</span></p>
         <div className="lgc">
           <h2>{title}</h2>
           {children}
