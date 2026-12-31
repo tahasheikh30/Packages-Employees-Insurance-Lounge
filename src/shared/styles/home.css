@@ -21,6 +21,38 @@
   border-radius: 0;
   overflow: visible;
 }
+/* Ambient light: two soft pools of colour drift slowly over the picture, behind the copy. */
+/* Clip sideways only, so the drifting light cannot widen the page; the account card still hangs below the hero. */
+.hero { isolation: isolate; overflow-x: clip; }
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 15% 20%, rgba(169, 220, 247, 0.22), transparent 70%),
+    radial-gradient(50% 60% at 85% 85%, rgba(255, 196, 120, 0.16), transparent 70%);
+  mix-blend-mode: screen;
+  animation: hero-ambient 14s ease-in-out infinite alternate;
+}
+@keyframes hero-ambient {
+  from { opacity: 0.6; transform: translate3d(0, 0, 0); }
+  to { opacity: 1; transform: translate3d(2%, -2%, 0); }
+}
+.hero .scene-caption {
+  position: absolute;
+  top: clamp(18px, 3.5vh, 32px);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  margin: 0;
+  font: 600 13px/1.4 var(--f-b);
+  letter-spacing: 0.02em;
+  color: rgba(234, 244, 251, 0.9);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero::before { animation: none; }
+}
 @media (max-aspect-ratio: 7/10) {
   .hero { --collage: url("../assets/signin-background-phone.webp"); }
 }

@@ -93,6 +93,7 @@ export function Home() {
     <>
       <section className="hero">
         <div className="in">
+          <p className="scene-caption">A legacy since 1956 · Packages Group</p>
           <div className="hcopy">
             <p className="eyebrow">Welcome back, {first}</p>
             <h1>Insurance Lounge</h1>
