@@ -7,13 +7,22 @@
 
 .btn.sec { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .btn.sec:hover { border-color: var(--accent); color: var(--accent-deep); }
+/* Full-bleed hero: the picture runs edge to edge behind the copy, with one shade over it so the text stays legible in both themes. */
 .hero {
+  --collage: url("../assets/signin-background.webp");
   position: relative;
-  color: var(--ink);
-  background: var(--tint);
+  color: var(--hero-ink);
+  background:
+    linear-gradient(90deg, rgba(5, 22, 40, 0.94) 0%, rgba(5, 22, 40, 0.84) 45%, rgba(5, 22, 40, 0.62) 100%),
+    linear-gradient(180deg, rgba(5, 22, 40, 0.2) 0%, rgba(5, 22, 40, 0.5) 100%),
+    var(--collage) center 30% / cover no-repeat,
+    var(--hero);
   border-bottom: 0;
-  border-radius: 0 0 44px 44px;
+  border-radius: 0;
   overflow: visible;
+}
+@media (max-aspect-ratio: 7/10) {
+  .hero { --collage: url("../assets/signin-background-phone.webp"); }
 }
 .hero::after {
   content: "";
@@ -35,7 +44,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
   gap: 56px;
-  padding-block: 52px 28px;
+  padding-block: clamp(56px, 9vh, 96px) 28px;
 }
 .perks {
   list-style: none;
@@ -56,6 +65,17 @@
 }
 .perks .ic { margin-top: 1px; color: var(--accent); }
 .hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero .in > .hcopy { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.3); }
+/* The account strip is a white card that hangs over the picture, so it keeps the page's ink. */
+.hero .acct { color: var(--ink); text-shadow: none; }
+.hero .perks li { color: var(--hero-ink); }
+.hero .perks .ic { color: #A9DCF7; }
+.hero .btn.sec {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: var(--hero-ink);
+}
+.hero .btn.sec:hover { background: rgba(255, 255, 255, 0.16); border-color: #FFFFFF; color: #FFFFFF; }
 @media (max-width: 900px) {
   .perks { grid-template-columns: 1fr; }
 }
@@ -157,6 +177,7 @@ section.sec .lead { color: var(--ink-2); margin-top: 6px; max-width: 60ch; }
   font-weight: 500;
   font-size: 15px;
 }
+.hero .eyebrow { color: #A9DCF7; }
 .hero h1 {
   margin: 8px 0 10px;
   font-size: clamp(34px, 4.2vw, 46px);
@@ -168,9 +189,9 @@ section.sec .lead { color: var(--ink-2); margin-top: 6px; max-width: 60ch; }
   max-width: none;
   font-size: clamp(17px, 1.8vw, 20px);
   font-weight: 500;
-  color: var(--accent-deep);
+  color: #A9DCF7;
 }
-.hero .hsub { color: var(--ink-2); max-width: 52ch; margin: 14px 0 0; font-size: 16.5px; }
+.hero .hsub { color: rgba(234, 244, 251, 0.86); max-width: 52ch; margin: 14px 0 0; font-size: 16.5px; }
 .hero .acct { border-top: 1px solid var(--line); }
 .acct .in {
   display: grid;
