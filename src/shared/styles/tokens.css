@@ -3,7 +3,6 @@
 :root {
   --accent-ink: #FFFFFF;
   --hero-ink: #EAF4FB;
-  --hero-line: rgba(255, 255, 255, 0.16);
   --good: #17744D;
   --good-soft: #DCF2E6;
   --warn: #8F5A00;
@@ -53,7 +52,6 @@
   --accent-ink: #04202F;
   --accent-soft: #12344D;
   --hero-ink: #EAF4FB;
-  --hero-line: rgba(255, 255, 255, 0.14);
   --good: #4CC38A;
   --good-soft: #12382A;
   --warn: #F0B54E;

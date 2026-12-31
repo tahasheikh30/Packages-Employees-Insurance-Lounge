@@ -56,18 +56,22 @@
 @media (max-aspect-ratio: 7/10) {
   .hero { --collage: url("../assets/signin-background-phone.webp"); }
 }
+/* The IGI Holdings logo sits in the top right of the scene, on a white plate like the sign-in card. */
 .hero::after {
   content: "";
   position: absolute;
-  right: -150px;
-  top: -190px;
-  width: 600px;
-  height: 600px;
-  border-radius: 50%;
-  border: 2px solid var(--hero-line);
-  box-shadow: 0 0 0 50px rgba(255, 255, 255, 0.03), 0 0 0 100px rgba(255, 255, 255, 0.025);
+  top: 12px;
+  right: 24px;
+  width: 150px;
+  height: 92px;
+  z-index: 1;
+  border-radius: 12px;
+  background: #fff url("../assets/igi-logo.png") center / contain no-repeat;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   pointer-events: none;
-  display: none;
+}
+@media (max-width: 600px) {
+  .hero::after { top: 8px; right: 12px; width: 104px; height: 64px; }
 }
 .hero .in {
   position: relative;
